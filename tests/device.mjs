@@ -20,7 +20,10 @@ async function webdriver(capabilities) {
     if (value?.error) throw new Error(`${value.error}: ${value.message}`)
     return value
   }
-  const session = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } })
+  let session
+  for (let count = 0; !session; count += 1) {
+    try { session = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } }) } catch (error) { if (count >= 3) throw error; await wait(10_000) }
+  }
   const at = `/session/${session.sessionId}`
   await call('POST', `${at}/timeouts`, { script: 60_000, pageLoad: 60_000 })
   return {
@@ -75,7 +78,7 @@ const until = async (code, ...args) => {
     if (value !== null) last = value
     await wait(500)
   }
-  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return document.body.innerText.slice(0, 200)').catch(() => '')}`)
+  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return `${document.visibilityState} ${document.hasFocus()} ${document.body.innerText.slice(0, 160)}`').catch(() => '')}`)
 }
 /** 서버의 합성 문서를 받아 파일 선택 칸에 넣습니다. 이후 처리는 이용자가 고른 것과 같습니다. */
 const choose = async (name) => {
@@ -96,6 +99,10 @@ const expect = (value, message) => { if (!value) throw new Error(message) }
 console.log(d.about)
 await d.goto(`${base}/robots.txt`)
 await d.run('localStorage.setItem("paperly.locale", "ko")')
+// 저장할 때마다 뜨는 내려받기 창이 화면을 가리지 않게 자동 내려받기를 끕니다. 저장 자체는 그대로 시험합니다.
+await d.goto(`${base}/app/`)
+await wait(2500)
+await d.run('const db = await new Promise((resolve, reject) => { const request = indexedDB.open("paperly"); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error) }); await new Promise((resolve) => { const tx = db.transaction("settings", "readwrite"); tx.objectStore("settings").put({ key: "autoDownload", value: false }); tx.oncomplete = resolve }); db.close()')
 await test('첫 화면과 메뉴: 옆으로 넘치지 않음', async () => {
   await d.goto(`${base}/`)
   const size = await d.run('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')
