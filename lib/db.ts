@@ -45,6 +45,30 @@ interface ExtraDB extends DBSchema {
   meta: { key: string; value: { key: string; value: unknown } }
 }
 
+/**
+ * 일부 WebKit 환경(예: Safari 개인정보 보호 브라우징)은 Blob을 IndexedDB에 넣지 못합니다.
+ * 그럴 때만 내용을 ArrayBuffer로 저장하고, 읽을 때 Blob으로 되돌립니다.
+ */
+type StoredBytes = { bytes?: ArrayBuffer; bytesType?: string }
+
+function restoreBlob<T extends { blob: Blob }>(item: T): T {
+  const { bytes, bytesType, ...rest } = item as T & StoredBytes
+  if (!(bytes instanceof ArrayBuffer)) return item
+  return { ...rest, blob: new Blob([bytes], { type: bytesType }) } as unknown as T
+}
+const toBytes = async <T extends { blob: Blob }>({ blob, ...rest }: T): Promise<T> => ({ ...rest, bytes: await blob.arrayBuffer(), bytesType: blob.type }) as unknown as T
+
+/** 먼저 그대로 써 보고, Blob을 받지 않는 브라우저면 바이트로 바꿔 다시 씁니다. */
+async function writeBlobs<T extends { blob: Blob }>(items: T[], write: (items: T[]) => Promise<unknown>): Promise<void> {
+  try {
+    await write(items)
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'QuotaExceededError') throw error
+    await write(await Promise.all(items.map(toBytes)))
+  }
+}
+const putWithBlob = <T extends { blob: Blob }>(item: T, put: (value: T) => Promise<unknown>) => writeBlobs([item], ([value]) => put(value))
+
 let dbPromise: Promise<IDBPDatabase<DoitgoDB>> | null = null
 let extraPromise: Promise<IDBPDatabase<ExtraDB>> | null = null
 
@@ -115,13 +139,15 @@ async function adoptTrialStores(extra: IDBPDatabase<ExtraDB>): Promise<void> {
   const names = Array.from(db.objectStoreNames) as string[]
   const folders = names.includes('folders') ? await db.getAll('folders') : []
   const versions = names.includes('versions') ? await db.getAll('versions') : []
-  const tx = extra.transaction(['folders', 'versions', 'meta'], 'readwrite')
-  await Promise.all([
-    ...folders.map((item) => tx.objectStore('folders').put(item)),
-    ...versions.map((item) => tx.objectStore('versions').put(item)),
-    tx.objectStore('meta').put({ key: 'adopted', value: Date.now() }),
-    tx.done,
-  ])
+  await writeBlobs(versions, async (items) => {
+    const tx = extra.transaction(['folders', 'versions', 'meta'], 'readwrite')
+    await Promise.all([
+      ...folders.map((item) => tx.objectStore('folders').put(item)),
+      ...items.map((item) => tx.objectStore('versions').put(item)),
+      tx.objectStore('meta').put({ key: 'adopted', value: Date.now() }),
+      tx.done,
+    ])
+  })
 }
 
 const SNAPSHOT_LIMIT = 300 * 1024 * 1024
@@ -137,7 +163,7 @@ export async function ensureSnapshot(release: string): Promise<SnapshotState['st
   const known = await extra.get('meta', key)
   if (known) return known.value as SnapshotState['status']
   const [documents, signatures, settings] = await Promise.all([db.getAll('documents'), db.getAll('signatures'), db.getAll('settings')])
-  const bytes = [...documents, ...signatures].reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
+  const bytes = [...documents, ...signatures].map(restoreBlob).reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
   let status: SnapshotState['status'] = 'none'
   if (documents.length + signatures.length > 0) {
     const estimate = await navigator.storage?.estimate?.().catch(() => null)
@@ -145,10 +171,9 @@ export async function ensureSnapshot(release: string): Promise<SnapshotState['st
     status = 'skipped'
     if (bytes <= SNAPSHOT_LIMIT && room > bytes * 2) {
       try {
-        const tx = extra.transaction('snapshots', 'readwrite')
-        await tx.store.clear()
-        await tx.store.put({ id: release, createdAt: Date.now(), reason: release, bytes, documents, signatures, settings })
-        await tx.done
+        const kept: Snapshot = { id: release, createdAt: Date.now(), reason: release, bytes, documents, signatures, settings }
+        await extra.put('snapshots', kept)
+        for (const id of await extra.getAllKeys('snapshots')) if (id !== release) await extra.delete('snapshots', id)
         status = 'saved'
       } catch {
         // 용량 초과 등. 기존 문서는 건드리지 않았습니다.
@@ -160,7 +185,8 @@ export async function ensureSnapshot(release: string): Promise<SnapshotState['st
 }
 
 export async function getSnapshot(): Promise<Snapshot | undefined> {
-  return (await (await getExtra()).getAll('snapshots')).sort((a, b) => b.createdAt - a.createdAt)[0]
+  const latest = (await (await getExtra()).getAll('snapshots')).sort((a, b) => b.createdAt - a.createdAt)[0]
+  return latest && { ...latest, documents: latest.documents.map(restoreBlob), signatures: latest.signatures.map(restoreBlob) }
 }
 
 export async function getSnapshotState(release: string): Promise<SnapshotState> {
@@ -188,15 +214,15 @@ export async function restoreSnapshot(): Promise<number> {
   const db = await getDb()
   let restored = 0
   for (const item of snapshot.documents) {
-    const current = await db.get('documents', item.id)
+    const current = await getDocument(item.id)
     if (current && (await sameBlob(current.blob, item.blob))) {
-      if (current.trashedAt && !item.trashedAt) await db.put('documents', { ...current, trashedAt: undefined })
+      if (current.trashedAt && !item.trashedAt) await putDocument({ ...current, trashedAt: undefined })
       else continue
     } else if (current) await replaceDocument({ ...item, updatedAt: Date.now() })
-    else await db.put('documents', item)
+    else await putDocument(item)
     restored += 1
   }
-  for (const item of snapshot.signatures) if (!(await db.get('signatures', item.id))) await db.put('signatures', item)
+  for (const item of snapshot.signatures) if (!(await db.get('signatures', item.id))) await putSignature(item)
   return restored
 }
 
@@ -231,27 +257,28 @@ export async function listDocuments(): Promise<StoredDocument[]> {
 
 export async function listAllDocuments(): Promise<StoredDocument[]> {
   const db = await getDb()
-  const all = await db.getAll('documents')
+  const all = (await db.getAll('documents')).map(restoreBlob)
   return all.sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function getDocument(id: string): Promise<StoredDocument | undefined> {
   const db = await getDb()
-  return db.get('documents', id)
+  const item = await db.get('documents', id)
+  return item && restoreBlob(item)
 }
 
 export async function putDocument(doc: StoredDocument): Promise<void> {
   const db = await getDb()
-  await db.put('documents', doc)
+  await putWithBlob(doc, (value) => db.put('documents', value))
   // 저장소가 가득 찼을 때 빈 파일로 남는 브라우저가 있어 크기를 다시 확인합니다.
-  const saved = await db.get('documents', doc.id)
+  const saved = await getDocument(doc.id)
   if (!saved || saved.blob.size !== doc.blob.size) throw new Error(tr("문서를 저장소에 온전히 쓰지 못했습니다. 저장 공간을 확인해 주세요."))
 }
 
 export async function deleteDocument(id: string): Promise<void> {
   const db = await getDb()
   const tx = db.transaction(['documents', 'settings'], 'readwrite')
-  await Promise.all([tx.objectStore('documents').delete(id), tx.objectStore('settings').delete(`editor:${id}`), tx.done])
+  await Promise.all([tx.objectStore('documents').delete(id), tx.objectStore('settings').delete(`editor:${id}`), tx.objectStore('settings').delete(`applyDraft:${id}`), tx.done])
   const extra = await getExtra()
   const versions = extra.transaction('versions', 'readwrite')
   for (const key of await versions.store.index('by-doc').getAllKeys(id)) await versions.store.delete(key)
@@ -264,19 +291,20 @@ export async function deleteDocument(id: string): Promise<void> {
  */
 export async function replaceDocument(next: StoredDocument): Promise<void> {
   const [db, extra] = await Promise.all([getDb(), getExtra()])
-  const previous = await db.get('documents', next.id)
+  const previous = await getDocument(next.id)
   if (previous) {
+    const version: DocumentVersion = { id: `${next.id}:${Date.now()}`, docId: next.id, blob: previous.blob, size: previous.size, pageCount: previous.pageCount, createdAt: previous.updatedAt }
+    await putWithBlob(version, (value) => extra.put('versions', value))
     const tx = extra.transaction('versions', 'readwrite')
-    await tx.store.put({ id: `${next.id}:${Date.now()}`, docId: next.id, blob: previous.blob, size: previous.size, pageCount: previous.pageCount, createdAt: previous.updatedAt })
     const all = (await tx.store.index('by-doc').getAll(next.id)).sort((a, b) => b.id.localeCompare(a.id))
     for (const item of all.slice(MAX_VERSIONS)) await tx.store.delete(item.id)
     await tx.done
   }
-  await db.put('documents', next)
+  await putDocument(next)
 }
 
 export async function listVersions(docId: string): Promise<DocumentVersion[]> {
-  return (await (await getExtra()).getAllFromIndex('versions', 'by-doc', docId)).sort((a, b) => b.id.localeCompare(a.id))
+  return (await (await getExtra()).getAllFromIndex('versions', 'by-doc', docId)).map(restoreBlob).sort((a, b) => b.id.localeCompare(a.id))
 }
 
 export async function listFolders(): Promise<Folder[]> {
@@ -298,18 +326,19 @@ export async function deleteFolder(id: string): Promise<void> {
 
 export async function listSignatures(): Promise<StoredSignature[]> {
   const db = await getDb()
-  const all = await db.getAll('signatures')
+  const all = (await db.getAll('signatures')).map(restoreBlob)
   return all.sort((a, b) => b.createdAt - a.createdAt)
 }
 
 export async function getSignature(id: string): Promise<StoredSignature | undefined> {
   const db = await getDb()
-  return db.get('signatures', id)
+  const item = await db.get('signatures', id)
+  return item && restoreBlob(item)
 }
 
 export async function putSignature(signature: StoredSignature): Promise<void> {
   const db = await getDb()
-  await db.put('signatures', signature)
+  await putWithBlob(signature, (value) => db.put('signatures', value))
 }
 
 export async function deleteSignature(id: string): Promise<void> {
@@ -390,7 +419,7 @@ export async function clearDocuments(): Promise<void> {
   await Promise.all([db.clear('documents'), extra.clear('versions'), extra.clear('folders'), extra.clear('drafts'), extra.clear('snapshots'), ...clearTrialStores(db)])
   const keys = await db.getAllKeys('settings')
   await Promise.all(
-    keys.filter((key) => String(key).startsWith('editor:')).map((key) => db.delete('settings', key)),
+    keys.filter((key) => /^(?:editor|applyDraft):/.test(String(key))).map((key) => db.delete('settings', key)),
   )
 }
 
@@ -433,7 +462,7 @@ export async function getStorageSummary(): Promise<StorageSummary> {
     db.getAll('signatures'),
     db.count('activity'),
   ])
-  const bytes = [...docs, ...versions, ...signatures].reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
+  const bytes = [...docs, ...versions, ...signatures].map(restoreBlob).reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
   let quota = 0
   let usage = 0
   try {
@@ -474,31 +503,41 @@ export async function exportAll(): Promise<DataDump> {
     extra.getAll('folders'),
     extra.getAll('versions'),
   ])
-  return { documents, signatures, activity, settings, folders, versions }
+  return { documents: documents.map(restoreBlob), signatures: signatures.map(restoreBlob), activity, settings, folders, versions: versions.map(restoreBlob) }
 }
 
 /** 백업 내용을 더합니다. 같은 id는 덮어쓰고 나머지는 그대로 둡니다. */
 export async function importAll(dump: DataDump): Promise<void> {
   const [db, extra] = await Promise.all([getDb(), getExtra()])
-  const more = extra.transaction(['folders', 'versions'], 'readwrite')
-  await Promise.all([
-    ...dump.folders.map((item) => more.objectStore('folders').put(item)),
-    ...dump.versions.map((item) => more.objectStore('versions').put(item)),
-    more.done,
-  ])
+  await writeBlobs(dump.versions, async (items) => {
+    const more = extra.transaction(['folders', 'versions'], 'readwrite')
+    await Promise.all([
+      ...dump.folders.map((item) => more.objectStore('folders').put(item)),
+      ...items.map((item) => more.objectStore('versions').put(item)),
+      more.done,
+    ])
+  })
   // 내용이 다른 문서를 덮어쓸 때는 지금 내용을 버전 기록에 남깁니다.
   const fresh: StoredDocument[] = []
   for (const item of dump.documents) {
-    const current = await db.get('documents', item.id)
+    const current = await getDocument(item.id)
     if (current && !(await sameBlob(current.blob, item.blob))) await replaceDocument(item)
     else fresh.push(item)
   }
-  const tx = db.transaction(['documents', 'signatures', 'activity', 'settings'], 'readwrite')
-  await Promise.all([
-    ...fresh.map((item) => tx.objectStore('documents').put(item)),
-    ...dump.signatures.map((item) => tx.objectStore('signatures').put(item)),
-    ...dump.activity.map((item) => tx.objectStore('activity').put(item)),
-    ...dump.settings.map((item) => tx.objectStore('settings').put(item)),
-    tx.done,
-  ])
+  const write = async (documents: StoredDocument[], signatures: StoredSignature[]) => {
+    const tx = db.transaction(['documents', 'signatures', 'activity', 'settings'], 'readwrite')
+    await Promise.all([
+      ...documents.map((item) => tx.objectStore('documents').put(item)),
+      ...signatures.map((item) => tx.objectStore('signatures').put(item)),
+      ...dump.activity.map((item) => tx.objectStore('activity').put(item)),
+      ...dump.settings.map((item) => tx.objectStore('settings').put(item)),
+      tx.done,
+    ])
+  }
+  try {
+    await write(fresh, dump.signatures)
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'QuotaExceededError') throw error
+    await write(await Promise.all(fresh.map(toBytes)), await Promise.all(dump.signatures.map(toBytes)))
+  }
 }

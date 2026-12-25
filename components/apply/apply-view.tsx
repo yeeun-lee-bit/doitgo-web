@@ -35,7 +35,8 @@ import {
   type EducationEntry,
 } from '@/lib/apply'
 import { useSignatures, useStoredDocument } from '@/lib/data'
-import { getSetting, setSetting } from '@/lib/db'
+import { loadDraftValue } from '@/lib/draft-store'
+import { useDraftAutosave } from '@/hooks/use-draft-autosave'
 import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { sanitizeFilename } from '@/lib/format'
 import { buildApplicationPdf } from '@/lib/pdf/application'
@@ -87,9 +88,16 @@ function Field({
   )
 }
 
+/** 날짜를 빼고 입력한 내용이 하나도 없는지 확인합니다. */
+function isBlankApplication(data: ApplicationData): boolean {
+  return JSON.stringify({ ...data, date: '' }) === JSON.stringify({ ...emptyApplication(), date: '' })
+}
+
 export function ApplyView() {
   const searchParams = useSearchParams()
   const draftId = searchParams.get('draft')
+  // 저장한 지원서를 수정할 때는 새로 작성 중인 지원서와 임시 저장을 따로 씁니다.
+  const draftKey = draftId ? `applyDraft:${draftId}` : 'applyDraft'
   const { toast } = useToast()
   const { data: draftDoc, isLoading: draftLoading } = useStoredDocument(draftId)
   const { data: signatures = [] } = useSignatures()
@@ -110,23 +118,30 @@ export function ApplyView() {
     let cancelled = false
     if (draftId) {
       if (draftLoading) return
-      if (draftDoc) {
-        setData(normalizeApplication(draftDoc.meta?.data))
-        setHydrated(true)
-        hydratedRef.current = true
-      } else {
-        setHydrated(true)
-        hydratedRef.current = true
-        toast({ title: tr("저장된 지원서를 찾지 못했습니다"), description: tr("새 지원서로 시작합니다.") })
-      }
+      // 저장한 지원서를 고치던 내용이 있으면 원본보다 먼저 불러옵니다.
+      loadDraftValue<ApplicationData>(draftKey)
+        .catch(() => null)
+        .then((saved) => {
+          if (cancelled) return
+          if (saved && draftDoc) {
+            setData(normalizeApplication(saved))
+            setRestoredDraft(true)
+          } else if (draftDoc) {
+            setData(normalizeApplication(draftDoc.meta?.data))
+          } else {
+            toast({ title: tr("저장된 지원서를 찾지 못했습니다"), description: tr("새 지원서로 시작합니다.") })
+          }
+          setHydrated(true)
+          hydratedRef.current = true
+        })
       return () => {
         cancelled = true
       }
     }
-    getSetting<ApplicationData | null>('applyDraft', null)
+    loadDraftValue<ApplicationData>('applyDraft')
       .then((saved) => {
         if (cancelled) return
-        if (saved) {
+        if (saved && !isBlankApplication(normalizeApplication(saved))) {
           setData(normalizeApplication(saved))
           setRestoredDraft(true)
         }
@@ -144,14 +159,9 @@ export function ApplyView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftId, draftDoc, draftLoading])
 
-  // Persist a local draft so visiting the signature screen does not lose the form.
-  useEffect(() => {
-    if (!hydrated) return
-    const timer = setTimeout(() => {
-      void setSetting('applyDraft', data)
-    }, 450)
-    return () => clearTimeout(timer)
-  }, [data, hydrated])
+  useDraftAutosave(draftKey, data, hydrated, () =>
+    toast({ title: tr("자동 저장에 실패했습니다"), description: tr("저장 공간을 확인해 주세요."), tone: 'error' }),
+  )
 
   const selectedSignature = signatures.find((signature) => signature.id === data.signatureId) ?? null
 
@@ -165,6 +175,7 @@ export function ApplyView() {
     },
     [JSON.stringify(data), selectedSignature?.id ?? ''],
     480,
+    hydrated,
   )
 
   const update = <K extends keyof ApplicationData>(key: K, value: ApplicationData[K]) => {
@@ -192,16 +203,19 @@ export function ApplyView() {
     setGenerated(null)
   }
 
+  const hasInput = () => !isBlankApplication(data)
+
   const resetForm = () => {
+    if (hasInput() && !window.confirm(tr("작성 중인 내용을 모두 지우고 새로 시작할까요? 되돌릴 수 없습니다."))) return
     setData(emptyApplication())
     setStep(0)
     setGenerated(null)
     setRestoredDraft(false)
-    void setSetting('applyDraft', null)
     toast({ title: tr("새 지원서로 초기화했습니다") })
   }
 
   const fillSample = () => {
+    if (hasInput() && !window.confirm(tr("작성 중인 내용을 예시로 바꿀까요? 되돌릴 수 없습니다."))) return
     setData(SAMPLE_APPLICATION)
     setGenerated(null)
     setRestoredDraft(false)
@@ -251,7 +265,8 @@ export function ApplyView() {
         blob,
         kind: 'application',
         pageCount,
-        meta: { data, generator: 'doitgo-apply' },
+        // 삭제된 서명을 포함한 것으로 기록하지 않도록 실제로 넣은 서명만 남깁니다.
+        meta: { data: { ...data, signatureId: selectedSignature?.id ?? null }, generator: 'doitgo-apply' },
         activity: {
           type: 'apply',
           title: name,
@@ -281,7 +296,8 @@ export function ApplyView() {
     }
   }
 
-  if (draftId && !hydrated) {
+  // 임시 저장을 읽기 전에 입력한 내용이 덮이지 않도록 다 읽은 뒤 입력 화면을 보여 줍니다.
+  if (!hydrated) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground">
         

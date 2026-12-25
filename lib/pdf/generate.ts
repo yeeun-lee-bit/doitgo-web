@@ -1,5 +1,6 @@
 import { PDFDocument, rgb, type PDFPage, type RGB } from 'pdf-lib'
-import { embedTextFont, findMissingCharacters, missingCharactersError, type TextFont } from './fonts'
+import { embedTextFont, findMissingCharacters, missingCharactersError, normalizeText, type TextFont } from './fonts'
+import { savePdf } from './optimize'
 import { wrapText } from './text'
 import { tr } from '@/lib/i18n'
 import { getPaper, PAPER } from '@/lib/paper'
@@ -60,18 +61,51 @@ export type GeneratePdfOptions = {
   pageSize?: [number, number]
 }
 
+/** 블록 안의 모든 문자열을 PDF에 쓸 수 있는 형태로 정리하면서 어떤 글자가 쓰이는지 모읍니다. */
+function normalizeStrings<T>(value: T, collect: (text: string) => void): T {
+  if (typeof value === 'string') {
+    const text = normalizeText(value).replace(/\r\n?/g, '\n').replace(/\t/g, '    ')
+    collect(text)
+    return text as T
+  }
+  if (value instanceof Uint8Array || value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map((item) => normalizeStrings(item, collect)) as T
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, normalizeStrings(item, collect)]),
+  ) as T
+}
+
+/** 너비를 넘는 한 줄 문구를 말줄임표로 줄입니다. */
+function fitLine(text: string, maxWidth: number, font: TextFont, size: number): string {
+  const line = text.replace(/\s+/g, ' ')
+  if (font.widthOfTextAtSize(line, size) <= maxWidth) return line
+  const chars = Array.from(line)
+  while (chars.length > 0 && font.widthOfTextAtSize(`${chars.join('')}…`, size) > maxWidth) chars.pop()
+  return `${chars.join('').trimEnd()}…`
+}
+
 export async function generatePdf(
-  blocks: PdfBlock[],
-  options: GeneratePdfOptions = {},
+  inputBlocks: PdfBlock[],
+  inputOptions: GeneratePdfOptions = {},
 ): Promise<Uint8Array> {
+  const texts = new Set<string>()
+  const blocks = normalizeStrings(inputBlocks, (text) => texts.add(text))
+  const options = normalizeStrings(inputOptions, (text) => texts.add(text))
+  // 엔진이 직접 붙이는 문구(쪽 번호, 서명란, 안내 표시)까지 포함합니다.
+  const fixed = [tr("안내"), tr("서명"), tr("(서명)"), tr("{0} (서명)", ['']), tr("위 기재 내용은 사실과 다름이 없습니다."), '0123456789 /·—…']
+  const strong = blocks.flatMap((block) => {
+    if (block.type === 'title' || block.type === 'heading' || block.type === 'subheading') return [block.text]
+    if (block.type === 'table') return [...block.columns, ...block.rows.map((row) => row[0] ?? '')]
+    if (block.type === 'signature') return [block.name ?? '']
+    return []
+  })
   const doc = await PDFDocument.create()
   const [pageWidth, pageHeight] = options.pageSize ?? [PAPER[getPaper()].width, PAPER[getPaper()].height]
-  // 문서에 들어갈 모든 글자를 먼저 확인합니다. 그릴 수 없는 글자는 빈칸으로 두지 않고 알립니다.
-  const everyText = `${JSON.stringify([blocks, options], (key, value) => (key === 'imagePng' ? undefined : value))}${tr("안내")}${tr("(서명)")}${tr("위 기재 내용은 사실과 다름이 없습니다.")}`
-  const missing = await findMissingCharacters(everyText)
+  // 그릴 수 없는 글자는 빈칸으로 두지 않고 알립니다.
+  const [regularText, boldText] = [[...texts, ...fixed].join(''), [...strong, ...fixed].join('')]
+  const missing = await findMissingCharacters(regularText)
   if (missing.length > 0) throw missingCharactersError(missing)
-  const regular = await embedTextFont(doc, everyText, 'sans', 'regular')
-  const bold = await embedTextFont(doc, everyText, 'sans', 'bold')
+  const [regular, bold] = await Promise.all([embedTextFont(doc, regularText, 'sans', 'regular'), embedTextFont(doc, boldText, 'sans', 'bold')])
 
   doc.setTitle(options.title ?? tr("DOITGO 문서"))
   doc.setAuthor('DOITGO')
@@ -100,8 +134,7 @@ export async function generatePdf(
     if (y - height < contentBottom) addPage()
   }
 
-  const measure = (font: TextFont, size: number) => (value: string) =>
-    font.widthOfTextAtSize(value, size)
+  const measure = (font: TextFont, size: number) => (value: string) => font.widthOfTextAtSize(value, size)
 
   /** yTop is the top of the line box; baseline is derived from the font size. */
   const drawLine = (
@@ -168,7 +201,8 @@ export async function generatePdf(
         ensure(54)
         if (y < pageHeight - marginTop - 4) y -= 10
         const lh = size * 1.5
-        ensure(lh + 12)
+        const lines = wrapText(block.text, contentWidth - 12, measure(bold, size))
+        ensure(lh * lines.length + 12)
         page.drawRectangle({
           x: marginLeft,
           y: y - size * 0.82,
@@ -176,8 +210,10 @@ export async function generatePdf(
           height: 5.5,
           color: COLORS.ink,
         })
-        drawLine(block.text, marginLeft + 12, y, bold, size, COLORS.ink)
-        y -= lh
+        for (const line of lines) {
+          drawLine(line, marginLeft + 12, y, bold, size, COLORS.ink)
+          y -= lh
+        }
         page.drawLine({
           start: { x: marginLeft, y: y + 2 },
           end: { x: marginLeft + contentWidth, y: y + 2 },
@@ -313,7 +349,14 @@ export async function generatePdf(
             color: COLORS.fill,
           })
           block.columns.forEach((column, index) => {
-            drawLine(column, colX[index] + padX, y - padY, bold, size, COLORS.ink)
+            drawLine(
+              fitLine(column, widths[index] - padX * 2, bold, size),
+              colX[index] + padX,
+              y - padY,
+              bold,
+              size,
+              COLORS.ink,
+            )
           })
           strokeRow(y, headerHeight)
           y -= headerHeight
@@ -337,41 +380,42 @@ export async function generatePdf(
             const value = cell?.trim() ? cell : ''
             const innerWidth = Math.max(10, widths[index] - padX * 2)
             if (!value) return ['']
-            return wrapText(value, innerWidth, measure(block.firstColumnBold && index === 0 ? bold : regular, size))
+            const cellFont = block.firstColumnBold && index === 0 ? bold : regular
+            return wrapText(value, innerWidth, measure(cellFont, size))
           })
-          // 한 쪽보다 긴 칸은 여러 쪽으로 나눠 그립니다. 잘리거나 바닥글과 겹치지 않습니다.
           const lineCount = Math.max(1, ...cellLines.map((lines) => lines.length))
-          const pageCapacity = Math.max(
-            1,
-            Math.floor((pageHeight - marginTop - headerHeight - contentBottom - padY * 2) / lh),
-          )
-          for (let from = 0; from < lineCount; ) {
-            const remaining = lineCount - from
+          // 한 쪽에 들어가는 행은 나누지 않고, 한 쪽보다 긴 행만 여러 쪽에 나눠 그립니다.
+          const pageRoom = pageHeight - marginTop - headerHeight - contentBottom
+          let drawn = 0
+          while (drawn < lineCount) {
+            const remaining = lineCount - drawn
             const fits = Math.floor((y - contentBottom - padY * 2) / lh)
-            if (remaining > fits && (remaining <= pageCapacity || fits < 3)) {
+            const splittable = remaining * lh + padY * 2 > pageRoom
+            if (fits < (splittable ? Math.min(remaining, 3) : remaining)) {
               addPage()
               drawHeader()
+              continue
             }
-            const count = Math.min(remaining, Math.max(1, Math.floor((y - contentBottom - padY * 2) / lh)))
-            const rowHeight = count * lh + padY * 2
+            const take = Math.min(remaining, fits)
             const rowTop = y
+            const rowHeight = take * lh + padY * 2
             row.forEach((_, index) => {
-              const font = block.firstColumnBold && index === 0 ? bold : regular
-              cellLines[index].slice(from, from + count).forEach((line, lineIndex) => {
+              const strong = Boolean(block.firstColumnBold) && index === 0
+              cellLines[index].slice(drawn, drawn + take).forEach((line, lineIndex) => {
                 if (!line) return
                 drawLine(
                   line,
                   colX[index] + padX,
                   rowTop - padY - lineIndex * lh,
-                  font,
+                  strong ? bold : regular,
                   size,
-                  block.firstColumnBold && index === 0 ? COLORS.ink : COLORS.body,
+                  strong ? COLORS.ink : COLORS.body,
                 )
               })
             })
             y -= rowHeight
             strokeRow(rowTop, rowHeight)
-            from += count
+            drawn += take
           }
         }
         y -= 14
@@ -401,19 +445,20 @@ export async function generatePdf(
         const label = block.label ?? tr("안내")
         const text = `${label} — ${block.text}`
         const lines = wrapText(text, contentWidth - 14, measure(regular, size))
-        const height = lines.length * lh
-        ensure(height + 12)
-        page.drawRectangle({
-          x: marginLeft,
-          y: y - height,
-          width: 2,
-          height,
-          color: COLORS.ink,
-        })
-        lines.forEach((line, index) => {
-          drawLine(line, marginLeft + 11, y - index * lh, regular, size, COLORS.muted)
-        })
-        y -= height + 16
+        ensure(Math.min(lines.length, 3) * lh + 12)
+        for (const line of lines) {
+          ensure(lh)
+          page.drawRectangle({
+            x: marginLeft,
+            y: y - lh,
+            width: 2,
+            height: lh,
+            color: COLORS.ink,
+          })
+          drawLine(line, marginLeft + 11, y, regular, size, COLORS.muted)
+          y -= lh
+        }
+        y -= 16
         break
       }
 
@@ -452,7 +497,7 @@ export async function generatePdf(
         y -= 10
 
         const nameLine = block.name ? tr("{0} (서명)", [block.name]) : tr("(서명)")
-        drawCentered(nameLine, y, bold, 11, COLORS.ink)
+        drawCentered(fitLine(nameLine, contentWidth, bold, 11), y, bold, 11, COLORS.ink)
         y -= lh + 6
 
         const boxX = marginLeft + (contentWidth - boxWidth) / 2
@@ -507,15 +552,18 @@ export async function generatePdf(
       thickness: 0.5,
       color: COLORS.line,
     })
+    const pageText = `${index + 1} / ${pages.length}`
+    const pageLabel = options.footerRight ? `  ·  ${pageText}` : pageText
+    const rightRoom = contentWidth * 0.48 - regular.widthOfTextAtSize(pageLabel, 8)
+    const rightText = `${options.footerRight ? fitLine(options.footerRight, rightRoom, regular, 8) : ''}${pageLabel}`
     if (options.footerLeft) {
-      regular.draw(currentPage, options.footerLeft, {
+      regular.draw(currentPage, fitLine(options.footerLeft, contentWidth * 0.48, regular, 8), {
         x: marginLeft,
         y: 34,
         size: 8,
         color: COLORS.muted,
       })
     }
-    const rightText = `${options.footerRight ? `${options.footerRight}  ·  ` : ''}${index + 1} / ${pages.length}`
     const rightWidth = regular.widthOfTextAtSize(rightText, 8)
     regular.draw(currentPage, rightText, {
       x: pageWidth - marginRight - rightWidth,
@@ -525,5 +573,5 @@ export async function generatePdf(
     })
   })
 
-  return doc.save()
+  return savePdf(doc)
 }

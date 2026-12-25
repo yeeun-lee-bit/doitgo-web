@@ -22,6 +22,7 @@ import { Segmented } from '@/components/doitgo/segmented'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import {
+  hasExceededLimit,
   MAX_FILE_SIZE,
   MAX_IMAGE_COUNT,
 } from '@/lib/constants'
@@ -35,6 +36,7 @@ import {
 import { baseName, formatBytes, sanitizeFilename } from '@/lib/format'
 import { normalizeImageForPdf } from '@/lib/images'
 import {
+  describePdfError,
   getPdfPageInfo,
   renderPdfPagesToPng,
 } from '@/lib/pdf/pdfjs'
@@ -180,7 +182,11 @@ export function ConvertView() {
       const prepared: ImageInput[] = []
       for (let index = 0; index < images.length; index += 1) {
         setProgress(tr("이미지 준비 중 {0} / {1}", [index + 1, images.length]))
-        const normalized = await normalizeImageForPdf(images[index].file)
+        const normalized = await normalizeImageForPdf(
+          images[index].file,
+          // 용지에 맞춰 넣는 이미지는 A4 기준 약 220DPI면 인쇄에도 충분합니다.
+          pageSize === 'fit' ? undefined : 2600,
+        )
         prepared.push({
           bytes: normalized.bytes,
           type: normalized.type,
@@ -222,7 +228,7 @@ export function ConvertView() {
       console.error('[DOITGO] images to pdf failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
@@ -252,7 +258,7 @@ export function ConvertView() {
       const base = baseName(source.name)
       const entries: Record<string, Uint8Array> = {}
       for (const item of rendered) {
-        const number = String(item.pageNumber).padStart(2, '0')
+        const number = String(item.pageNumber).padStart(Math.max(2, String(info.pageCount).length), '0')
         entries[`${base}-${number}.png`] = new Uint8Array(await item.blob.arrayBuffer())
       }
       const zipped = zipSync(entries, { level: 0 })
@@ -272,7 +278,7 @@ export function ConvertView() {
       console.error('[DOITGO] pdf to images failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
@@ -483,10 +489,11 @@ export function ConvertView() {
                           {sourceDoc ? tr("내 문서에서 불러옴") : tr("기기에서 선택한 파일")}
                         </span>
                       </span>
-                      {!sourceDoc ? (
+                      {!busy ? (
                         <button
                           type="button"
                           onClick={() => {
+                            setSourceDoc(null)
                             setPdfFile(null)
                             resetTransient()
                           }}
@@ -508,6 +515,10 @@ export function ConvertView() {
                         if (!file) return
                         if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
                           toast({ title: tr("PDF 파일만 선택할 수 있습니다"), tone: 'error' })
+                          return
+                        }
+                        if (hasExceededLimit(file)) {
+                          toast({ title: tr("파일이 너무 큽니다"), description: tr("50MB 이하의 PDF를 선택해 주세요."), tone: 'error' })
                           return
                         }
                         setSourceDoc(null)

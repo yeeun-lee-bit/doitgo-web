@@ -1,5 +1,6 @@
 import { CustomFontEmbedder, PDFFont, degrees, rgb, type PDFDocument, type PDFPage, type RGB } from 'pdf-lib'
 import * as fontkitNamespace from '@pdf-lib/fontkit'
+import { gunzipSync } from 'fflate'
 import { findUserFont } from '@/lib/fonts/user-fonts'
 import { subsetKeepingGlyphIds } from './subset'
 import { tr } from '@/lib/i18n'
@@ -18,11 +19,14 @@ const fontkit = ((fontkitNamespace as unknown as { default?: Fontkit }).default 
 export type FontWeight = 'regular' | 'bold'
 /** user:이름 은 이용자가 불러온 글꼴 */
 export type FontFamily = 'sans' | 'serif' | `user:${string}`
-type FaceKey = `${'sans' | 'serif'}-${FontWeight}` | 'symbols' | 'math' | 'cjk'
+type FaceKey = `${'sans' | 'serif'}-${FontWeight}` | `sans-${FontWeight}-core` | 'symbols' | 'math' | 'cjk'
 
 const FACES: Record<FaceKey, string> = {
-  'sans-regular': '/fonts/Pretendard-Regular.ttf',
-  'sans-bold': '/fonts/Pretendard-Bold.ttf',
+  // core: 라틴 문자와 자주 쓰는 한글 2,350자(약 270KB). 거기 없는 글자를 쓸 때만 전체 글꼴을 받습니다. scripts/build-fonts.mjs로 만듭니다.
+  'sans-regular-core': '/fonts/pdf-v1/pretendard-regular.core.ttf.gz',
+  'sans-bold-core': '/fonts/pdf-v1/pretendard-bold.core.ttf.gz',
+  'sans-regular': '/fonts/pdf-v1/pretendard-regular.full.ttf.gz',
+  'sans-bold': '/fonts/pdf-v1/pretendard-bold.full.ttf.gz',
   'serif-regular': '/fonts/NanumMyeongjo-Regular.ttf',
   'serif-bold': '/fonts/NanumMyeongjo-Bold.ttf',
   // 위 글꼴에 없는 한자·일본어·기호용. 필요한 문서에서만 내려받습니다(약 10MB).
@@ -33,8 +37,8 @@ const FACES: Record<FaceKey, string> = {
 
 /** 화면 미리보기가 내보낸 PDF와 같은 글꼴을 쓰도록 @font-face에 등록한 이름 */
 export const CSS_FONT: Record<'sans' | 'serif', string> = {
-  sans: '"DoitgoSans", "DoitgoSymbols", "DoitgoMath", "DoitgoCJK", sans-serif',
-  serif: '"DoitgoSerif", "DoitgoSans", "DoitgoSymbols", "DoitgoMath", "DoitgoCJK", serif',
+  sans: '"Pretendard Variable", "DoitgoSymbols", "DoitgoMath", "DoitgoCJK", sans-serif',
+  serif: '"DoitgoSerif", "Pretendard Variable", "DoitgoSymbols", "DoitgoMath", "DoitgoCJK", serif',
 }
 
 class Face {
@@ -62,8 +66,8 @@ class Face {
  * pdf-lib는 글자 대체(GSUB)로 생긴 모양의 너비를 PDF에 기록하지 않아 숫자 사이 '-' 뒤가 벌어집니다.
  * 복사본의 표 이름만 바꿔 대체를 끕니다. 글꼴 파일은 수정하지 않습니다.
  */
-function withoutSubstitutions(source: ArrayBuffer): Uint8Array {
-  const bytes = new Uint8Array(source.slice(0))
+function withoutSubstitutions(source: Uint8Array): Uint8Array {
+  const bytes = source.slice()
   const view = new DataView(bytes.buffer)
   const tableCount = view.getUint16(4)
   for (let index = 0; index < tableCount; index += 1) {
@@ -80,16 +84,30 @@ function loadFace(key: FaceKey): Promise<Face> {
   if (cached) return cached
   const loading = fetch(FACES[key])
     .then(async (response) => {
-      if (!response.ok) throw new Error(tr("글꼴을 불러오지 못했습니다."))
-      const bytes = withoutSubstitutions(await response.arrayBuffer())
+      if (!response.ok) throw new Error()
+      const packed = new Uint8Array(await response.arrayBuffer())
+      // 서버가 압축을 이미 풀어서 준 경우도 처리합니다.
+      const bytes = withoutSubstitutions(packed[0] === 0x1f && packed[1] === 0x8b ? gunzipSync(packed) : packed)
       return new Face(bytes, fontkit.create(bytes))
     })
-    .catch((error) => {
+    .catch(() => {
       faces.delete(key)
-      throw error
+      throw new Error(tr("한글 글꼴을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."))
     })
   faces.set(key, loading)
   return loading
+}
+
+/** 자주 쓰는 글자만 있으면 작은 글꼴로 끝내고, 아니면 전체 글꼴을 받습니다. */
+async function loadSans(weight: FontWeight, text: string): Promise<Face> {
+  const core = await loadFace(`sans-${weight}-core`)
+  for (const char of normalizeText(text)) if (!isSpace(char) && !core.has(char.codePointAt(0)!)) return loadFace(`sans-${weight}`)
+  return core
+}
+
+/** 화면을 열자마자 글꼴을 받기 시작해 첫 미리보기를 앞당깁니다. */
+export function preloadKoreanFonts(weights: FontWeight[] = ['regular', 'bold']): void {
+  for (const weight of weights) loadFace(`sans-${weight}-core`).catch(() => {})
 }
 
 const userFaces = new Map<string, Face>()
@@ -98,7 +116,7 @@ async function loadUserFace(name: string): Promise<Face | null> {
   if (!font?.embeddable) return null
   let face = userFaces.get(font.id)
   if (!face || face.source !== font.bytes) {
-    const bytes = withoutSubstitutions(font.bytes.slice().buffer as ArrayBuffer)
+    const bytes = withoutSubstitutions(font.bytes)
     face = new Face(bytes, fontkit.create(bytes), font.bytes)
     userFaces.set(font.id, face)
   }
@@ -108,7 +126,7 @@ async function loadUserFace(name: string): Promise<Face | null> {
 /** macOS 파일명처럼 자모가 분리된 한글(NFD)을 합치고, 그릴 수 없는 제어 문자를 없앱니다. */
 export function normalizeText(text: string): string {
   // eslint-disable-next-line no-control-regex
-  return text.normalize('NFC').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060\ufe00-\ufe0f\ufeff]/g, '')
+  return text.normalize('NFC').replace(/[\u2000-\u200a\u202f\u205f]/g, ' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u2028-\u202e\u00ad\u2060-\u2064\ufe00-\ufe0f\ufeff]/g, '')
 }
 
 const isSpace = (char: string) => /\s/.test(char)
@@ -144,12 +162,12 @@ export class TextMeasurer {
 async function facesFor(text: string, family: FontFamily, weight: FontWeight): Promise<Face[]> {
   const user = family.startsWith('user:') ? await loadUserFace(family.slice(5)) : null
   const base = family.startsWith('user:') ? 'serif' : (family as 'sans' | 'serif')
-  const chain = [user ?? (await loadFace(`${base}-${weight}`))]
+  const chain = [user ?? (base === 'sans' ? await loadSans(weight, text) : await loadFace(`serif-${weight}`))]
   const lacking = () => [...normalizeText(text)].some((char) => !isSpace(char) && !chain.some((face) => face.has(char.codePointAt(0)!)))
   const others: FaceKey[] = [...(user ? [`serif-${weight}` as const] : []), ...(base === 'serif' ? [`sans-${weight}` as const] : []), 'symbols', 'math', 'cjk']
   for (const key of others) {
     if (!lacking()) break
-    const face = await loadFace(key)
+    const face = key.startsWith('sans-') ? await loadSans(weight, text) : await loadFace(key)
     if ([...normalizeText(text)].some((char) => !isSpace(char) && face.has(char.codePointAt(0)!) && !chain.some((item) => item.has(char.codePointAt(0)!)))) chain.push(face)
   }
   return chain
@@ -277,6 +295,6 @@ export async function embedTextFont(
 
 /** 기본 글꼴만으로 그릴 수 없는 글자 */
 export async function primaryLacks(text: string): Promise<string[]> {
-  const face = await loadFace('sans-regular')
+  const face = await loadSans('regular', text)
   return [...new Set([...normalizeText(text)].filter((char) => !isSpace(char) && !face.has(char.codePointAt(0)!)))]
 }

@@ -1,5 +1,5 @@
-import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
-import { tr } from '@/lib/i18n'
+import type { PDFDocumentProxy, PDFPageProxy, PDFWorker } from 'pdfjs-dist'
+import { getLocale, tr } from '@/lib/i18n'
 import { MAX_CANVAS_PIXELS, makeCanvas, releaseCanvas } from './render'
 
 type PdfjsModule = typeof import('pdfjs-dist')
@@ -13,7 +13,8 @@ export async function getPdfjs(): Promise<PdfjsModule> {
   if (!pdfjsPromise) {
     pdfjsPromise = import('pdfjs-dist/legacy/build/pdf.mjs')
       .then((module) => {
-        module.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+        // 주소에 버전을 붙여 라이브러리를 올릴 때 이전 작업자 파일이 캐시에서 쓰이지 않게 합니다.
+        module.GlobalWorkerOptions.workerSrc = `/pdf.worker.min.mjs?v=${module.version}`
         return module
       })
       .catch((error) => {
@@ -22,6 +23,19 @@ export async function getPdfjs(): Promise<PdfjsModule> {
       })
   }
   return pdfjsPromise
+}
+
+let sharedWorker: PDFWorker | null = null
+
+/** 작업자(약 1.3MB)를 문서마다 새로 띄우지 않고 하나를 함께 씁니다. */
+function getWorker(pdfjs: PdfjsModule): PDFWorker {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = pdfjs.PDFWorker.create({})
+  return sharedWorker
+}
+
+/** PDF 처리기와 작업자를 미리 준비해 첫 미리보기를 앞당깁니다. */
+export function preloadPdfjs(): void {
+  getPdfjs().then(getWorker).catch(() => {})
 }
 
 const LOAD_OPTIONS = {
@@ -35,7 +49,7 @@ const LOAD_OPTIONS = {
 export async function loadPdfDocument(data: ArrayBuffer | Uint8Array): Promise<PDFDocumentProxy> {
   const pdfjs = await getPdfjs()
   const copy = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data.slice(0))
-  const task = pdfjs.getDocument({ data: copy, ...LOAD_OPTIONS })
+  const task = pdfjs.getDocument({ data: copy, worker: getWorker(pdfjs), ...LOAD_OPTIONS })
   return task.promise
 }
 
@@ -50,6 +64,21 @@ export async function destroyPdfDocument(doc: PDFDocumentProxy | null | undefine
       // The document is already released.
     }
   }
+}
+
+/** 열 수는 있지만 편집이 제한된 PDF인지 확인합니다. 이런 파일은 저장 단계에서 실패하므로 먼저 안내합니다. */
+export async function isEditRestricted(doc: PDFDocumentProxy): Promise<boolean> {
+  const { info } = await doc.getMetadata()
+  return Boolean((info as { EncryptFilterName?: string | null }).EncryptFilterName)
+}
+
+export function restrictedMessage(): string {
+  return tr("암호화(편집 제한)된 PDF는 수정할 수 없습니다. 제한을 해제한 파일을 사용해 주세요.")
+}
+
+/** 화면에 보여 주려고 직접 쓴 문구인지 확인합니다. */
+function isOwnMessage(message: string): boolean {
+  return getLocale() === 'ko' ? /[가-힣]/.test(message) : !/^(?:Failed to parse|Expected|Cannot read|Invalid|undefined|No PDF header|The input)/i.test(message)
 }
 
 export function isPasswordError(error: unknown): boolean {
@@ -70,12 +99,12 @@ export function describePdfError(error: unknown): string {
     return tr("암호로 보호된 PDF입니다. 비밀번호를 해제한 파일로 다시 시도해 주세요.")
   }
   if (error instanceof Error && /is encrypted/i.test(error.message)) {
-    return tr("암호화(편집 제한)된 PDF는 수정할 수 없습니다. 제한을 해제한 파일을 사용해 주세요.")
+    return restrictedMessage()
   }
   if (name === 'InvalidPDFException') {
     return tr("올바른 PDF 파일이 아니거나 파일이 손상되었습니다.")
   }
-  if (error instanceof Error && error.message) return error.message
+  if (error instanceof Error && error.message && isOwnMessage(error.message)) return error.message
   return tr("PDF를 처리하는 중 문제가 발생했습니다.")
 }
 
@@ -149,12 +178,6 @@ function joinTextItems(items: { str?: string; hasEOL?: boolean }[]): string {
     if (!str) {
       if (item.hasEOL) output += '\n'
       continue
-    }
-    if (output) {
-      const last = output.slice(-1)
-      const first = str.slice(0, 1)
-      const latinJoin = /[A-Za-z0-9.,;:)\]]/.test(last) && /[A-Za-z0-9(\[]/.test(first)
-      if (latinJoin && !/\s/.test(last) && !/\s/.test(first)) output += ' '
     }
     output += str
     if (item.hasEOL) output += '\n'

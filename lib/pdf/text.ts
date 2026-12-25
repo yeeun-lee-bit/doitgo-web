@@ -1,6 +1,6 @@
 /**
- * Wraps text to a pixel/point width with a measure callback.
- * Latin words are kept together when possible; long tokens (Korean without spaces) break by character.
+ * 글자 너비를 재서 줄을 나눕니다. 편집기 화면과 PDF 저장이 모두 이 함수를 씁니다.
+ * 띄어쓰기에서 먼저 나누고, 한 줄보다 긴 단어만 글자 단위로 나눕니다. 연속된 공백은 유지합니다.
  */
 export function wrapText(
   text: string,
@@ -8,47 +8,46 @@ export function wrapText(
   measure: (value: string) => number,
 ): string[] {
   const lines: string[] = []
-  const paragraphs = text.replace(/\r\n/g, '\n').split('\n')
 
-  for (const paragraph of paragraphs) {
+  for (const paragraph of text.split(/\r\n?|\n/)) {
     if (!paragraph.trim()) {
       lines.push('')
       continue
     }
-    const words = paragraph.split(/\s+/).filter(Boolean)
     let current = ''
+    let width = 0
+    let gap = ''
+    let gapWidth = 0
 
-    const flush = () => {
-      if (current) {
-        lines.push(current.replace(/\s+$/, ''))
+    for (const token of paragraph.match(/\s+|\S+/g) ?? []) {
+      const tokenWidth = measure(token)
+      if (!token.trim()) {
+        gap = token
+        gapWidth = tokenWidth
+        continue
+      }
+      if (width + gapWidth + tokenWidth <= maxWidth) {
+        current += gap + token
+        width += gapWidth + tokenWidth
+      } else {
+        if (current) lines.push(current)
         current = ''
-      }
-    }
-
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word
-      if (measure(candidate) <= maxWidth) {
-        current = candidate
-        continue
-      }
-      flush()
-      if (measure(word) <= maxWidth) {
-        current = word
-        continue
-      }
-      let chunk = ''
-      for (const char of Array.from(word)) {
-        const next = chunk + char
-        if (chunk && measure(next) > maxWidth) {
-          lines.push(chunk)
-          chunk = char
-        } else {
-          chunk = next
+        width = 0
+        for (const char of token) {
+          const charWidth = measure(char)
+          if (current && width + charWidth > maxWidth) {
+            lines.push(current)
+            current = ''
+            width = 0
+          }
+          current += char
+          width += charWidth
         }
       }
-      current = chunk
+      gap = ''
+      gapWidth = 0
     }
-    flush()
+    if (current) lines.push(current)
   }
 
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop()

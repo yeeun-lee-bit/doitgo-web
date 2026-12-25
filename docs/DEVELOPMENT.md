@@ -96,6 +96,7 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 
 ## 알아둘 제한
 
+- 글꼴 파일은 `scripts/build-fonts.mjs`로 만들며, 자주 쓰는 한글 2,350자(core)만 먼저 받고 부족할 때 전체(full)를 받습니다. 편집기 화면과 PDF의 줄바꿈·위치는 `lib/pdf/text-layout.ts`와 `lib/editor/layout.ts` 하나로 계산합니다. 한쪽만 바꾸지 마세요.
 - 저장할 때 쓴 글자만 골라 글꼴을 넣습니다. 내장 글꼴에 없는 글자가 있으면 저장을 멈추고 어떤 글자인지 알려 줍니다.
 - PDF 본문 수정은 줄 단위입니다. 원본 글꼴에 필요한 글자가 없으면 비슷한 글꼴로 바뀝니다.
 - 형식 변환은 원본과 완전히 같지 않습니다. 유지되는 범위를 변환 전에 표시합니다.

@@ -7,6 +7,7 @@ import { useElementWidth } from '@/hooks/use-element-width'
 import { EditorFormLayer } from '@/components/editor/editor-form-layer'
 import { useToast } from '@/components/doitgo/toast'
 import { useMeasurer } from '@/hooks/use-measurer'
+import { placeInside } from '@/lib/editor/layout'
 import { replacedKeys, sampleBackground, segmentKey, toReplacement } from '@/lib/editor/replace'
 import { readSegments, type TextSegment } from '@/lib/editor/segments'
 import { useEditorStore } from '@/lib/editor/store'
@@ -86,10 +87,13 @@ function TextBox({ overlay, scale }: { overlay: TextOverlay; scale: number }) {
 function OverlayItem({
   overlay,
   scale,
+  pageSize,
   pageRef,
 }: {
   overlay: Overlay
   scale: number
+  /** 화면에 보이는 방향 기준 페이지 크기(pt) */
+  pageSize: { width: number; height: number }
   pageRef: RefObject<HTMLDivElement | null>
 }) {
   const selected = useEditorStore((state) => state.selectedId === overlay.id)
@@ -102,6 +106,9 @@ function OverlayItem({
 
   const interactive = tool === 'select' || (tool === overlay.type && (overlay.type === 'redact' || overlay.type === 'mark'))
   const hasHeight = overlay.type === 'redact' || overlay.type === 'field'
+  // 저장할 때와 같은 규칙으로 페이지 밖으로 나간 요소를 안으로 옮겨 보여 줍니다.
+  const measurer = useMeasurer(overlay.type === 'text' ? overlay.text : '', overlay.type === 'text' ? overlay.family : 'sans', overlay.type === 'text' && overlay.bold)
+  const boxCenter = placeInside(overlay, pageSize, measurer)
   const dragRef = useRef<{
     startX: number
     startY: number
@@ -114,8 +121,8 @@ function OverlayItem({
   const resizeRef = useRef<{ startX: number; startY: number; widthPt: number; heightPt: number; moved: boolean } | null>(null)
 
   const style: CSSProperties = {
-    left: `${overlay.cx * 100}%`,
-    top: `${overlay.cy * 100}%`,
+    left: `${boxCenter.cx * 100}%`,
+    top: `${boxCenter.cy * 100}%`,
     width: overlay.widthPt * scale,
     ...(hasHeight ? { height: overlay.heightPt * scale } : {}),
     transform: `translate(-50%, -50%)${overlay.turn ? ` rotate(${overlay.turn}deg)` : ''}`,
@@ -133,8 +140,8 @@ function OverlayItem({
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
-      cx: overlay.cx,
-      cy: overlay.cy,
+      cx: boxCenter.cx,
+      cy: boxCenter.cy,
       width: rect.width,
       height: rect.height,
       moved: false,
@@ -386,14 +393,15 @@ function EditorPageView({
   sourceBytes,
   pdfDoc,
   page,
-  pageNumber,
+  position,
   meta,
   displayWidth,
 }: {
   sourceBytes: Uint8Array
   pdfDoc: PDFDocumentProxy
   page: EditorPage
-  pageNumber: number
+  /** 현재 순서(1부터). 순서를 바꾸면 원본 페이지 번호와 다를 수 있습니다. */
+  position: number
   meta: PageMeta
   displayWidth: number
 }) {
@@ -402,6 +410,8 @@ function EditorPageView({
   const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const addOverlay = useEditorStore((state) => state.addOverlay)
   const pageRef = useRef<HTMLDivElement>(null)
+  const placedTextRef = useRef(false)
+  const requestTextFocus = useEditorStore((state) => state.requestTextFocus)
   const overlays = useEditorStore((state) => state.overlays)
   const tool = useEditorStore((state) => state.tool)
   const pendingSignature = useEditorStore((state) => state.pendingSignature)
@@ -439,6 +449,7 @@ function EditorPageView({
         return
       }
       if (tool === 'text') {
+        placedTextRef.current = true
         addTextOverlay({ pageId: page.id, cx, cy })
       } else if (pendingSignature) {
         addSignatureOverlay({ pageId: page.id, cx, cy, signature: pendingSignature })
@@ -480,7 +491,7 @@ function EditorPageView({
       id={`editor-page-${page.id}`}
       data-page-id={page.id}
       data-width-pt={size.width}
-      aria-label={tr("페이지 {0}", [pageNumber])}
+      aria-label={tr("페이지 {0}", [position])}
       className={cn(
         'relative shrink-0 bg-background sheet-shadow',
         placing && 'cursor-crosshair',
@@ -493,6 +504,12 @@ function EditorPageView({
       onPointerCancel={() => {
         drawRef.current = null
         setDraft(null)
+      }}
+      onClick={() => {
+        // 누르는 동작이 끝나면 브라우저가 포커스를 옮기므로, 그 뒤에 입력칸으로 포커스를 돌립니다.
+        if (!placedTextRef.current) return
+        placedTextRef.current = false
+        requestTextFocus()
       }}
     >
       
@@ -526,7 +543,13 @@ function EditorPageView({
         <TextEditLayer pdfDoc={pdfDoc} page={page} rotation={displayRotation} width={size.width} height={size.height} sourceBytes={sourceBytes} canvasRef={canvasRef} />
       ) : null}
       {pageOverlays.map((overlay) => (
-        <OverlayItem key={overlay.id} overlay={overlay} scale={scale} pageRef={pageRef} />
+        <OverlayItem
+          key={overlay.id}
+          overlay={overlay}
+          scale={scale}
+          pageSize={size}
+          pageRef={pageRef}
+        />
       ))}
       {placing ? (
         <div className="pointer-events-none absolute inset-0 bg-foreground/[0.035]" />
@@ -574,7 +597,7 @@ export function EditorCanvas({
                     sourceBytes={sourceBytes}
                     pdfDoc={pdfDoc}
                     page={page}
-                    pageNumber={index + 1}
+                    position={index + 1}
                     meta={meta}
                     displayWidth={displayWidth}
                   />

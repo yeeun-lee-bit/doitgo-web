@@ -24,10 +24,19 @@ export async function inspectPdfLib(bytes: Bytes): Promise<{ pageCount: number }
   return { pageCount: (await loadForEdit(bytes)).getPageCount() }
 }
 
-export async function mergePdfBytes(items: { bytes: Bytes }[], title = tr("DOITGO 병합 문서")): Promise<PdfOutput> {
+export async function mergePdfBytes(items: { name?: string; bytes: Bytes }[], title = tr("DOITGO 병합 문서")): Promise<PdfOutput> {
   if (items.length === 0) throw new Error(tr("PDF를 두 개 이상 추가하세요."))
   const out = await PDFDocument.create()
-  for (const item of items) await appendPages(out, await loadForEdit(item.bytes))
+  for (const item of items) {
+    try {
+      await appendPages(out, await loadForEdit(item.bytes))
+    } catch (error) {
+      // 여러 파일 중 어느 파일이 문제인지 알려 줍니다.
+      console.error('[DOITGO] merge source failed', error)
+      const locked = error instanceof Error && /encrypted/i.test(error.message)
+      throw new Error(locked ? tr("'{0}' 파일은 암호 또는 편집 제한이 있어 합칠 수 없습니다.", [item.name ?? '']) : tr("'{0}' 파일을 읽을 수 없습니다. 손상된 파일인지 확인해 주세요.", [item.name ?? '']))
+    }
+  }
   stampNew(out, title)
   return finish(out)
 }

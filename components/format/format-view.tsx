@@ -1,12 +1,13 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { LoaderCircle, RotateCcw, Save } from 'lucide-react'
 import { PageHeader } from '@/components/doitgo/page-header'
 import { Segmented } from '@/components/doitgo/segmented'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { PdfPreview } from '@/components/pdf/pdf-preview'
+import { useDraftAutosave } from '@/hooks/use-draft-autosave'
 import { useGeneratedPdf } from '@/hooks/use-generated-pdf'
 import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { inspectPdfLib } from '@/lib/pdf/ops'
@@ -19,6 +20,7 @@ import {
   parseFormatSource,
   type FormatOptions,
 } from '@/lib/pdf/format-document'
+import { loadDraftValue } from '@/lib/draft-store'
 import { tr } from '@/lib/i18n'
 
 const BODY_SIZES = [10, 11, 12]
@@ -34,11 +36,44 @@ export function FormatView() {
   const [source, setSource] = useState(FORMAT_SAMPLE)
   const [options, setOptions] = useState<FormatOptions>(DEFAULT_FORMAT_OPTIONS)
   const [saving, setSaving] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    loadDraftValue<{ source?: unknown; options?: Partial<FormatOptions> }>('formatDraft')
+      .catch(() => null)
+      .then((saved) => {
+        if (cancelled) return
+        if (typeof saved?.source === 'string') setSource(saved.source)
+        if (saved?.options) setOptions({ ...DEFAULT_FORMAT_OPTIONS, ...saved.options })
+        setReady(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const draft = useMemo(() => ({ source, options }), [source, options])
+  useDraftAutosave('formatDraft', draft, ready, () =>
+    toast({ title: tr("자동 저장에 실패했습니다"), description: tr("저장 공간을 확인해 주세요."), tone: 'error' }),
+  )
+
+  const insertSample = () => {
+    if (
+      source.trim() &&
+      source !== FORMAT_SAMPLE &&
+      !window.confirm(tr("작성 중인 내용을 예시로 바꿀까요? 되돌릴 수 없습니다."))
+    ) {
+      return
+    }
+    setSource(FORMAT_SAMPLE)
+  }
 
   const { bytes, error, generating } = useGeneratedPdf(
     () => buildFormattedDocumentPdf(source, options),
     [source, options.template, options.bodySize, options.lineHeight, options.margin],
     380,
+    ready,
   )
 
   const titleToken = parseFormatSource(source).find((token) => token.type === 'h1')
@@ -121,9 +156,9 @@ export function FormatView() {
               <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
                 
                 {options.template === 'public'
-                  ? tr("큰 제목은 1., 2.로, 소제목은 가., 나. 순서로 번호를 붙입니다.")
+                  ? tr("맨 앞의 큰 제목은 문서 제목이 됩니다. 다음 큰 제목은 1., 2., 소제목은 가., 나. 순서로 번호를 붙입니다. 직접 적은 번호는 규칙에 맞게 바뀝니다.")
                   : options.template === 'report'
-                    ? tr("큰 제목은 I., II.로, 소제목은 1., 2.로 번호를 붙입니다.")
+                    ? tr("맨 앞의 큰 제목은 문서 제목이 됩니다. 다음 큰 제목은 I., II., 소제목은 1., 2. 순서로 번호를 붙입니다. 직접 적은 번호는 규칙에 맞게 바뀝니다.")
                     : tr("번호 없이 제목과 본문만 정리합니다.")}
               </p>
             </div>
@@ -209,7 +244,7 @@ export function FormatView() {
               <h2 className="text-[15px] font-semibold">{tr("원고")}</h2>
               <button
                 type="button"
-                onClick={() => setSource(FORMAT_SAMPLE)}
+                onClick={insertSample}
                 className="inline-flex items-center gap-1.5 rounded-[2px] text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 
@@ -230,6 +265,7 @@ export function FormatView() {
             <textarea
               id={sourceId}
               value={source}
+              readOnly={!ready}
               onChange={(event) => setSource(event.target.value)}
               spellCheck={false}
               className="field-area scroll-slim mt-3 min-h-[300px] resize-y text-[13px] leading-[1.7]"
@@ -237,7 +273,7 @@ export function FormatView() {
             />
             <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
               
-              <span>{tr("입력한 원고는 저장되지 않으며, PDF로 저장할 때만 결과가 보관됩니다.")}</span>
+              <span>{tr("입력한 원고는 이 브라우저에 임시 저장되어 새로고침해도 유지됩니다.")}</span>
               <span className="shrink-0 font-mono">{tr("{0}자", [source.length.toLocaleString('ko-KR')])}</span>
             </div>
           </section>

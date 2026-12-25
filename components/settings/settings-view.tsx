@@ -31,7 +31,9 @@ import { createBackup, restoreBackup } from '@/lib/backup'
 import { downloadBlob } from '@/lib/documents'
 import { DEFAULT_SETTINGS } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { tr } from '@/lib/i18n'
+import { clearDraftStash } from '@/lib/draft-store'
+import { HINT_KEY, LOCALE_KEY, tr } from '@/lib/i18n'
+import { PAPER_KEY } from '@/lib/paper'
 import { RegionalSettings } from '@/components/doitgo/regional-settings'
 
 type ConfirmKey = 'documents' | 'signatures' | 'activity' | 'all'
@@ -211,6 +213,7 @@ export function SettingsView() {
     try {
       if (confirm === 'documents') {
         await clearDocuments()
+        clearDraftStash((key) => key.includes(':'))
         await revalidateDocuments()
         toast({ title: tr("문서를 모두 삭제했습니다"), tone: 'success' })
       } else if (confirm === 'signatures') {
@@ -224,6 +227,10 @@ export function SettingsView() {
         toast({ title: tr("작업 기록을 삭제했습니다"), tone: 'success' })
       } else {
         await clearAllLocalData()
+        clearDraftStash()
+        // 언어·용지 설정은 localStorage에 있어 함께 지웁니다.
+        for (const key of [LOCALE_KEY, PAPER_KEY]) localStorage.removeItem(key)
+        sessionStorage.removeItem(HINT_KEY)
         await Promise.all([
           mutate('documents'),
           mutate('signatures'),

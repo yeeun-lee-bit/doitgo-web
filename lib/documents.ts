@@ -1,6 +1,7 @@
 'use client'
 
 import { addActivity, deleteDocument, getDocument, getSetting, putDocument, replaceDocument } from '@/lib/db'
+import { clearDraftStash } from '@/lib/draft-store'
 import { ensurePdfName, sanitizeFilename, uid } from '@/lib/format'
 import { revalidateDocuments } from '@/lib/data'
 import type { ActivityType, DocumentKind, StoredDocument } from '@/lib/types'
@@ -42,7 +43,7 @@ export type SaveDocumentInput = {
 export async function saveOutputDocument(input: SaveDocumentInput): Promise<StoredDocument> {
   const now = Date.now()
   const isPdf = (input.blob.type || 'application/pdf') === 'application/pdf'
-  const name = isPdf ? ensurePdfName(input.name) : sanitizeFilename(input.name)
+  const name = (isPdf ? ensurePdfName(input.name) : sanitizeFilename(input.name)).normalize('NFC')
   const doc: StoredDocument = {
     id: uid('doc'),
     name,
@@ -117,6 +118,7 @@ export async function duplicateDocument(source: StoredDocument): Promise<StoredD
 
 export async function removeDocument(id: string): Promise<void> {
   await deleteDocument(id)
+  clearDraftStash((key) => key.endsWith(`:${id}`))
   await revalidateDocuments()
 }
 

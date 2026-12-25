@@ -21,6 +21,8 @@ export type HwpxParseResult = {
   fonts: string[]
   mimetype?: string
   requiredEntries: { name: string; present: boolean; required: boolean }[]
+  /** 암호가 걸린 HWPX는 본문이 암호화되어 있어 읽지 않습니다. */
+  encrypted: boolean
   error?: string
 }
 
@@ -132,6 +134,7 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
     imageCount: 0,
     binaryCount: 0,
     fonts: [],
+    encrypted: false,
     requiredEntries: REQUIRED_ENTRIES.map((entry) => ({
       name: entry.label,
       present: false,
@@ -144,7 +147,7 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
     files = safeUnzip(bytes, (file) => {
       entryNames.push(file.name)
       const name = file.name
-      if (name === 'mimetype' || name === 'version.xml') return true
+      if (name === 'mimetype' || name === 'version.xml' || name === 'META-INF/manifest.xml') return true
       if (name === 'Contents/content.hpf' || name === 'Contents/header.xml') return true
       return /^Contents\/section\d+\.xml$/.test(name)
     })
@@ -156,6 +159,9 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
     }
   }
 
+  const encrypted = /<(?:\w+:)?encryption-data[\s>]/.test(
+    files['META-INF/manifest.xml'] ? decoder.decode(files['META-INF/manifest.xml']) : '',
+  )
   const sections: HwpxSection[] = []
   const sectionNames = entryNames
     .filter((name) => /^Contents\/section\d+\.xml$/.test(name))
@@ -165,8 +171,10 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
       return numberA - numberB
     })
 
-  let parseError: string | undefined
-  for (const name of sectionNames) {
+  let parseError: string | undefined = encrypted
+    ? tr("암호가 걸린 HWPX 문서입니다. 비밀번호를 우회하지 않으며, 본문 검사와 텍스트 추출을 지원하지 않습니다.")
+    : undefined
+  for (const name of encrypted ? [] : sectionNames) {
     const data = files[name]
     if (!data) continue
     try {
@@ -185,7 +193,7 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
 
   const mimetype = files.mimetype ? decoder.decode(files.mimetype).trim() : undefined
   const version = files['version.xml'] ? readVersion(decoder.decode(files['version.xml'])) : undefined
-  const fonts = files['Contents/header.xml'] ? readFonts(decoder.decode(files['Contents/header.xml'])) : []
+  const fonts = files['Contents/header.xml'] && !encrypted ? readFonts(decoder.decode(files['Contents/header.xml'])) : []
 
   return {
     entryCount: entryNames.length,
@@ -199,6 +207,7 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
     binaryCount: binaryEntries.length,
     version,
     fonts,
+    encrypted,
     mimetype,
     requiredEntries: REQUIRED_ENTRIES.map((entry) => ({
       name: entry.label,
@@ -211,5 +220,6 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
 
 export function extractHwpxText(bytes: Uint8Array): { text: string; paragraphCount: number } {
   const parsed = parseHwpx(bytes)
+  if (parsed.error && parsed.paragraphCount === 0) throw new Error(parsed.error)
   return { text: parsed.paragraphs.join('\n'), paragraphCount: parsed.paragraphCount }
 }

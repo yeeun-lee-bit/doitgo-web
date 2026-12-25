@@ -40,7 +40,15 @@ export function Modal({
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // showModal은 첫 버튼으로 포커스를 옮기므로, 입력을 요청한 칸이 있으면 되돌립니다.
+      const field = dialog.querySelector<HTMLTextAreaElement>('[data-focus-request]')
+      if (field) {
+        delete field.dataset.focusRequest
+        field.focus()
+      }
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 

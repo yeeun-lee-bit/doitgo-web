@@ -8,6 +8,7 @@ import {
 } from './document'
 import { embedTextFont, findMissingCharacters, missingCharactersError, type FontFamily, type FontWeight, type TextFont } from './fonts'
 import { fillForm } from './forms'
+import { placeInside } from '../editor/layout'
 import { layoutText } from './text-layout'
 import {
   MARK_PATH, TEXT_BASELINE, TEXT_LINE_HEIGHT, overlayColor,
@@ -195,8 +196,10 @@ export async function exportEditedPdf(input: ExportEditedPdfInput): Promise<{ by
     isolateContent(page)
 
     for (const overlay of pageOverlays) {
-      const centerX = overlay.cx * width
-      const centerY = (1 - overlay.cy) * height
+      // 화면과 같은 규칙으로, 페이지 밖으로 나가 잘리는 요소를 안으로 옮깁니다.
+      const place = placeInside(overlay, { width, height }, overlay.type === 'text' ? fonts.get(overlay.family, overlay.bold ? 'bold' : 'regular') : null)
+      const centerX = place.cx * width
+      const centerY = (1 - place.cy) * height
       const left = centerX - overlay.widthPt / 2
 
       if (overlay.type === 'text') {

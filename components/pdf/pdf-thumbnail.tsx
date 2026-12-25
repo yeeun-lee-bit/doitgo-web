@@ -34,7 +34,7 @@ export function PdfThumbnail({
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    const observer = new IntersectionObserver((entries) => setNear(entries.some((entry) => entry.isIntersecting)), { rootMargin: '900px 0px' })
+    const observer = new IntersectionObserver((entries) => setNear(entries.some((entry) => entry.isIntersecting)), { rootMargin: '1200px 600px', scrollMargin: '1200px 600px' } as IntersectionObserverInit)
     observer.observe(root)
     return () => observer.disconnect()
   }, [])

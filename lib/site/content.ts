@@ -27,7 +27,7 @@ const local: { q: Text; a: Text } = {
 export const FEATURES: Feature[] = [
   {
     slug: 'edit-pdf',
-    app: '/app/organize',
+    app: '/editor',
     name: { ko: 'PDF 편집', en: 'Edit PDF' },
     title: { ko: '브라우저에서 PDF 편집: 본문 수정·서명·양식 입력', en: 'Edit a PDF in your browser: change text, sign and fill forms' },
     description: {
