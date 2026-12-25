@@ -685,7 +685,7 @@ if (engine === 'chromium') await test('카카오톡 안: 자동 전환은 한 �
     expect(jumps.length === 1, `${name}: 새로고침하거나 옮겨도 다시 전환하면 안 됨 (${jumps.length}번)`)
     await inApp.screenshot({ path: `${out}/kakao-${name}.png` })
     await button.click()
-    await inApp.waitForTimeout(200)
+    for (let count = 0; count < 30 && jumps.length < 2; count += 1) await inApp.waitForTimeout(100)
     expect(jumps.length === 2 && jumps[1].startsWith(scheme), `${name} 단추 ${jumps[1]}`)
     await inApp.getByRole('button', { name: '안내 닫고 계속 보기' }).click()
     expect((await button.count()) === 0, '안내가 닫히지 않음')
@@ -725,7 +725,7 @@ await test('영어 화면: 한글이 남지 않음', async () => {
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`)
 await page.screenshot({ path: `${out}/last.png` })
-if (problems.length) console.log(`\n콘솔 오류 ${problems.length}건\n${[...new Set(problems)].slice(0, 20).join('\n')}`)
+if (problems.length) console.log(`\n실패  콘솔 오류 ${problems.length}건\n${[...new Set(problems)].slice(0, 20).join('\n')}`)
 await browser.close()
 site.close()
 process.exit(results.every(Boolean) && problems.length === 0 ? 0 : 1)

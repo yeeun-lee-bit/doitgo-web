@@ -7,8 +7,9 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const headerFile = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
 export const CSP = headerFile.match(/Content-Security-Policy: (.+)/)[1].trim()
 
-export function serve(roots, port = 0) {
+export function serve(roots, port = 0, handler = null) {
   const server = createServer((request, response) => {
+    if (handler?.(request, response)) return
     const path = decodeURIComponent(new URL(request.url, 'http://x').pathname)
     for (const root of roots) {
       let file = join(root, path)
