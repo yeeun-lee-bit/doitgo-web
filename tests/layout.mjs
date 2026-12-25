@@ -123,7 +123,9 @@ for (const { locale, width, path, found } of report) for (const item of found) {
   group.where.add(`${path}@${width}${locale === 'en' ? 'en' : ''}`)
   groups.set(key, group)
 }
-console.log(`${engine} ${browser.version?.() ?? ''} 화면 ${report.length}개 점검`, totals, problems.length ? problems.slice(0, 10) : '')
+// WebKit은 화면을 옮기며 끊긴 미리 읽기 요청도 오류로 알립니다.
+if (engine === 'webkit') for (let i = problems.length - 1; i >= 0; i -= 1) if (/due to access control checks/.test(problems[i])) problems.splice(i, 1)
+console.log(`${engine} ${browser.version?.() ?? ''} 화면 ${report.length}개 점검`, totals, problems.length ? JSON.stringify(problems.slice(0, 3)) : '')
 const lines = [...groups].sort((a, b) => b[1].count - a[1].count).map(([key, group]) => `${group.count}\t${key}\t${group.detail}\t${[...group.where].slice(0, 4).join(' ')}`)
 writeFileSync(`${out}/summary.tsv`, lines.join('\n'))
 // 기준: 넘침·잘림·10px 미만·입력 16px 미만·겹침은 0이어야 합니다.
