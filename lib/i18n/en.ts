@@ -1103,7 +1103,7 @@ export const en: Record<string, string> = {
  "무료": "Free",
  "제품 원칙": "Product principles",
  "좋은 문서 도구는 존재를 잊게 해야 합니다.": "A good document tool lets you forget it's there.",
- "여덟 개의 도구,": "Eight tools,",
+ "필요한 문서 도구,": "The document tools you need,",
  "하나의 흐름.": "one flow.",
  "도구를 오갈 때마다 파일을 다시 올리지 않습니다. 한 번 연 문서는 다음 작업의 입력이 됩니다.": "Move between tools without uploading again. An opened document feeds the next task.",
  "HWP 바이너리 변환과 DOCX·XLSX·PPTX 변환은 지원하지 않습니다.": "Binary HWP conversion and DOCX, XLSX, PPTX conversion are not supported.",

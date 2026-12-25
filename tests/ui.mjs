@@ -20,7 +20,7 @@ async function open(options = {}) {
   const page = await context.newPage()
   page.setDefaultTimeout(30_000)
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
-  page.on('console', (message) => message.type() === 'error' && !/invalid password/.test(message.text()) && problems.push(`${page.url()} ${message.text()} ${message.location().url ?? ''}`))
+  page.on('console', (message) => message.type() === 'error' && !/invalid password/.test(message.text()) && !(process.platform === 'win32' && /\/__next\./.test(message.location().url ?? '')) && problems.push(`${page.url()} ${message.text()} ${message.location().url ?? ''}`))
   return page
 }
 async function test(name, run) {

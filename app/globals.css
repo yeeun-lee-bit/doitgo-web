@@ -112,6 +112,9 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    /* 한국어를 단어 가운데에서 끊지 않습니다. 긴 주소나 파일 이름만 끊습니다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
     text-rendering: optimizeLegibility;
   }
 

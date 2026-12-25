@@ -188,7 +188,7 @@ function Tools({ locale }: { locale: Locale }) {
           label="Tools"
           title={
             <>
-              {t('여덟 개의 도구,')}
+              {t('필요한 문서 도구,')}
               <br />
               {t('하나의 작업 공간.')}
             </>
