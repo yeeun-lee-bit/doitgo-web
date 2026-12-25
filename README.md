@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://doitgo.pages.dev/favicon.ico" alt="DOITGO · Mustache mascot" width="96" />
+<img src="https://doitgo.pages.dev/favicon.ico" alt="DOITGO · Mr. Doitgo mascot" width="96" />
 
 # DOITGO
 
@@ -25,7 +25,7 @@ PDF 편집부터 문서 작성, 서명, 제출까지 — 하나의 작업 공간
 
 DOITGO는 일상적인 문서 작업을 하나의 브라우저 기반 워크스페이스로 통합하는 프로젝트입니다. 별도의 프로그램 설치나 회원가입 없이 PDF를 편집하고 문서를 작성할 수 있도록 설계했습니다.
 
-**Mustache (머스태쉬)** — 복잡한 문서 작업을 조금 더 친근하게 만들어 주는 DOITGO의 콧수염 종이 캐릭터입니다.
+**Mr. Doitgo (미스터 두잇고)** — Your friendly document assistant. 복잡한 문서 작업을 조금 더 친근하게 만들어 주는 DOITGO의 공식 콧수염 종이 캐릭터입니다.
 
 ## Features
 
