@@ -12,6 +12,8 @@ const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${sit
 const engine = process.env.BROWSER ?? 'chromium'
 const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
 const problems = []
+// 결함이 아닌 브라우저 알림: 카카오톡이 없는 PC, 화면을 옮기며 끊긴 요청(Firefox), Windows에서 빌드한 결과의 미리 읽기 파일 이름
+const harmless = (text, url) => /invalid password|Failed to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
 const results = []
 // 브라우저가 멈춰도 그때까지의 결과를 남깁니다.
 setTimeout(() => { console.log(`실패  시간 초과\n      ${results.length}번째 뒤에서 멈춤\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(1) }, 14 * 60_000).unref()
@@ -25,7 +27,7 @@ async function open(options = {}) {
   const page = await context.newPage()
   page.setDefaultTimeout(30_000)
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
-  page.on('console', (message) => message.type() === 'error' && !/invalid password/.test(message.text()) && !(process.platform === 'win32' && /\/__next\./.test(message.location().url ?? '')) && problems.push(`${page.url()} ${message.text()} ${message.location().url ?? ''}`))
+  page.on('console', (message) => message.type() === 'error' && !harmless(message.text(), message.location().url ?? '') && problems.push(`${page.url()} ${message.text()} ${message.location().url ?? ''}`))
   return page
 }
 async function test(name, run) {
@@ -536,11 +538,13 @@ await test('백업 → 전체 삭제 → 복원', async () => {
   await other.goto(`${base}/app/settings/`)
   await other.setInputFiles('input[type=file]', path)
   const confirm = other.locator('dialog[open]').getByRole('button').last()
-  await confirm.click({ timeout: 4000 }).catch(() => {})
-  await other.waitForTimeout(2500)
-  const after = await stored(other)
+  // 느린 기기에서는 백업 파일을 읽는 데 시간이 걸립니다. 끝날 때까지 기다리되 1분을 넘기면 실패입니다.
+  await confirm.click({ timeout: 15_000 }).catch(() => {})
+  let after = []
+  for (let count = 0; count < 60 && after.length < before.length; count += 1) { await other.waitForTimeout(1000); after = await stored(other) }
+  const shown = after.length < before.length ? (await other.locator('[role=status], [role=alert], dialog[open]').allInnerTexts()).join(' | ').slice(0, 300) : ''
   await other.context().close()
-  expect(after.length === before.length, `${before.length} → ${after.length}`)
+  expect(after.length === before.length, `${before.length} → ${after.length} ${shown}`)
   return `문서 ${after.length}개`
 })
 
@@ -704,6 +708,7 @@ if (engine === 'chromium') await test('카카오톡 안: 자동 전환은 한 �
     // 정식 Chrome은 앞선 전환의 확인 창이 떠 있는 동안 다음 요청을 알려 주지 않으므로, 그때는 이 확인을 건너뜁니다.
     if (process.env.CHANNEL !== 'chrome') expect(jumps.length === 2 && jumps[1].startsWith(scheme), `${name} 단추 ${jumps[1]}`)
     await inApp.getByRole('button', { name: '안내 닫고 계속 보기' }).click()
+    for (let count = 0; count < 50 && (await button.count()); count += 1) await inApp.waitForTimeout(100)
     expect((await button.count()) === 0, '안내가 닫히지 않음')
     // 이 기기에 저장한 문서 주소는 자동으로 넘기지 않습니다.
     const direct = await open({ viewport: { width: 390, height: 780 }, userAgent: agent })
@@ -741,7 +746,7 @@ await test('영어 화면: 한글이 남지 않음', async () => {
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`)
 await page.screenshot({ path: `${out}/last.png` })
-if (problems.length) console.log(`\n실패  콘솔 오류 ${problems.length}건\n${[...new Set(problems)].slice(0, 20).join('\n')}`)
+if (problems.length) console.log(`\n실패  콘솔 오류 ${problems.length}건\n${[...new Set(problems.map((item) => item.replace(/127[.]0[.]0[.]1:\d+/g, '')))].slice(0, 20).join('\n')}`)
 await browser.close()
 site.close()
 process.exit(results.every(Boolean) && problems.length === 0 ? 0 : 1)
