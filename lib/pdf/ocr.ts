@@ -35,8 +35,20 @@ export async function makeSearchable(
     workerBlobURL: false,
     gzip: true,
   })
-  // 표가 많은 문서는 자동 영역 분석이 가장 정확했습니다(합성 지원서 핵심 단어 16개 중 15개).
-  await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, user_defined_dpi: '300' })
+  // 자동 영역 분석(PSM 3)은 표를 세로쓰기로 오인하는 일이 있어, 한 단으로 읽고 결과가 나쁘면 흩어진 글자 방식으로 다시 읽습니다.
+  const read = async (canvas: HTMLCanvasElement): Promise<Line[]> => {
+    let best: { lines: Line[]; score: number } = { lines: [], score: -1 }
+    for (const mode of [PSM.SINGLE_COLUMN, PSM.SPARSE_TEXT]) {
+      await worker.setParameters({ tessedit_pageseg_mode: mode, user_defined_dpi: '300' })
+      const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false })
+      const lines = (data.blocks ?? []).flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines as Line[]))
+      const words = lines.flatMap((line) => line.words)
+      const score = words.length > 0 ? words.reduce((sum, word) => sum + word.confidence, 0) / words.length : 0
+      if (score > best.score) best = { lines, score }
+      if (best.score >= 60) break
+    }
+    return best.lines
+  }
   const recognized: { pageIndex: number; lines: Line[]; scale: number }[] = []
   let skippedPages = 0
   try {
@@ -52,9 +64,8 @@ export async function makeSearchable(
         continue
       }
       const { canvas, scale } = await renderPage(view, index + 1, { scale: 300 / 72 })
-      const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false })
+      const lines = await read(canvas)
       releaseCanvas(canvas)
-      const lines = (data.blocks ?? []).flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines as Line[]))
       recognized.push({ pageIndex: index, lines, scale })
     }
   } finally {
