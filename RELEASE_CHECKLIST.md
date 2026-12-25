@@ -9,10 +9,18 @@
 - [ ] 영어 화면 원어민 검수
 
 ## 1. 저장소와 배포
+
+### Node.js 22 환경 통일 (2026-12-25 완료)
+- [x] `.nvmrc` = `22`, `package.json` `engines.node` = `22.x`, `@types/node` = `^22`, `packageManager` = `pnpm@12.3.4`
+- [x] Node 22.24.0 · pnpm 12.3.4에서 `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm build` 통과
+- [x] Cloudflare Pages: `.nvmrc`로 Node 22 자동 적용, pnpm은 `packageManager`를 Corepack으로 읽음
+- [x] Vercel 호환성: `engines.node: 22.x`, pnpm 12, 정적 내보내기(`out/`) 지원 확인. 보안 헤더·리다이렉트는 Cloudflare 전용
+- [x] `vercel.json`은 필요성 검증 전까지 유지(운영 배포에는 사용하지 않음)
+
 - [ ] `yeeun-lee-bit/paperly-web` 저장소가 private인지 확인
 - [ ] `main` 브랜치에 완성 코드 푸시
 - [ ] Cloudflare Pages 프로젝트 이름 `doitgo` 생성 → `https://doitgo.pages.dev`
-- [ ] 빌드 명령 `pnpm build`, 출력 디렉터리 `out`, Node 22 설정
+- [ ] Cloudflare Pages 빌드 설정: 빌드 명령 `pnpm build`, 출력 디렉터리 `out`, Root 비움 (Node 22는 `.nvmrc`로 자동 적용, 필요 시 `NODE_VERSION=22`)
 - [ ] `NEXT_PUBLIC_SITE_URL=https://doitgo.pages.dev` (또는 실제 도메인) 설정
 - [ ] Vercel 프로젝트와 연결하지 않음 (운영 배포는 Cloudflare Pages만 사용)
 - [ ] 커스텀 도메인을 연결했다면 `NEXT_PUBLIC_SITE_URL`도 같은 주소로 설정 후 재배포
@@ -49,6 +57,7 @@
 
 ## 5. 아직 확인하지 않은 것
 - 실제 Cloudflare Pages 운영 배포 화면과 커스텀 도메인
+- 실제 Cloudflare Pages·Vercel 클라우드 빌드: 로컬 Node 22.24.0 빌드와 공식 문서 기준 호환성만 확인. Vercel CLI 빌드와 대시보드 환경 변수는 연결된 프로젝트가 없어 실행하지 않음
 - iPhone Safari·Android Chrome 실기기 (코드 검토만 함)
 - 스크린리더, 큰 파일 성능, 실제 HWP/HWPX 표본
 - OCR·PDF 압축·마스킹·원본 텍스트 수정·인증 전자서명 (지원 범위 밖)
