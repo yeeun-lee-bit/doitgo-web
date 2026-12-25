@@ -4,8 +4,8 @@ export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'PAPERLY',
-    short_name: 'PAPERLY',
+    name: 'DOITGO',
+    short_name: 'DOITGO',
     description: '브라우저 안에서 처리하는 문서 작업 도구',
     lang: 'ko',
     start_url: '/app/',

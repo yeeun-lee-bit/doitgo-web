@@ -35,7 +35,7 @@ export const DEFAULT_FORMAT_OPTIONS: FormatOptions = {
   margin: 'normal',
 }
 
-export const FORMAT_SAMPLE = tr("# 2026년 하반기 문서 작업 환경 개선 계획\n\n## 추진 배경\n문서 작업의 상당 부분이 형식 맞추기와 파일 변환에 쓰이고 있습니다. 반복적인 정리 작업을 줄이고, 내용에 집중할 수 있는 환경을 만들고자 합니다.\n\n## 추진 내용\n- 공문서·보고서 서식을 규칙 기반으로 자동 적용합니다.\n- PDF 병합, 분할, 서명을 하나의 흐름으로 연결합니다.\n- 제출 전 누락 항목과 개인정보 노출을 자동으로 점검합니다.\n\n## 기대 효과\n작성 시간을 줄이고 제출 오류를 낮출 수 있습니다. 특히 여러 기관에 같은 서류를 제출하는 지원자의 반복 작업이 크게 줄어듭니다.\n\n> 이 문서는 PAPERLY 문서 서식 편집기에서 작성된 예시 원고입니다.\n\n## 일정\n- 8월 1주: 서식 템플릿 확정\n- 8월 3주: 부서 적용 및 의견 수렴\n- 9월 1주: 전사 확대")
+export const FORMAT_SAMPLE = tr("# 2026년 하반기 문서 작업 환경 개선 계획\n\n## 추진 배경\n문서 작업의 상당 부분이 형식 맞추기와 파일 변환에 쓰이고 있습니다. 반복적인 정리 작업을 줄이고, 내용에 집중할 수 있는 환경을 만들고자 합니다.\n\n## 추진 내용\n- 공문서·보고서 서식을 규칙 기반으로 자동 적용합니다.\n- PDF 병합, 분할, 서명을 하나의 흐름으로 연결합니다.\n- 제출 전 누락 항목과 개인정보 노출을 자동으로 점검합니다.\n\n## 기대 효과\n작성 시간을 줄이고 제출 오류를 낮출 수 있습니다. 특히 여러 기관에 같은 서류를 제출하는 지원자의 반복 작업이 크게 줄어듭니다.\n\n> 이 문서는 DOITGO 문서 서식 편집기에서 작성된 예시 원고입니다.\n\n## 일정\n- 8월 1주: 서식 템플릿 확정\n- 8월 3주: 부서 적용 및 의견 수렴\n- 9월 1주: 전사 확대")
 
 const KOREAN_ORDINALS = tr("가나다라마바사아자차카타파하").split('')
 
@@ -177,10 +177,10 @@ export async function buildFormattedDocumentPdf(
   const margin = FORMAT_MARGINS[options.margin]
   const tokens = parseFormatSource(source)
   const titleToken = tokens.find((token) => token.type === 'h1' && token.text)
-  const documentTitle = titleToken && 'text' in titleToken ? titleToken.text : tr("PAPERLY 문서")
+  const documentTitle = titleToken && 'text' in titleToken ? titleToken.text : tr("DOITGO 문서")
   return generatePdf(blocks, {
     title: documentTitle,
-    footerLeft: `PAPERLY · ${FORMAT_TEMPLATE_LABEL[options.template]}`,
+    footerLeft: `DOITGO · ${FORMAT_TEMPLATE_LABEL[options.template]}`,
     margins: { top: Math.max(margin, 50), bottom: 58, left: margin, right: margin },
     baseSize: options.bodySize,
     lineHeight: options.lineHeight,

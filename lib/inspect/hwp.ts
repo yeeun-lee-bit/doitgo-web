@@ -90,7 +90,7 @@ export function parseHwp(bytes: Uint8Array): HwpParseResult {
   try {
     container = CFB.read(new Uint8Array(bytes), { type: 'array' })
   } catch (error) {
-    console.error('[PAPERLY] HWP OLE read failed', error)
+    console.error('[DOITGO] HWP OLE read failed', error)
   }
 
   if (!container) {

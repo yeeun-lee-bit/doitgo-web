@@ -12,11 +12,11 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { EmptyState } from '@/components/paperly/empty-state'
-import { Modal } from '@/components/paperly/modal'
-import { PageHeader } from '@/components/paperly/page-header'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { EmptyState } from '@/components/doitgo/empty-state'
+import { Modal } from '@/components/doitgo/modal'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { revalidateDocuments, useActivity, useDocuments } from '@/lib/data'
 import { getStorageSummary, putDocument } from '@/lib/db'

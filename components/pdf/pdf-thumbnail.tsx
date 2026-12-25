@@ -42,7 +42,7 @@ export function PdfThumbnail({
         setAspect(result.cssWidth / Math.max(result.cssHeight, 1))
         setReady(true)
       } catch (error) {
-        if (!cancelled) console.error('[PAPERLY] thumbnail render failed', error)
+        if (!cancelled) console.error('[DOITGO] thumbnail render failed', error)
       }
     })()
     return () => {

@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import { Check, FileSearch, FileText, LoaderCircle, X } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { StatusMark } from '@/components/paperly/status-mark'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { StatusMark } from '@/components/doitgo/status-mark'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { revalidateActivity } from '@/lib/data'
 import { addActivity } from '@/lib/db'
@@ -34,7 +34,7 @@ function verdictSummary(result: InspectionResult): { title: string; text: string
   if (result.verdict === 'unsupported') {
     return {
       title: tr("지원 범위 밖입니다"),
-      text: tr("파일 형식은 확인했지만 PAPERLY는 이 형식의 변환을 지원하지 않습니다."),
+      text: tr("파일 형식은 확인했지만 DOITGO는 이 형식의 변환을 지원하지 않습니다."),
     }
   }
   if (result.detected === 'hwpx') {
@@ -46,7 +46,7 @@ function verdictSummary(result: InspectionResult): { title: string; text: string
   if (result.detected === 'hwp') {
     return {
       title: tr("호환성 검사 통과"),
-      text: tr("HWP 5.0 바이너리 구조를 확인했습니다. PAPERLY는 구조 검사만 지원하며 편집과 변환은 지원하지 않습니다."),
+      text: tr("HWP 5.0 바이너리 구조를 확인했습니다. DOITGO는 구조 검사만 지원하며 편집과 변환은 지원하지 않습니다."),
     }
   }
   if (result.detected === 'pdf') {
@@ -81,7 +81,7 @@ export function HwpView() {
       })
       await revalidateActivity()
     } catch (error) {
-      console.error('[PAPERLY] inspection failed', error)
+      console.error('[DOITGO] inspection failed', error)
       toast({
         title: tr("파일을 검사하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -109,7 +109,7 @@ export function HwpView() {
       })
       toast({ title: tr("검사 리포트를 저장했습니다"), description: tr("내 문서에서 다시 내려받을 수 있습니다."), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] inspection report failed', error)
+      console.error('[DOITGO] inspection report failed', error)
       toast({ title: tr("리포트를 만들지 못했습니다"), description: tr("다시 시도해 주세요."), tone: 'error' })
     } finally {
       setReportBusy(false)
@@ -325,7 +325,7 @@ export function HwpView() {
 
               <div className="mt-5 rounded-[3px] bg-muted/60 p-4">
                 
-                <p className="text-[12px] font-semibold">{tr("PAPERLY의 HWP 지원 범위")}</p>
+                <p className="text-[12px] font-semibold">{tr("DOITGO의 HWP 지원 범위")}</p>
                 <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-muted-foreground">
                   
                   <li>{tr("· HWPX: 구조 검사, 텍스트 추출(TXT). 서식·표 배치 보존 안 함")}</li>

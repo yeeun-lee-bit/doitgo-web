@@ -11,9 +11,9 @@
 ## 1. 저장소와 배포
 - [ ] `yeeun-lee-bit/paperly-web` 저장소가 private인지 확인
 - [ ] `main` 브랜치에 완성 코드 푸시
-- [ ] Cloudflare Pages 프로젝트 이름 `paperly` 생성 → `https://paperly.pages.dev`
+- [ ] Cloudflare Pages 프로젝트 이름 `doitgo` 생성 → `https://doitgo.pages.dev`
 - [ ] 빌드 명령 `pnpm build`, 출력 디렉터리 `out`, Node 22 설정
-- [ ] `NEXT_PUBLIC_SITE_URL=https://paperly.pages.dev` (또는 실제 도메인) 설정
+- [ ] `NEXT_PUBLIC_SITE_URL=https://doitgo.pages.dev` (또는 실제 도메인) 설정
 - [ ] Vercel 프로젝트와 연결하지 않음 (운영 배포는 Cloudflare Pages만 사용)
 - [ ] 커스텀 도메인을 연결했다면 `NEXT_PUBLIC_SITE_URL`도 같은 주소로 설정 후 재배포
 
@@ -34,7 +34,7 @@
 - [ ] 키보드만으로 랜딩 메뉴·업로드·편집기 도구·모달 조작 가능
 
 ## 3. SEO·보안
-- [ ] `https://paperly.pages.dev/sitemap.xml` 주소와 도메인 일치
+- [ ] `https://doitgo.pages.dev/sitemap.xml` 주소와 도메인 일치
 - [ ] `robots.txt`에 `OAI-SearchBot` 허용과 `Sitemap:` 표시
 - [ ] 각 페이지 canonical·hreflang·OG 태그 확인
 - [ ] 응답 헤더에 CSP·X-Content-Type-Options·Referrer-Policy·HSTS·X-Frame-Options·Permissions-Policy 포함 (`public/_headers`)

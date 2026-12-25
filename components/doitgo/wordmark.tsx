@@ -13,7 +13,7 @@ export function Wordmark({
   const content = (
     <>
       <span className="block text-[1em] font-extrabold leading-none tracking-[-0.05em]">
-        PAPERLY
+        DOITGO
       </span>
       {showSlogan ? (
         <span className="mt-[0.45em] block font-mono text-[0.42em] uppercase tracking-[0.16em] text-muted-foreground">
@@ -30,7 +30,7 @@ export function Wordmark({
   return (
     <Link
       href={href}
-      aria-label="PAPERLY"
+      aria-label="DOITGO"
       className={cn(
         'inline-block rounded-[3px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
         className,

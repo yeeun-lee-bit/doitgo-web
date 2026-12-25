@@ -230,10 +230,10 @@ export async function exportEditedPdf(
     }
   }
 
-  out.setTitle(input.title ?? tr("PAPERLY에서 편집한 문서"))
-  out.setAuthor('PAPERLY')
-  out.setCreator('PAPERLY')
-  out.setProducer('PAPERLY')
+  out.setTitle(input.title ?? tr("DOITGO에서 편집한 문서"))
+  out.setAuthor('DOITGO')
+  out.setCreator('DOITGO')
+  out.setProducer('DOITGO')
   out.setCreationDate(new Date())
 
   return { bytes: await out.save(), pageCount: out.getPageCount() }

@@ -359,7 +359,7 @@ export function inspectBytes(fileName: string, input: Uint8Array): InspectionRes
           id: 'scope',
           label: tr("지원 범위"),
           status: 'unsupported',
-          detail: tr("{0} 변환은 아직 지원하지 않습니다. PAPERLY는 HWPX 텍스트 추출과 HWP/HWPX 구조 검사만 제공합니다.", [detected.toUpperCase()]),
+          detail: tr("{0} 변환은 아직 지원하지 않습니다. DOITGO는 HWPX 텍스트 추출과 HWP/HWPX 구조 검사만 제공합니다.", [detected.toUpperCase()]),
         })
       } else if (entries.length === 0) {
         detected = 'zip'

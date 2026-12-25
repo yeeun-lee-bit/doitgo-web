@@ -9,11 +9,11 @@ import {
   FileText,
   LoaderCircle,
 } from 'lucide-react'
-import { EmptyState } from '@/components/paperly/empty-state'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { StatusMark } from '@/components/paperly/status-mark'
-import { useToast } from '@/components/paperly/toast'
+import { EmptyState } from '@/components/doitgo/empty-state'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { StatusMark } from '@/components/doitgo/status-mark'
+import { useToast } from '@/components/doitgo/toast'
 import { ACTIVITY_LABEL, DOCUMENT_KIND_LABEL, type StoredDocument } from '@/lib/types'
 import { useActivity, useDocuments } from '@/lib/data'
 import { saveOutputDocument } from '@/lib/documents'
@@ -110,7 +110,7 @@ export function HomeView() {
         })
       }
     } catch (error) {
-      console.error('[PAPERLY] home intake failed', error)
+      console.error('[DOITGO] home intake failed', error)
       toast({
         title: tr("파일을 열지 못했습니다"),
         description: describePdfError(error),

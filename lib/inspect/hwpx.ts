@@ -149,7 +149,7 @@ export function parseHwpx(bytes: Uint8Array): HwpxParseResult {
       return /^Contents\/section\d+\.xml$/.test(name)
     })
   } catch (error) {
-    console.error('[PAPERLY] hwpx unzip failed', error)
+    console.error('[DOITGO] hwpx unzip failed', error)
     return {
       ...empty,
       error: tr("압축 구조를 읽을 수 없습니다. 암호가 걸려 있거나 손상된 HWPX 파일일 수 있습니다."),

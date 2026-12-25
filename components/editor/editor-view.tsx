@@ -3,9 +3,9 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Wordmark } from '@/components/paperly/wordmark'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { useToast } from '@/components/paperly/toast'
+import { Wordmark } from '@/components/doitgo/wordmark'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { useToast } from '@/components/doitgo/toast'
 import {
   EditorWorkspace,
   ErrorShell,
@@ -59,7 +59,7 @@ function IntakeScreen() {
       })
       router.replace(`/editor?doc=${saved.id}`)
     } catch (error) {
-      console.error('[PAPERLY] editor open failed', error)
+      console.error('[DOITGO] editor open failed', error)
       toast({
         title: tr("PDF를 열 수 없습니다"),
         description: describePdfError(error),

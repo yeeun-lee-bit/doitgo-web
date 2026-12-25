@@ -16,12 +16,12 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { BlobImage } from '@/components/paperly/blob-image'
-import { Modal } from '@/components/paperly/modal'
-import { PageHeader } from '@/components/paperly/page-header'
-import { ResultCard, type ResultCardData } from '@/components/paperly/result-card'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { BlobImage } from '@/components/doitgo/blob-image'
+import { Modal } from '@/components/doitgo/modal'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { ResultCard, type ResultCardData } from '@/components/doitgo/result-card'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { PdfPreview } from '@/components/pdf/pdf-preview'
 import { useGeneratedPdf } from '@/hooks/use-generated-pdf'
@@ -251,7 +251,7 @@ export function ApplyView() {
         blob,
         kind: 'application',
         pageCount,
-        meta: { data, generator: 'paperly-apply' },
+        meta: { data, generator: 'doitgo-apply' },
         activity: {
           type: 'apply',
           title: name,
@@ -270,7 +270,7 @@ export function ApplyView() {
         tone: 'success',
       })
     } catch (error) {
-      console.error('[PAPERLY] application generation failed', error)
+      console.error('[DOITGO] application generation failed', error)
       toast({
         title: tr("지원서를 생성하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -408,7 +408,7 @@ export function ApplyView() {
                     label={tr("지원 회사")}
                     value={data.company}
                     onChange={(value) => update('company', value)}
-                    placeholder={tr("예: PAPERLY 주식회사")}
+                    placeholder={tr("예: DOITGO 주식회사")}
                   />
                   <Field
                     label={tr("지원 직무")}

@@ -11,13 +11,13 @@ import {
   useState,
 } from 'react'
 import { ArrowRight, Check, Download, ImageUp, LoaderCircle, PenLine, Trash2, Undo2 } from 'lucide-react'
-import { BlobImage } from '@/components/paperly/blob-image'
-import { EmptyState } from '@/components/paperly/empty-state'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { Modal } from '@/components/paperly/modal'
-import { PageHeader } from '@/components/paperly/page-header'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { BlobImage } from '@/components/doitgo/blob-image'
+import { EmptyState } from '@/components/doitgo/empty-state'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { Modal } from '@/components/doitgo/modal'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { MAX_FILE_SIZE } from '@/lib/constants'
 import {
@@ -341,7 +341,7 @@ export function SignatureView() {
       })
       router.push(`/editor?doc=${saved.id}&tool=signature&sig=${signature.id}`)
     } catch (error) {
-      console.error('[PAPERLY] open pdf for signature failed', error)
+      console.error('[DOITGO] open pdf for signature failed', error)
       toast({
         title: tr("PDF를 열 수 없습니다"),
         description: describePdfError(error),

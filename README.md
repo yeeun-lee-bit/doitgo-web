@@ -1,11 +1,11 @@
-# PAPERLY Web
+# DOITGO Web
 
 LESS PAPERWORK, MORE LIFE.
 
-PAPERLY는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
+DOITGO는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
 (Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · pdf-lib · PDF.js · IndexedDB · SWR · Zustand)
 
-- 운영 주소: https://paperly.pages.dev (Cloudflare Pages 정적 호스팅)
+- 운영 주소: https://doitgo.pages.dev (Cloudflare Pages 정적 호스팅)
 - 웹 전용 저장소: `yeeun-lee-bit/paperly-web` (private)
 - 기존 모바일 앱 저장소 `yeeun-lee-bit/applyform-ai`는 이 프로젝트에서 수정하지 않습니다.
 
@@ -32,15 +32,15 @@ pnpm preview                     # out/ 결과를 로컬에서 확인 (serve)
 |---|---|
 | 빌드 명령 | `pnpm build` |
 | 빌드 결과 디렉터리 | `out` |
-| 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://paperly.pages.dev` (선택) |
+| 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://doitgo.pages.dev` (선택) |
 | 보안 헤더 | `public/_headers` → `out/_headers` |
 | 이전 주소 연결 | `public/_redirects` → `out/_redirects` |
 | Node 버전 | 22 이상 |
 
 Cloudflare Pages 대시보드에서 프로젝트를 만들고 Git 저장소(`yeeun-lee-bit/paperly-web`)를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
-Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=paperly`로 같은 결과를 올릴 수 있습니다.
+Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=doitgo`로 같은 결과를 올릴 수 있습니다.
 
-`NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://paperly.pages.dev`를 사용합니다.
+`NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://doitgo.pages.dev`를 사용합니다.
 
 ## 디렉터리 구조
 
@@ -52,7 +52,7 @@ app/
 components/
   landing/           랜딩 화면, 편집기 미리보기, PDF 끌어다 놓기
   marketing/         공용 헤더·푸터, 기능·가이드·FAQ·문의 페이지
-  paperly/           작업 공간 셸, 공용 UI
+  doitgo/            작업 공간 셸, 공용 UI
   editor/            PDF 편집기 (페이지 목록 · 캔버스 · 속성 패널)
   ...                변환·정리·서명·서식·지원서·검증 화면
 lib/
@@ -94,6 +94,13 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 | HWP 5.0 | 구조 검사만 |
 | 문서 서식, 입사지원서 작성, 제출 전 검증 | 지원 |
 | HWP/HWPX 편집·PDF 변환, OCR, PDF 압축, 마스킹, 원본 글자 수정, 인증 전자서명 | 미지원 |
+
+## 브랜드명 변경 (PAPERLY → DOITGO)
+
+- 화면·메타데이터·문서 문구의 브랜드명은 DOITGO이며 운영 주소는 `https://doitgo.pages.dev`입니다.
+- 기존 이용자 데이터를 유지하기 위해 저장소 키는 바꾸지 않았습니다. IndexedDB `paperly`, localStorage `paperly.locale`·`paperly.locale.hint`·`paperly.paper`, 서비스 워커 캐시 `paperly-web-v1`을 그대로 사용합니다.
+- 백업 파일은 새 백업에도 기존 식별자(`PAPERLY`)를 기록하고, 복원할 때 `PAPERLY`와 `DOITGO`를 모두 허용합니다.
+- GitHub 저장소 이름(`yeeun-lee-bit/paperly-web`)은 유지하고, Cloudflare Pages 프로젝트 이름만 `doitgo`로 만듭니다.
 
 ## 알아둘 제한
 

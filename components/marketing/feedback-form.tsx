@@ -35,7 +35,7 @@ export function FeedbackForm({ locale }: { locale: Locale }) {
       ))}
       <div className="flex flex-wrap gap-2">
         {EMAIL ? (
-          <a className={button} href={`mailto:${EMAIL}?subject=PAPERLY%20feedback&body=${encodeURIComponent(body)}`}>{t.mail}</a>
+          <a className={button} href={`mailto:${EMAIL}?subject=DOITGO%20feedback&body=${encodeURIComponent(body)}`}>{t.mail}</a>
         ) : null}
         <button
           type="button"

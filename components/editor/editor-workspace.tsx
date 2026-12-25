@@ -28,8 +28,8 @@ import {
 import { EditorCanvas } from '@/components/editor/editor-canvas'
 import { EditorProperties } from '@/components/editor/editor-properties'
 import { EditorThumbnails } from '@/components/editor/editor-thumbnails'
-import { Modal } from '@/components/paperly/modal'
-import { useToast } from '@/components/paperly/toast'
+import { Modal } from '@/components/doitgo/modal'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { useSignatures } from '@/lib/data'
 import { downloadBlob, pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
@@ -113,7 +113,7 @@ export function LoadingShell({ message }: { message: string }) {
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
         <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           
-          Paperly Editor
+          DOITGO Editor
         </span>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ export function ErrorShell({
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
         <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
           
-          Paperly Editor
+          DOITGO Editor
         </span>
       </div>
       <div className="flex flex-1 items-center justify-center px-5">
@@ -276,7 +276,7 @@ export function EditorWorkspace({
       })
       .catch((error) => {
         if (cancelled) return
-        console.error('[PAPERLY] editor load failed', error)
+        console.error('[DOITGO] editor load failed', error)
         setLoadError(describePdfError(error))
       })
     return () => {
@@ -505,7 +505,7 @@ export function EditorWorkspace({
         tone: 'success',
       })
     } catch (error) {
-      console.error('[PAPERLY] editor save failed', error)
+      console.error('[DOITGO] editor save failed', error)
       toast({
         title: tr("저장하지 못했습니다"),
         description: describePdfError(error),
@@ -528,7 +528,7 @@ export function EditorWorkspace({
         tone: 'success',
       })
     } catch (error) {
-      console.error('[PAPERLY] editor download failed', error)
+      console.error('[DOITGO] editor download failed', error)
       toast({
         title: tr("내려받지 못했습니다"),
         description: describePdfError(error),

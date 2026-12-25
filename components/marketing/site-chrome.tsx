@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowUpRight, Languages } from 'lucide-react'
-import { Wordmark } from '@/components/paperly/wordmark'
+import { Wordmark } from '@/components/doitgo/wordmark'
 import { toolNav } from '@/lib/nav'
 import { tr, type Locale } from '@/lib/i18n'
 import { localized } from '@/lib/site/config'
@@ -171,9 +171,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-background/15 py-6 text-xs text-background/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>{t('© {0} PAPERLY. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
+          <p>{t('© {0} DOITGO. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
           <p className="font-mono text-[10px] uppercase tracking-[0.16em]">
-            paperly.pages.dev
+            doitgo.pages.dev
           </p>
         </div>
       </div>

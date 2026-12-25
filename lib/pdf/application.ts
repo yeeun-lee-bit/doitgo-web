@@ -85,7 +85,7 @@ export function buildApplicationBlocks(
   blocks.push({
     type: 'note',
     label: tr("안내"),
-    text: tr("이 지원서는 PAPERLY에 입력한 정보로 자동 생성되었습니다. 제출 전에 「제출 전 검증」에서 누락 항목과 개인정보를 확인하세요."),
+    text: tr("이 지원서는 DOITGO에 입력한 정보로 자동 생성되었습니다. 제출 전에 「제출 전 검증」에서 누락 항목과 개인정보를 확인하세요."),
   })
 
   return blocks

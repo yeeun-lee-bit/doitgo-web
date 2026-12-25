@@ -9,9 +9,9 @@ function toCopy(bytes: ArrayBuffer | Uint8Array): Uint8Array {
 
 function stampMetadata(doc: PDFDocument, title: string): void {
   doc.setTitle(title)
-  doc.setAuthor('PAPERLY')
-  doc.setCreator('PAPERLY')
-  doc.setProducer('PAPERLY')
+  doc.setAuthor('DOITGO')
+  doc.setCreator('DOITGO')
+  doc.setProducer('DOITGO')
   doc.setCreationDate(new Date())
 }
 
@@ -22,7 +22,7 @@ export async function inspectPdfLib(bytes: ArrayBuffer | Uint8Array): Promise<{ 
 
 export async function mergePdfBytes(
   items: { bytes: ArrayBuffer | Uint8Array }[],
-  title = tr("PAPERLY 병합 문서"),
+  title = tr("DOITGO 병합 문서"),
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const out = await PDFDocument.create()
   for (const item of items) {
@@ -37,7 +37,7 @@ export async function mergePdfBytes(
 export async function extractPdfPages(
   bytes: ArrayBuffer | Uint8Array,
   pageIndices: number[],
-  title = tr("PAPERLY 추출 문서"),
+  title = tr("DOITGO 추출 문서"),
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const source = await PDFDocument.load(toCopy(bytes))
   const valid = pageIndices.filter((index) => index >= 0 && index < source.getPageCount())
@@ -52,7 +52,7 @@ export async function extractPdfPages(
 export async function splitPdfIntoRanges(
   bytes: ArrayBuffer | Uint8Array,
   ranges: number[][],
-  baseTitle = tr("PAPERLY 분할 문서"),
+  baseTitle = tr("DOITGO 분할 문서"),
 ): Promise<{ label: string; bytes: Uint8Array; pageCount: number }[]> {
   const source = await PDFDocument.load(toCopy(bytes))
   const totalPages = source.getPageCount()
@@ -77,7 +77,7 @@ export async function splitPdfIntoRanges(
 export async function rotatePdfPages(
   bytes: ArrayBuffer | Uint8Array,
   rotations: Record<number, number>,
-  title = tr("PAPERLY 회전 문서"),
+  title = tr("DOITGO 회전 문서"),
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const doc = await PDFDocument.load(toCopy(bytes))
   doc.getPages().forEach((page, index) => {
@@ -148,7 +148,7 @@ export async function imagesToPdfBytes(
     })
   }
 
-  stampMetadata(doc, options.title ?? tr("PAPERLY 이미지 PDF"))
+  stampMetadata(doc, options.title ?? tr("DOITGO 이미지 PDF"))
   return { bytes: await doc.save(), pageCount: doc.getPageCount() }
 }
 

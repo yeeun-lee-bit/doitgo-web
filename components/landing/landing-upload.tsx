@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, FileText } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { useToast } from '@/components/doitgo/toast'
 import { MAX_FILE_SIZE } from '@/lib/constants'
 import { saveOutputDocument } from '@/lib/documents'
 import { describePdfError, getPdfPageInfo } from '@/lib/pdf/pdfjs'
@@ -55,7 +55,7 @@ export function LandingUpload({ locale }: { locale: Locale }) {
       })
       router.push(`/editor?doc=${saved.id}`)
     } catch (error) {
-      console.error('[PAPERLY] landing upload failed', error)
+      console.error('[DOITGO] landing upload failed', error)
       toast({
         title: t('PDF를 열 수 없습니다'),
         description: describePdfError(error),

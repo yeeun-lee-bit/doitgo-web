@@ -13,11 +13,11 @@ import {
   RotateCw,
   Trash2,
 } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { ResultCard, type ResultCardData } from '@/components/paperly/result-card'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { ResultCard, type ResultCardData } from '@/components/doitgo/result-card'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'
 import { useElementWidth } from '@/hooks/use-element-width'
@@ -279,7 +279,7 @@ export function OrganizeView() {
       setSplitRanges('')
       setResult(null)
     } catch (error) {
-      console.error('[PAPERLY] organize source load failed', error)
+      console.error('[DOITGO] organize source load failed', error)
       setSourceError(describePdfError(error))
     } finally {
       setSourceLoading(false)
@@ -401,7 +401,7 @@ export function OrganizeView() {
       })
       toast({ title: tr("PDF를 병합했습니다"), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] merge failed', error)
+      console.error('[DOITGO] merge failed', error)
       toast({
         title: tr("병합하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -450,7 +450,7 @@ export function OrganizeView() {
       })
       toast({ title: tr("문서를 분할했습니다"), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] split failed', error)
+      console.error('[DOITGO] split failed', error)
       toast({
         title: tr("분할하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -523,7 +523,7 @@ export function OrganizeView() {
       })
       toast({ title: tr("페이지를 추출했습니다"), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] extract failed', error)
+      console.error('[DOITGO] extract failed', error)
       toast({
         title: tr("추출하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -590,7 +590,7 @@ export function OrganizeView() {
       })
       toast({ title: tr("회전을 적용했습니다"), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] rotate failed', error)
+      console.error('[DOITGO] rotate failed', error)
       toast({
         title: tr("회전하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),

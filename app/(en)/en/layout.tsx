@@ -5,7 +5,7 @@ import '../../globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  applicationName: 'PAPERLY',
+  applicationName: 'DOITGO',
   icons: { apple: '/icons/icon-192.png' },
 }
 

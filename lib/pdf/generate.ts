@@ -69,10 +69,10 @@ export async function generatePdf(
   const regular = await embedKoreanFont(doc, 'regular')
   const bold = await embedKoreanFont(doc, 'bold')
 
-  doc.setTitle(options.title ?? tr("PAPERLY 문서"))
-  doc.setAuthor('PAPERLY')
-  doc.setCreator('PAPERLY')
-  doc.setProducer('PAPERLY')
+  doc.setTitle(options.title ?? tr("DOITGO 문서"))
+  doc.setAuthor('DOITGO')
+  doc.setCreator('DOITGO')
+  doc.setProducer('DOITGO')
   doc.setCreationDate(new Date())
 
   const marginTop = options.margins?.top ?? 58

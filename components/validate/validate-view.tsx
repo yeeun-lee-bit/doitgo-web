@@ -10,10 +10,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { StatusMark } from '@/components/paperly/status-mark'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { StatusMark } from '@/components/doitgo/status-mark'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { normalizeApplication } from '@/lib/apply'
 import { MAX_FILE_SIZE } from '@/lib/constants'
@@ -137,7 +137,7 @@ export function ValidateView() {
         await revalidateActivity()
       } catch (cause) {
         if (cancelled) return
-        console.error('[PAPERLY] validation failed', cause)
+        console.error('[DOITGO] validation failed', cause)
         setError(describePdfError(cause))
       } finally {
         if (!cancelled) setAnalyzing(false)
@@ -238,7 +238,7 @@ export function ValidateView() {
         tone: 'success',
       })
     } catch (cause) {
-      console.error('[PAPERLY] validation report failed', cause)
+      console.error('[DOITGO] validation report failed', cause)
       toast({ title: tr("리포트를 만들지 못했습니다"), description: tr("다시 시도해 주세요."), tone: 'error' })
     } finally {
       setReportBusy(false)

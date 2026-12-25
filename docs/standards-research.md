@@ -1,8 +1,8 @@
 # 표준·법령 조사 (2026-12-25)
 
-**PAPERLY는 아래 표준의 준수 인증을 받지 않았고, 법적 효력을 주장하지 않습니다.** 법률 검토를 대신하지 않습니다.
+**DOITGO는 아래 표준의 준수 인증을 받지 않았고, 법적 효력을 주장하지 않습니다.** 법률 검토를 대신하지 않습니다.
 
-| 자료 | 적용 범위 | PAPERLY에 주는 의미 |
+| 자료 | 적용 범위 | DOITGO에 주는 의미 |
 |---|---|---|
 | [ISO 32000-2 (PDF 2.0)](https://pdfa.org/sponsored-standards) — PDF Association 후원 무료 제공 | PDF 파일 형식 | 출력은 pdf-lib 기반. PDF 2.0 적합성 검사는 안 함 |
 | [ISO 14289-2:2024 (PDF/UA-2)](https://pdfa.org/iso-14289-2-pdfua-2/) | 접근 가능한 PDF | 생성 PDF에 구조 태그가 없어 **PDF/UA 아님** |
@@ -15,7 +15,7 @@
 - 미국: [15 U.S.C. §7001 (ESIGN)](https://uscode.house.gov/view.xhtml?req=%28title%3A15+section%3A7001+edition%3Aprelim%29)
 - EU: [Regulation (EU) 910/2014 통합본 (eIDAS)](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02014R0910-20241018)
 
-세 곳 모두 "전자 형태라는 이유만으로" 효력을 부정하지 않는 취지의 규정이 있지만, 서명자 의사·본인 확인·문서 종류별 예외에 따라 결과가 다릅니다. PAPERLY의 이미지 서명은 본인 확인이나 변조 탐지를 하지 않습니다.
+세 곳 모두 "전자 형태라는 이유만으로" 효력을 부정하지 않는 취지의 규정이 있지만, 서명자 의사·본인 확인·문서 종류별 예외에 따라 결과가 다릅니다. DOITGO의 이미지 서명은 본인 확인이나 변조 탐지를 하지 않습니다.
 
 ## 개인정보
 - 한국: [개인정보 보호법](https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%20%EB%B3%B4%ED%98%B8%EB%B2%95/%EC%A0%9C22%EC%A1%B0%EC%9D%982)

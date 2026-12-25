@@ -12,21 +12,21 @@ const DB_NAME = 'paperly'
 const DB_VERSION = 1
 const MAX_ACTIVITY_ITEMS = 60
 
-interface PaperlyDB extends DBSchema {
+interface DoitgoDB extends DBSchema {
   documents: { key: string; value: StoredDocument }
   signatures: { key: string; value: StoredSignature }
   activity: { key: string; value: Activity; indexes: { 'by-at': number } }
   settings: { key: string; value: { key: string; value: unknown } }
 }
 
-let dbPromise: Promise<IDBPDatabase<PaperlyDB>> | null = null
+let dbPromise: Promise<IDBPDatabase<DoitgoDB>> | null = null
 
-function getDb(): Promise<IDBPDatabase<PaperlyDB>> {
+function getDb(): Promise<IDBPDatabase<DoitgoDB>> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error(tr("이 브라우저에서는 로컬 저장소를 사용할 수 없습니다.")))
   }
   if (!dbPromise) {
-    dbPromise = openDB<PaperlyDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<DoitgoDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains('documents')) {
           db.createObjectStore('documents', { keyPath: 'id' })

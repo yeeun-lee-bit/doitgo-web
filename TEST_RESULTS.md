@@ -1,4 +1,4 @@
-# 테스트 결과 (2026-12-25, PAPERLY Web)
+# 테스트 결과 (2026-12-25, DOITGO Web)
 
 환경: Linux, Node 24.16.0, pnpm 12.3.4, Next.js 16.4.6, Headless Chromium(agent-browser).
 대상: 개발 서버(`http://localhost:3000`)와 정적 내보내기 결과(`out/`, `python3 -m http.server`로 4173에서 제공).
@@ -18,7 +18,7 @@
 빌드 산출물 확인:
 
 - `/`, `/en/`, `/features/`, `/en/features/`, 기능 상세 8개(ko/en), `/contact/`, `/en/contact/`, `/privacy/`, `/terms/`, `/guide/`, `/faq/`, `/app/`, `/editor/`, `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/_headers`, `/_redirects`, `/pdf.worker.min.mjs`, `/pdfjs/wasm/openjpeg.wasm`, `/icons/icon-192.png` → 모두 HTTP 200 (정적 서버)
-- `out/en/index.html` canonical·`og:url` = `https://paperly.pages.dev/en/`
+- `out/en/index.html` canonical·`og:url` = `https://doitgo.pages.dev/en/`
 - `out/sitemap.xml`에 ko/en hreflang 대체 링크 포함 (총 26개 주소)
 - `robots.txt`: `/editor`, `/app/` 제외, `OAI-SearchBot`·`ChatGPT-User`·`PerplexityBot`·`Googlebot`·`Bingbot` 허용, `Sitemap:` 표시
 
@@ -45,7 +45,7 @@
 | 텍스트 도구 → 페이지 클릭 → 속성 패널에 문구 입력 → 캔버스에 반영 | 통과 |
 | 확대/축소: 너비에 맞추기 → 114%, 페이지에 맞추기 → 66% (표시값 확인) | 통과 |
 | 다음 페이지 버튼 → `2 / 3 페이지`, 2페이지로 스크롤·활성 썸네일 변경 | 통과 |
-| 편집본 내려받기 → 파일 저장 → `pdf-lib`로 3페이지 확인, `pdfjs-dist`로 1페이지에 추가한 문구 `Reviewed by PAPERLY — 2026` 포함 확인 | 통과 |
+| 편집본 내려받기 → 파일 저장 → `pdf-lib`로 3페이지 확인, `pdfjs-dist`로 1페이지에 추가한 문구 `Reviewed by DOITGO — 2026` 포함 확인 | 통과 |
 | 저장 → “내 문서에 저장했습니다” → `/app/documents/`에 `test-3page (edited).pdf` 표시, 새로고침 후 유지 | 통과 |
 | 서명: 그리기 → 이름 입력 → 저장 → “1개” 표시, 서명 미리보기 표시 | 통과 |
 | 편집기에서 `tool=signature`로 서명 선택 모달 → 저장한 서명 선택 → 페이지 클릭 배치 → 저장 | 통과 |
@@ -85,7 +85,7 @@
 
 ## 4. 확인하지 못한 것 · 남은 위험
 
-- **Cloudflare Pages 실제 배포**: 빌드 산출물과 로컬 정적 서버까지만 확인. 대시보드 연결·`https://paperly.pages.dev` 응답·`_headers` 적용은 배포 후 확인 필요.
+- **Cloudflare Pages 실제 배포**: 빌드 산출물과 로컬 정적 서버까지만 확인. 대시보드 연결·`https://doitgo.pages.dev` 응답·`_headers` 적용은 배포 후 확인 필요.
 - **실기기**: iPhone Safari, Android Chrome/touch 기기에서의 파일 선택·저장·성능은 확인하지 않음.
 - **스크린리더**: 코드에 ARIA·포커스 링·건너뛰기 링크를 유지했지만 실제 스크린리더 검증은 하지 않음.
 - **일부 도구의 실제 동작**: 문서 서식 생성, 입사지원서 작성, 제출 전 검증, HWP/HWPX 검사, 이미지→PDF, PDF→이미지, PDF 분할·추출·회전은 이번에 화면 렌더만 확인하고 동작 시나리오를 다시 실행하지 않음. (이전 소스에서 통과 기록이 있는 기능이며 코드 로직은 유지)
@@ -103,3 +103,20 @@
 - PDF.js wasm 파일이 `public/pdfjs/wasm/`에서 빠져 있어 `node_modules/pdfjs-dist/wasm/`에서 보완.
 - i18n: 편집기 도구 이름 `선택`이 영어에서 “Optional”로 번역되던 문제를 `선택 도구` = “Select”로 분리, 새 문구의 영어 번역 추가.
 - 방침·약관의 Vercel/모바일 앱 관련 문구를 Cloudflare Pages 기반 웹 전용 내용으로 정리.
+
+## 6. DOITGO 브랜드명 변경 검증 (2026-12-25)
+
+| 검사 | 결과 |
+|---|---|
+| `pnpm typecheck` | 통과 (오류 0) |
+| `pnpm check:i18n` | 통과 (1320건, 누락 없음) |
+| `pnpm build` (정적 내보내기) | 통과, 49개 페이지 생성 |
+| `out/index.html` 제목·OG·canonical | `DOITGO — 브라우저에서 PDF 편집·서명·병합·변환`, `og:site_name` DOITGO, `https://doitgo.pages.dev/` |
+| `out/en/index.html` | 제목·OG DOITGO, canonical `https://doitgo.pages.dev/en/` |
+| `out/manifest.webmanifest` | `name`·`short_name` DOITGO, 아이콘 경로 유지 |
+| `out/sitemap.xml`·`out/robots.txt` | 모든 절대 주소 `https://doitgo.pages.dev` |
+| 빌드 HTML에서 PAPERLY 문자열 | 0건 (JS 번들의 백업 식별자 상수만 유지) |
+| 브라우저 확인 `/`, `/en/`, `/features/`, `/faq/`, `/en/faq/`, `/app/`, `/app/settings/` | 제목·헤더·본문·푸터 모두 DOITGO, 이전 명칭 노출 없음 |
+| 아이콘·OG 이미지 | 문서+화살표 마크(`app/icon.svg`, `public/icons/icon-192.png`, `icon-512.png`)와 DOITGO 워드마크 OG(`public/og.png`)로 교체 |
+
+기존 데이터 호환: IndexedDB `paperly`, localStorage `paperly.locale`·`paperly.locale.hint`·`paperly.paper`, 서비스 워커 캐시 `paperly-web-v1`은 변경하지 않았습니다. 백업 파일은 기존 식별자(`PAPERLY`)로 기록하고 복원 시 `PAPERLY`·`DOITGO`를 모두 허용합니다.
