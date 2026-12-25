@@ -1,16 +1,29 @@
 'use client'
 
-import { useRef, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'
 import { useElementWidth } from '@/hooks/use-element-width'
+import { EditorFormLayer } from '@/components/editor/editor-form-layer'
+import { useToast } from '@/components/paperly/toast'
+import { useMeasurer } from '@/hooks/use-measurer'
+import { replacedKeys, sampleBackground, segmentKey, toReplacement } from '@/lib/editor/replace'
+import { readSegments, type TextSegment } from '@/lib/editor/segments'
 import { useEditorStore } from '@/lib/editor/store'
 import {
-  TEXT_COLOR_VALUE,
+  MARK_PATH,
+  TEXT_LINE_HEIGHT,
+  overlayColor,
   type EditorPage,
   type Overlay,
   type PageMeta,
+  type TextOverlay,
 } from '@/lib/editor/types'
+import { uid } from '@/lib/format'
+import { inspectTextSpan } from '@/lib/pdf/content'
+import { loadForEdit } from '@/lib/pdf/document'
+import { CSS_FONT, normalizeText } from '@/lib/pdf/fonts'
+import { layoutText } from '@/lib/pdf/text-layout'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
@@ -37,6 +50,39 @@ function Corner({ className }: { className: string }) {
   )
 }
 
+/** PDF에 그릴 줄과 똑같은 줄을 한 줄씩 그립니다. */
+function TextBox({ overlay, scale }: { overlay: TextOverlay; scale: number }) {
+  const family = overlay.family ?? 'sans'
+  const measurer = useMeasurer(overlay.text, family, overlay.bold)
+  const size = overlay.fontSize
+  const lines = measurer
+    ? layoutText(normalizeText(overlay.text), overlay.widthPt, (value) => measurer.widthOfTextAtSize(value, size))
+    : overlay.text.split('\n')
+  return (
+    <div
+      style={{
+        fontFamily: CSS_FONT[family],
+        fontSize: size * scale,
+        lineHeight: TEXT_LINE_HEIGHT,
+        fontWeight: overlay.bold ? 700 : 400,
+        fontKerning: 'none',
+        fontVariantLigatures: 'none',
+        color: overlayColor(overlay),
+      }}
+    >
+      {lines.map((line, index) => {
+        const slack = measurer ? overlay.widthPt - measurer.widthOfTextAtSize(line, size) : 0
+        const indent = overlay.align === 'center' ? slack / 2 : overlay.align === 'right' ? slack : 0
+        return (
+          <div key={index} className="whitespace-pre" style={{ paddingLeft: Math.max(0, indent * scale), marginRight: '-100%' }}>
+            {line || ' '}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function OverlayItem({
   overlay,
   scale,
@@ -54,7 +100,8 @@ function OverlayItem({
   const patchOverlay = useEditorStore((state) => state.patchOverlay)
   const requestTextFocus = useEditorStore((state) => state.requestTextFocus)
 
-  const interactive = tool === 'select'
+  const interactive = tool === 'select' || (tool === overlay.type && (overlay.type === 'redact' || overlay.type === 'mark'))
+  const hasHeight = overlay.type === 'redact' || overlay.type === 'field'
   const dragRef = useRef<{
     startX: number
     startY: number
@@ -64,13 +111,14 @@ function OverlayItem({
     height: number
     moved: boolean
   } | null>(null)
-  const resizeRef = useRef<{ startX: number; widthPt: number; moved: boolean } | null>(null)
+  const resizeRef = useRef<{ startX: number; startY: number; widthPt: number; heightPt: number; moved: boolean } | null>(null)
 
   const style: CSSProperties = {
     left: `${overlay.cx * 100}%`,
     top: `${overlay.cy * 100}%`,
     width: overlay.widthPt * scale,
-    transform: 'translate(-50%, -50%)',
+    ...(hasHeight ? { height: overlay.heightPt * scale } : {}),
+    transform: `translate(-50%, -50%)${overlay.turn ? ` rotate(${overlay.turn}deg)` : ''}`,
     pointerEvents: interactive ? 'auto' : 'none',
     touchAction: interactive ? 'none' : undefined,
   }
@@ -120,7 +168,7 @@ function OverlayItem({
   const handleResizeDown = (event: React.PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     event.preventDefault()
-    resizeRef.current = { startX: event.clientX, widthPt: overlay.widthPt, moved: false }
+    resizeRef.current = { startX: event.clientX, startY: event.clientY, widthPt: overlay.widthPt, heightPt: hasHeight ? overlay.heightPt : 0, moved: false }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -128,14 +176,18 @@ function OverlayItem({
     const resize = resizeRef.current
     if (!resize) return
     const deltaX = event.clientX - resize.startX
+    const deltaY = event.clientY - resize.startY
     if (!resize.moved) {
-      if (Math.abs(deltaX) < 2) return
+      if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 2) return
       pushHistory()
       resize.moved = true
     }
-    const minimum = overlay.type === 'text' ? 60 : 36
+    const minimum = overlay.type === 'text' ? 24 : 8
+    const rect = pageRef.current?.getBoundingClientRect()
+    const limit = rect ? rect.width / Math.max(scale, 0.01) : 2000
     patchOverlay(overlay.id, {
-      widthPt: clamp01(resize.widthPt + (deltaX * 2) / Math.max(scale, 0.01), minimum, 560),
+      widthPt: clamp01(resize.widthPt + (deltaX * 2) / Math.max(scale, 0.01), minimum, limit),
+      ...(hasHeight ? { heightPt: clamp01(resize.heightPt + (deltaY * 2) / Math.max(scale, 0.01), 6, limit * 2) } : {}),
     })
   }
 
@@ -153,7 +205,13 @@ function OverlayItem({
       aria-label={
         overlay.type === 'text'
           ? tr("텍스트 요소: {0}", [overlay.text.slice(0, 40) || tr("빈 텍스트")])
-          : tr("서명 요소")
+          : overlay.type === 'signature'
+            ? tr("서명 요소")
+            : overlay.type === 'mark'
+              ? tr("표시 요소")
+              : overlay.type === 'redact'
+                ? tr("개인정보 가림 영역")
+                : tr("입력 칸: {0}", [overlay.name])
       }
       aria-pressed={interactive ? selected : undefined}
       data-overlay-id={overlay.id}
@@ -181,26 +239,29 @@ function OverlayItem({
     >
       
       {overlay.type === 'text' ? (
-        <div
-          className="whitespace-pre-wrap break-words"
-          style={{
-            fontSize: overlay.fontSize * scale,
-            lineHeight: 1.35,
-            fontWeight: overlay.bold ? 700 : 400,
-            color: TEXT_COLOR_VALUE[overlay.color],
-            textAlign: overlay.align,
-          }}
-        >
-          
-          {overlay.text || ' '}
-        </div>
-      ) : (
+        <TextBox overlay={overlay} scale={scale} />
+      ) : overlay.type === 'signature' ? (
         <img
           src={overlay.src}
           alt=""
           draggable={false}
           className="pointer-events-none block h-auto w-full select-none"
         />
+      ) : overlay.type === 'mark' ? (
+        <svg viewBox="0 0 24 24" className="block h-auto w-full overflow-visible" aria-hidden="true">
+          <path
+            d={MARK_PATH[overlay.shape].d}
+            fill={MARK_PATH[overlay.shape].fill ? overlayColor(overlay) : 'none'}
+            stroke={MARK_PATH[overlay.shape].fill ? 'none' : overlayColor(overlay)}
+            strokeWidth={2.4}
+          />
+        </svg>
+      ) : overlay.type === 'redact' ? (
+        <div className="h-full w-full bg-black" />
+      ) : (
+        <div className="flex h-full w-full items-center overflow-hidden border border-foreground/60 bg-muted/70 px-1 text-[10px] text-muted-foreground">
+          {overlay.kind === 'text' ? overlay.name : null}
+        </div>
       )}
 
       {selected && interactive ? (
@@ -218,7 +279,11 @@ function OverlayItem({
             className="pointer-events-none absolute -top-[24px] left-[-4px] whitespace-nowrap rounded-[2px] bg-foreground px-1.5 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.08em] text-background"
           >
             
-            {overlay.type === 'text' ? tr("텍스트 · {0}pt", [overlay.fontSize]) : overlay.name || tr("서명")}
+            {overlay.type === 'text'
+              ? overlay.replaces ? tr("본문 수정") : tr("텍스트 · {0}pt", [Math.round(overlay.fontSize * 10) / 10])
+              : overlay.type === 'signature' ? overlay.name || tr("서명")
+              : overlay.type === 'mark' ? tr("표시")
+              : overlay.type === 'redact' ? tr("가림") : tr("입력 칸")}
           </span>
           <button
             type="button"
@@ -238,19 +303,104 @@ function OverlayItem({
   )
 }
 
+/** 원본 본문 글자를 눌러 고치는 층 */
+function TextEditLayer({
+  pdfDoc, page, rotation, width, height, sourceBytes, canvasRef,
+}: {
+  pdfDoc: PDFDocumentProxy; page: EditorPage; rotation: number; width: number; height: number
+  sourceBytes: Uint8Array; canvasRef: RefObject<HTMLCanvasElement | null>
+}) {
+  const { toast } = useToast()
+  const [segments, setSegments] = useState<TextSegment[] | null>(null)
+  const overlays = useEditorStore((state) => state.overlays)
+  const addOverlay = useEditorStore((state) => state.addOverlay)
+  const busyRef = useRef(false)
+
+  useEffect(() => {
+    let cancelled = false
+    readSegments(pdfDoc, page.sourceIndex + 1, rotation).then(
+      (value) => {
+        if (!cancelled) setSegments(value)
+      },
+      () => {
+        if (!cancelled) setSegments([])
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [pdfDoc, page.sourceIndex, rotation])
+
+  const taken = replacedKeys(overlays, page.id)
+
+  const pick = async (segment: TextSegment) => {
+    if (busyRef.current) return
+    busyRef.current = true
+    try {
+      const doc = await loadForEdit(sourceBytes)
+      const style = inspectTextSpan(doc, doc.getPage(page.sourceIndex), segment.span)
+      if (!style) {
+        toast({
+          title: tr("이 글자는 직접 고칠 수 없습니다"),
+          description: tr("특수한 방식으로 저장된 글자입니다. 텍스트 도구로 위에 새 글자를 넣을 수 있습니다."),
+          tone: 'error',
+        })
+        return
+      }
+      addOverlay(await toReplacement(segment, style, page, { width, height }, sampleBackground(canvasRef.current, segment.box)), true)
+    } catch (error) {
+      toast({ title: tr("글자를 읽지 못했습니다"), description: error instanceof Error ? error.message : undefined, tone: 'error' })
+    } finally {
+      busyRef.current = false
+    }
+  }
+
+  if (segments?.length === 0) {
+    return (
+      <p className="absolute inset-x-3 top-3 z-10 rounded-[3px] bg-foreground px-3 py-2 text-xs text-background">
+        {tr("이 페이지에는 고칠 수 있는 글자가 없습니다. 스캔 문서라면 먼저 문자 인식(OCR)을 실행하거나 텍스트를 새로 넣어 주세요.")}
+      </p>
+    )
+  }
+  return (
+    <>
+      {segments?.map((segment, index) =>
+        taken.has(segmentKey(segment.span)) ? null : (
+          <button
+            key={index}
+            type="button"
+            data-segment={segment.text}
+            aria-label={tr("본문 글자 고치기: {0}", [segment.text.slice(0, 40)])}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => void pick(segment)}
+            className="absolute cursor-text border border-dashed border-foreground/25 transition-colors hover:border-solid hover:border-foreground hover:bg-foreground/10 focus-visible:border-foreground focus-visible:bg-foreground/10 focus-visible:outline-none"
+            style={{ left: `${segment.box.left * 100}%`, top: `${segment.box.top * 100}%`, width: `${segment.box.width * 100}%`, height: `${segment.box.height * 100}%` }}
+          />
+        ),
+      )}
+    </>
+  )
+}
+
 function EditorPageView({
+  sourceBytes,
   pdfDoc,
   page,
   pageNumber,
   meta,
   displayWidth,
 }: {
+  sourceBytes: Uint8Array
   pdfDoc: PDFDocumentProxy
   page: EditorPage
   pageNumber: number
   meta: PageMeta
   displayWidth: number
 }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const drawRef = useRef<{ x: number; y: number } | null>(null)
+  const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+  const addOverlay = useEditorStore((state) => state.addOverlay)
   const pageRef = useRef<HTMLDivElement>(null)
   const overlays = useEditorStore((state) => state.overlays)
   const tool = useEditorStore((state) => state.tool)
@@ -265,15 +415,29 @@ function EditorPageView({
   const displayHeight = size.height * scale
   const displayRotation = (((meta.rotate + page.rotation) % 360) + 360) % 360
   const pageOverlays = overlays.filter((overlay) => overlay.pageId === page.id)
-  const placing = tool === 'text' || (tool === 'signature' && pendingSignature !== null)
+  const drawing = tool === 'redact' || tool === 'field-text'
+  const placing = tool === 'text' || tool === 'mark' || tool === 'field-check' || drawing || (tool === 'signature' && pendingSignature !== null)
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     setActivePage(page.id)
     if (placing) {
       const rect = pageRef.current?.getBoundingClientRect()
       if (!rect) return
-      const cx = clamp01((event.clientX - rect.left) / rect.width, 0.04, 0.96)
-      const cy = clamp01((event.clientY - rect.top) / rect.height, 0.04, 0.96)
+      const cx = clamp01((event.clientX - rect.left) / rect.width, 0.005, 0.995)
+      const cy = clamp01((event.clientY - rect.top) / rect.height, 0.005, 0.995)
+      if (drawing) {
+        drawRef.current = { x: cx, y: cy }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        return
+      }
+      if (tool === 'mark') {
+        addOverlay({ id: uid('ov'), type: 'mark', pageId: page.id, cx, cy, widthPt: 14, shape: 'check', color: 'ink' })
+        return
+      }
+      if (tool === 'field-check') {
+        addOverlay({ id: uid('ov'), type: 'field', kind: 'check', pageId: page.id, cx, cy, widthPt: 14, heightPt: 14, name: tr("체크") })
+        return
+      }
       if (tool === 'text') {
         addTextOverlay({ pageId: page.id, cx, cy })
       } else if (pendingSignature) {
@@ -284,41 +448,106 @@ function EditorPageView({
     if (tool === 'select') selectOverlay(null)
   }
 
+  const pointAt = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = pageRef.current!.getBoundingClientRect()
+    return { x: clamp01((event.clientX - rect.left) / rect.width, 0, 1), y: clamp01((event.clientY - rect.top) / rect.height, 0, 1) }
+  }
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = drawRef.current
+    if (!start) return
+    const now = pointAt(event)
+    setDraft({ x: Math.min(start.x, now.x), y: Math.min(start.y, now.y), w: Math.abs(now.x - start.x), h: Math.abs(now.y - start.y) })
+  }
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = drawRef.current
+    drawRef.current = null
+    setDraft(null)
+    if (!start) return
+    const now = pointAt(event)
+    const dragged = Math.abs(now.x - start.x) * size.width > 6 && Math.abs(now.y - start.y) * size.height > 4
+    const widthPt = dragged ? Math.abs(now.x - start.x) * size.width : 160
+    const heightPt = dragged ? Math.abs(now.y - start.y) * size.height : 22
+    const center = dragged ? { cx: (now.x + start.x) / 2, cy: (now.y + start.y) / 2 } : { cx: start.x, cy: start.y }
+    if (tool === 'redact') addOverlay({ id: uid('ov'), type: 'redact', pageId: page.id, ...center, widthPt, heightPt })
+    else if (tool === 'field-text') addOverlay({ id: uid('ov'), type: 'field', kind: 'text', pageId: page.id, ...center, widthPt, heightPt, name: tr("입력 칸") })
+  }
+
   return (
     <div
       ref={pageRef}
       id={`editor-page-${page.id}`}
       data-page-id={page.id}
+      data-width-pt={size.width}
       aria-label={tr("페이지 {0}", [pageNumber])}
       className={cn(
         'relative shrink-0 bg-background sheet-shadow',
         placing && 'cursor-crosshair',
+        drawing && 'touch-none',
       )}
       style={{ width: displayWidth, height: displayHeight }}
       onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        drawRef.current = null
+        setDraft(null)
+      }}
     >
       
-      <PdfThumbnail
-        document={pdfDoc}
-        pageNumber={pageNumber}
-        width={displayWidth}
-        rotation={displayRotation}
-        className="absolute inset-0 bg-background"
-      />
+      {page.blank ? null : (
+        <PdfThumbnail
+          document={pdfDoc}
+          pageNumber={page.sourceIndex + 1}
+          width={displayWidth}
+          rotation={displayRotation}
+          className="absolute inset-0 bg-background"
+          onRendered={(canvas) => {
+            canvasRef.current = canvas
+          }}
+        />
+      )}
+      {pageOverlays.map((overlay) =>
+        overlay.type === 'text' && overlay.replaces ? (
+          <div
+            key={`cover-${overlay.id}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute"
+            style={{
+              left: `${overlay.replaces.cover.left * 100}%`, top: `${overlay.replaces.cover.top * 100}%`,
+              width: `${overlay.replaces.cover.width * 100}%`, height: `${overlay.replaces.cover.height * 100}%`, backgroundColor: overlay.replaces.cover.color,
+            }}
+          />
+        ) : null,
+      )}
+      {page.blank || tool !== 'select' ? null : <EditorFormLayer pdfDoc={pdfDoc} page={page} rotation={displayRotation} scale={scale} />}
+      {tool === 'edit-text' && !page.blank ? (
+        <TextEditLayer pdfDoc={pdfDoc} page={page} rotation={displayRotation} width={size.width} height={size.height} sourceBytes={sourceBytes} canvasRef={canvasRef} />
+      ) : null}
       {pageOverlays.map((overlay) => (
         <OverlayItem key={overlay.id} overlay={overlay} scale={scale} pageRef={pageRef} />
       ))}
       {placing ? (
         <div className="pointer-events-none absolute inset-0 bg-foreground/[0.035]" />
       ) : null}
+      {draft ? (
+        <div
+          aria-hidden="true"
+          className={cn('pointer-events-none absolute border border-foreground', tool === 'redact' ? 'bg-black/70' : 'bg-muted/70')}
+          style={{ left: `${draft.x * 100}%`, top: `${draft.y * 100}%`, width: `${draft.w * 100}%`, height: `${draft.h * 100}%` }}
+        />
+      ) : null}
     </div>
   )
 }
 
 export function EditorCanvas({
+  sourceBytes,
   pdfDoc,
   pageMeta,
 }: {
+  sourceBytes: Uint8Array
   pdfDoc: PDFDocumentProxy
   pageMeta: Record<number, PageMeta>
 }) {
@@ -336,15 +565,16 @@ export function EditorCanvas({
         <div id="editor-canvas-measure" ref={measureRef} className="flex w-full flex-col items-center gap-6">
           
           {displayWidth > 0
-            ? pages.map((page) => {
-                const meta = pageMeta[page.sourceIndex]
+            ? pages.map((page, index) => {
+                const meta: PageMeta | undefined = page.blank ? { ...page.blank, rotate: 0 } : pageMeta[page.sourceIndex]
                 if (!meta) return null
                 return (
                   <EditorPageView
                     key={page.id}
+                    sourceBytes={sourceBytes}
                     pdfDoc={pdfDoc}
                     page={page}
-                    pageNumber={page.sourceIndex + 1}
+                    pageNumber={index + 1}
                     meta={meta}
                     displayWidth={displayWidth}
                   />

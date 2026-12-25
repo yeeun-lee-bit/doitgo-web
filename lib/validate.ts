@@ -154,7 +154,7 @@ export function analyzePdfForSubmission(input: PdfTextAnalysisInput): Validation
       label: tr("본문 텍스트 인식"),
       status: 'warn',
       detail:
-        tr("텍스트를 거의 읽지 못했습니다. 스캔 이미지로 된 PDF라면 글자 검사가 제한되며, DOITGO는 OCR을 지원하지 않습니다."),
+        tr("텍스트를 거의 읽지 못했습니다. 스캔 이미지로 된 PDF라면 편집기에서 문자 인식(OCR)을 먼저 실행해 주세요."),
     })
   }
 

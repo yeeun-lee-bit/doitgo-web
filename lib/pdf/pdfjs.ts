@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import { tr } from '@/lib/i18n'
+import { MAX_CANVAS_PIXELS, makeCanvas, releaseCanvas } from './render'
 
 type PdfjsModule = typeof import('pdfjs-dist')
 
@@ -78,6 +79,13 @@ export function describePdfError(error: unknown): string {
   return tr("PDF를 처리하는 중 문제가 발생했습니다.")
 }
 
+/** PDF 좌표의 사각형을 화면 좌표 [왼쪽, 위, 오른쪽, 아래]로 바꿉니다. */
+export function toViewRect(viewport: { convertToViewportPoint(x: number, y: number): number[] }, rect: number[]): [number, number, number, number] {
+  const [x0, y0] = viewport.convertToViewportPoint(rect[0], rect[1])
+  const [x1, y1] = viewport.convertToViewportPoint(rect[2], rect[3])
+  return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
+}
+
 export type PageRenderResult = {
   cssWidth: number
   cssHeight: number
@@ -95,36 +103,42 @@ export function getPageSize(
   return { width: viewport.width, height: viewport.height, rotation: nextRotation }
 }
 
+/**
+ * 다른 캔버스에 먼저 그린 뒤 한 번에 옮깁니다. 확대·축소를 빠르게 반복해도
+ * 이전 그리기와 섞이거나 화면이 비지 않습니다.
+ */
 export async function renderPdfPage(
   page: PDFPageProxy,
   canvas: HTMLCanvasElement,
-  options: { width?: number; scale?: number; rotation?: number; maxPixelRatio?: number },
+  options: { width?: number; scale?: number; rotation?: number; maxPixelRatio?: number; signal?: AbortSignal },
 ): Promise<PageRenderResult> {
   const rotation = options.rotation ?? page.rotate ?? 0
   const base = page.getViewport({ scale: 1, rotation })
   const scale = options.width ? options.width / base.width : (options.scale ?? 1)
+  const cssWidth = base.width * scale
+  const cssHeight = base.height * scale
+  // 기기 배율을 곱한 크기가 캔버스 한계를 넘으면 배율을 낮춥니다. 넘으면 iOS에서 빈 화면이 됩니다.
   const ratio = Math.min(
     options.maxPixelRatio ?? 2,
     typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+    Math.sqrt(MAX_CANVAS_PIXELS / (cssWidth * cssHeight)),
   )
-  const cssWidth = base.width * scale
-  const cssHeight = base.height * scale
-  const viewport = page.getViewport({ scale: scale * ratio, rotation })
-
-  canvas.width = Math.max(1, Math.round(cssWidth * ratio))
-  canvas.height = Math.max(1, Math.round(cssHeight * ratio))
-  canvas.style.width = `${cssWidth}px`
-  canvas.style.height = `${cssHeight}px`
-
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error(tr("캔버스를 초기화할 수 없습니다."))
-
-  context.save()
-  context.fillStyle = '#ffffff'
-  context.fillRect(0, 0, canvas.width, canvas.height)
-  await page.render({ canvas: null, canvasContext: context, viewport }).promise
-  context.restore()
-
+  const [buffer, context] = makeCanvas(cssWidth * ratio, cssHeight * ratio)
+  const task = page.render({ canvas: null, canvasContext: context, viewport: page.getViewport({ scale: scale * ratio, rotation }) })
+  const cancel = () => task.cancel()
+  options.signal?.addEventListener('abort', cancel)
+  try {
+    await task.promise
+    if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError')
+    canvas.width = buffer.width
+    canvas.height = buffer.height
+    canvas.style.width = `${cssWidth}px`
+    canvas.style.height = `${cssHeight}px`
+    canvas.getContext('2d')?.drawImage(buffer, 0, 0)
+  } finally {
+    options.signal?.removeEventListener('abort', cancel)
+    releaseCanvas(buffer)
+  }
   return { cssWidth, cssHeight, width: base.width, height: base.height, rotation }
 }
 

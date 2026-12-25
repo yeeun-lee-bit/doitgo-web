@@ -6,8 +6,9 @@ import { ArrowRight, FileText } from 'lucide-react'
 import { FileDrop } from '@/components/paperly/file-drop'
 import { useToast } from '@/components/paperly/toast'
 import { MAX_FILE_SIZE } from '@/lib/constants'
-import { saveOutputDocument } from '@/lib/documents'
-import { describePdfError, getPdfPageInfo } from '@/lib/pdf/pdfjs'
+import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
+import { describePdfError } from '@/lib/pdf/pdfjs'
+import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
 import { tr } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n'
 
@@ -16,6 +17,7 @@ export function LandingUpload({ locale }: { locale: Locale }) {
   const router = useRouter()
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
+  const { element: passwordPrompt, prepare } = usePdfIntake()
   const t = (text: string, args?: unknown[]) => tr(text, args, locale)
 
   const openFile = async (file: File) => {
@@ -24,7 +26,7 @@ export function LandingUpload({ locale }: { locale: Locale }) {
     if (!isPdf) {
       toast({
         title: t('PDF 파일만 바로 열 수 있습니다'),
-        description: t('HWP·HWPX 검사와 이미지 변환은 작업 공간의 도구에서 이용하세요.'),
+        description: t('HWP·Word·Excel 같은 다른 문서는 작업 공간에서 열 수 있습니다.'),
         tone: 'error',
       })
       return
@@ -39,11 +41,14 @@ export function LandingUpload({ locale }: { locale: Locale }) {
     }
     setBusy(true)
     try {
-      const buffer = await file.arrayBuffer()
-      const info = await getPdfPageInfo(new Uint8Array(buffer.slice(0)))
+      const info = await prepare(file)
+      if (!info) {
+        setBusy(false)
+        return
+      }
       const saved = await saveOutputDocument({
         name: file.name,
-        blob: file.type === 'application/pdf' ? file : new Blob([buffer], { type: 'application/pdf' }),
+        blob: await pdfBlobFromBytes(info.bytes),
         kind: 'pdf',
         pageCount: info.pageCount,
         download: false,
@@ -67,6 +72,7 @@ export function LandingUpload({ locale }: { locale: Locale }) {
 
   return (
     <div>
+      {passwordPrompt}
       <FileDrop
         accept="application/pdf,.pdf"
         disabled={busy}

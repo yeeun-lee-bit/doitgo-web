@@ -17,6 +17,8 @@ type OverlayBase = {
   cx: number
   cy: number
   widthPt: number
+  /** 화면 기준 회전. 본문을 고친 뒤 페이지를 돌리면 글자도 함께 돕니다. */
+  turn?: number
 }
 
 export type TextOverlay = OverlayBase & {
@@ -34,6 +36,8 @@ export type TextOverlay = OverlayBase & {
     text: string
     /** 원본 PDF 좌표의 기준선 */
     span: { x: number; y: number; endX: number; endY: number }
+    /** 편집 화면에서 원본 글자를 가릴 영역(표시 페이지 기준 비율)과 배경색 */
+    cover: { left: number; top: number; width: number; height: number; color: string }
   }
 }
 

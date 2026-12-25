@@ -6,7 +6,9 @@ import {
   getSettings,
   getSignature,
   listActivity,
+  listAllDocuments,
   listDocuments,
+  listFolders,
   listSignatures,
   saveSettings,
 } from '@/lib/db'
@@ -14,6 +16,7 @@ import {
   DEFAULT_SETTINGS,
   type Activity,
   type AppSettings,
+  type Folder,
   type StoredDocument,
   type StoredSignature,
 } from '@/lib/types'
@@ -25,6 +28,15 @@ export function useDocuments() {
     ...swrOptions,
     fallbackData: [],
   })
+}
+
+/** 휴지통까지 포함한 전체 목록 */
+export function useAllDocuments() {
+  return useSWR<StoredDocument[]>('documents-all', listAllDocuments, { ...swrOptions, fallbackData: [] })
+}
+
+export function useFolders() {
+  return useSWR<Folder[]>('folders', listFolders, { ...swrOptions, fallbackData: [] })
 }
 
 export function useSignatures() {
@@ -77,7 +89,7 @@ export function useStoredSignature(id: string | null | undefined) {
 }
 
 export async function revalidateDocuments(): Promise<void> {
-  await Promise.all([mutate('documents'), mutate('activity'), mutate('storage-summary')])
+  await Promise.all([mutate('documents'), mutate('documents-all'), mutate('folders'), mutate('activity'), mutate('storage-summary')])
 }
 
 export async function revalidateSignatures(): Promise<void> {

@@ -48,6 +48,14 @@ export function drawInDisplaySpace(page: PDFPage, box: PageBox, draw: () => void
   page.pushOperators(popGraphicsState())
 }
 
+/** 요소를 가운데를 축으로 시계 방향으로 돌립니다. */
+function turnAround(page: PDFPage, x: number, y: number, degreesClockwise = 0): void {
+  if (!degreesClockwise) return
+  const angle = (-degreesClockwise * Math.PI) / 180
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  page.pushOperators(concatTransformationMatrix(cos, sin, -sin, cos, x - cos * x + sin * y, y - sin * x - cos * y))
+}
+
 /** 화면에는 보이지 않지만 검색·복사가 되는 글자를 그립니다. */
 export function drawInvisible(page: PDFPage, draw: () => void): void {
   page.pushOperators(pushGraphicsState(), setTextRenderingMode(TextRenderingMode.Invisible))
@@ -199,6 +207,7 @@ export async function exportEditedPdf(input: ExportEditedPdfInput): Promise<{ by
         const top = centerY + (lines.length * lineHeight) / 2
         const color = hexToRgb(overlayColor(overlay))
         drawInDisplaySpace(page, box, () => {
+          turnAround(page, centerX, centerY, overlay.turn)
           lines.forEach((line, lineIndex) => {
             if (!line.trim()) return
             const slack = overlay.widthPt - font.widthOfTextAtSize(line, size)

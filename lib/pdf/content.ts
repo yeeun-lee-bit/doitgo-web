@@ -546,9 +546,12 @@ export function removeTextSpans(doc: PDFDocument, page: PDFPage, spans: TextSpan
   return { ok: true, styles }
 }
 
-/** 지울 수 있는 글자인지 미리 확인합니다. */
+const inspected = new WeakMap<object, PageText | null>()
+
+/** 지울 수 있는 글자인지 미리 확인합니다. 읽기만 하는 문서에 쓰며 페이지별 해석 결과를 재사용합니다. */
 export function inspectTextSpan(doc: PDFDocument, page: PDFPage, span: TextSpan): TextStyle | null {
-  const text = analyzeText(doc, page)
+  if (!inspected.has(page.node)) inspected.set(page.node, analyzeText(doc, page))
+  const text = inspected.get(page.node)!
   const glyph = text ? glyphsInSpan(text, span)[0] : undefined
   return glyph ? text!.styles.get(glyph.operation)! : null
 }

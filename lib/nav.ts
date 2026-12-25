@@ -5,6 +5,7 @@ import {
   FileSearch,
   House,
   Layers,
+  ListChecks,
   PenLine,
   RefreshCw,
   Settings,
@@ -29,7 +30,7 @@ export const toolNav: NavItem[] = [
   {
     href: '/editor',
     label: 'PDF 편집',
-    description: '페이지 순서 변경, 텍스트·서명 배치',
+    description: '본문 수정, 서명, 양식, 가림, 페이지 정리',
     icon: FilePenLine,
   },
   {
@@ -41,7 +42,7 @@ export const toolNav: NavItem[] = [
   {
     href: '/app/convert',
     label: '파일 변환',
-    description: '이미지 → PDF, PDF → 이미지·텍스트',
+    description: 'PDF · 한글 · Word · Excel · 이미지 변환',
     icon: RefreshCw,
   },
   {
@@ -52,9 +53,15 @@ export const toolNav: NavItem[] = [
   },
   {
     href: '/app/hwp',
-    label: 'HWP 호환성 검사',
-    description: 'HWP · HWPX 구조를 검사합니다',
+    label: '한글 문서',
+    description: 'HWP · HWPX를 열어 고치고 검사합니다',
     icon: FileSearch,
+  },
+  {
+    href: '/app/batch',
+    label: '일괄 처리',
+    description: '여러 PDF를 한 번에 압축 · 쪽 번호 · OCR',
+    icon: ListChecks,
   },
   {
     href: '/app/format',

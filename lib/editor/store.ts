@@ -6,7 +6,9 @@ import type {
   EditorPage,
   EditorSnapshot,
   EditorTool,
+  FormValue,
   Overlay,
+  PageDecor,
   PendingSignature,
   SignatureOverlay,
   TextOverlay,
@@ -22,6 +24,8 @@ function clamp(value: number, min: number, max: number): number {
 type EditorStore = {
   pages: EditorPage[]
   overlays: Overlay[]
+  formValues: Record<string, FormValue>
+  decor: PageDecor | null
   past: EditorSnapshot[]
   future: EditorSnapshot[]
   selectedId: string | null
@@ -51,28 +55,52 @@ type EditorStore = {
     cy: number
     signature: PendingSignature
   }) => string
-  patchOverlay: (id: string, patch: Partial<TextOverlay> | Partial<SignatureOverlay>) => void
+  /** 표시·가림·양식 칸·본문 수정처럼 모양이 정해진 요소를 넣습니다. */
+  addOverlay: (overlay: Overlay, focusText?: boolean) => void
+  addOverlays: (overlays: Overlay[]) => void
+  patchOverlay: (id: string, patch: Partial<Overlay>) => void
+  setFormValue: (name: string, value: FormValue) => void
+  setDecor: (decor: PageDecor | null) => void
   deleteOverlay: (id: string) => void
   duplicateOverlay: (id: string) => string | null
 
   rotatePage: (pageId: string, delta: 90 | 180 | 270) => void
   movePage: (fromIndex: number, toIndex: number) => void
   deletePage: (pageId: string) => void
+  duplicatePage: (pageId: string) => void
+  addBlankPage: (afterPageId: string, size: { width: number; height: number }) => void
 }
 
-function snapshotOf(state: Pick<EditorStore, 'pages' | 'overlays'>): EditorSnapshot {
-  return { pages: state.pages, overlays: state.overlays }
+function snapshotOf(state: Pick<EditorStore, 'pages' | 'overlays' | 'formValues' | 'decor'>): EditorSnapshot {
+  return { pages: state.pages, overlays: state.overlays, formValues: state.formValues, decor: state.decor }
 }
 
-function rotateOverlayCenter(overlay: Overlay, delta: 90 | 180 | 270): Overlay {
-  if (delta === 90) return { ...overlay, cx: 1 - overlay.cy, cy: overlay.cx }
-  if (delta === 270) return { ...overlay, cx: overlay.cy, cy: 1 - overlay.cx }
-  return { ...overlay, cx: 1 - overlay.cx, cy: 1 - overlay.cy }
+function rotatePoint(x: number, y: number, delta: 90 | 180 | 270): [number, number] {
+  return delta === 90 ? [1 - y, x] : delta === 270 ? [y, 1 - x] : [1 - x, 1 - y]
+}
+
+function rotateOverlay(overlay: Overlay, delta: 90 | 180 | 270): Overlay {
+  const [cx, cy] = rotatePoint(overlay.cx, overlay.cy, delta)
+  if ((overlay.type === 'redact' || overlay.type === 'field') && delta !== 180) {
+    return { ...overlay, cx, cy, widthPt: overlay.heightPt, heightPt: overlay.widthPt }
+  }
+  if (overlay.type === 'text' && overlay.replaces) {
+    const { cover } = overlay.replaces
+    const [x, y] = rotatePoint(cover.left + cover.width / 2, cover.top + cover.height / 2, delta)
+    const [width, height] = delta === 180 ? [cover.width, cover.height] : [cover.height, cover.width]
+    return {
+      ...overlay, cx, cy, turn: ((overlay.turn ?? 0) + delta) % 360,
+      replaces: { ...overlay.replaces, cover: { ...cover, left: x - width / 2, top: y - height / 2, width, height } },
+    }
+  }
+  return { ...overlay, cx, cy }
 }
 
 export const useEditorStore = create<EditorStore>((set, get) => ({
   pages: [],
   overlays: [],
+  formValues: {},
+  decor: null,
   past: [],
   future: [],
   selectedId: null,
@@ -87,6 +115,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     set({
       pages,
       overlays: [],
+      formValues: {},
+      decor: null,
       past: [],
       future: [],
       selectedId: null,
@@ -206,6 +236,30 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     return id
   },
 
+  addOverlay: (overlay, focusText = false) => {
+    get().pushHistory()
+    set((current) => ({
+      overlays: [...current.overlays, overlay],
+      selectedId: overlay.id,
+      activePageId: overlay.pageId,
+      tool: overlay.type === 'redact' ? 'redact' : overlay.type === 'mark' ? 'mark' : focusText ? current.tool : 'select',
+      textFocusToken: focusText ? current.textFocusToken + 1 : current.textFocusToken,
+    }))
+  },
+
+  addOverlays: (overlays) => {
+    if (overlays.length === 0) return
+    get().pushHistory()
+    set((current) => ({ overlays: [...current.overlays, ...overlays] }))
+  },
+
+  setFormValue: (name, value) => set((state) => ({ formValues: { ...state.formValues, [name]: value } })),
+
+  setDecor: (decor) => {
+    get().pushHistory()
+    set({ decor })
+  },
+
   patchOverlay: (id, patch) =>
     set((state) => ({
       overlays: state.overlays.map((overlay) =>
@@ -229,8 +283,11 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     if (!source) return null
     state.pushHistory()
     const newId = uid('ov')
+    // 본문을 고친 요소의 사본은 원본 글자를 다시 지우지 않는 일반 글자로 만듭니다.
     const clone = {
       ...source,
+      ...(source.type === 'text' ? { replaces: undefined } : {}),
+      ...(source.type === 'field' ? { name: `${source.name}_2` } : {}),
       id: newId,
       cx: clamp(source.cx + 0.035, 0.02, 0.98),
       cy: clamp(source.cy + 0.035, 0.02, 0.98),
@@ -251,7 +308,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         page.id === pageId ? { ...page, rotation: (page.rotation + delta) % 360 } : page,
       ),
       overlays: current.overlays.map((overlay) =>
-        overlay.pageId === pageId ? rotateOverlayCenter(overlay, delta) : overlay,
+        overlay.pageId === pageId ? rotateOverlay(overlay, delta) : overlay,
       ),
       activePageId: pageId,
     }))
@@ -300,5 +357,34 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
             : null,
       }
     })
+  },
+
+  duplicatePage: (pageId) => {
+    const state = get()
+    const index = state.pages.findIndex((page) => page.id === pageId)
+    if (index < 0) return
+    state.pushHistory()
+    const copy = { ...state.pages[index], id: uid('page') }
+    set((current) => ({
+      pages: [...current.pages.slice(0, index + 1), copy, ...current.pages.slice(index + 1)],
+      overlays: [
+        ...current.overlays,
+        ...current.overlays
+          .filter((overlay) => overlay.pageId === pageId && overlay.type !== 'field')
+          .map((overlay) => ({ ...overlay, id: uid('ov'), pageId: copy.id })),
+      ],
+      activePageId: copy.id,
+    }))
+  },
+
+  addBlankPage: (afterPageId, size) => {
+    const state = get()
+    const index = state.pages.findIndex((page) => page.id === afterPageId)
+    state.pushHistory()
+    const page: EditorPage = { id: uid('page'), sourceIndex: -1, rotation: 0, blank: size }
+    set((current) => ({
+      pages: [...current.pages.slice(0, index + 1), page, ...current.pages.slice(index + 1)],
+      activePageId: page.id,
+    }))
   },
 }))

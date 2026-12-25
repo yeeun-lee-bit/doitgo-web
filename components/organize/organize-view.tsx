@@ -19,6 +19,7 @@ import { ResultCard, type ResultCardData } from '@/components/paperly/result-car
 import { Segmented } from '@/components/paperly/segmented'
 import { useToast } from '@/components/paperly/toast'
 import { Button } from '@/components/ui/button'
+import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'
 import { useElementWidth } from '@/hooks/use-element-width'
 import { MAX_FILE_SIZE, MAX_MERGE_TOTAL_SIZE } from '@/lib/constants'
@@ -52,10 +53,6 @@ type PdfSource = {
   doc: PDFDocumentProxy
   pageCount: number
   baseRotations: number[]
-}
-
-function toPdfBytes(file: File): Promise<Uint8Array> {
-  return file.arrayBuffer().then((buffer) => new Uint8Array(buffer))
 }
 
 function parseSplitGroups(input: string, totalPages: number): number[][] {
@@ -228,6 +225,7 @@ export function OrganizeView() {
 
   const [mode, setMode] = useState<OrganizeMode>(docId ? 'extract' : 'merge')
   const [busy, setBusy] = useState(false)
+  const { element: passwordPrompt, prepare } = usePdfIntake()
   const [progress, setProgress] = useState<string | null>(null)
   const [result, setResult] = useState<ResultCardData | null>(null)
 
@@ -324,7 +322,12 @@ export function OrganizeView() {
       return
     }
     setResult(null)
-    await loadSource(file.name, await toPdfBytes(file))
+    try {
+      const info = await prepare(file)
+      if (info) await loadSource(file.name, info.bytes)
+    } catch (error) {
+      setSourceError(describePdfError(error))
+    }
   }
 
   const switchMode = (next: OrganizeMode) => {
@@ -376,7 +379,9 @@ export function OrganizeView() {
       const items: { bytes: Uint8Array }[] = []
       for (let index = 0; index < mergeFiles.length; index += 1) {
         setProgress(tr("파일 확인 중 {0} / {1}", [index + 1, mergeFiles.length]))
-        items.push({ bytes: await toPdfBytes(mergeFiles[index].file) })
+        const info = await prepare(mergeFiles[index].file)
+        if (!info) throw new Error(tr("비밀번호 입력을 취소해 병합을 멈췄습니다."))
+        items.push({ bytes: info.bytes })
       }
       setProgress(tr("병합하는 중"))
       const { bytes, pageCount } = await mergePdfBytes(items, tr("{0} 병합 문서", [baseName(mergeFiles[0].file.name)]))
@@ -427,7 +432,7 @@ export function OrganizeView() {
         groups = parseSplitGroups(splitRanges, source.pageCount)
       }
       setProgress(tr("문서를 나누는 중"))
-      const outputs = await splitPdfIntoRanges(source.bytes, groups, tr("{0} 분할", [baseName(source.name)]))
+      const outputs = await splitPdfIntoRanges(source.bytes, groups)
       const base = sanitizeFilename(baseName(source.name))
       const entries: Record<string, Uint8Array> = {}
       for (const output of outputs) {
@@ -500,7 +505,6 @@ export function OrganizeView() {
       const { bytes, pageCount } = await extractPdfPages(
         source.bytes,
         indices,
-        tr("{0} 추출 문서", [baseName(source.name)]),
       )
       const blob = await pdfBlobFromBytes(bytes)
       const name = sanitizeFilename(tr("{0}-추출.pdf", [baseName(source.name)]))
@@ -567,7 +571,6 @@ export function OrganizeView() {
       const { bytes, pageCount } = await rotatePdfPages(
         source.bytes,
         rotations,
-        tr("{0} 회전 문서", [baseName(source.name)]),
       )
       const blob = await pdfBlobFromBytes(bytes)
       const name = sanitizeFilename(tr("{0}-회전.pdf", [baseName(source.name)]))
@@ -666,6 +669,7 @@ export function OrganizeView() {
 
   return (
     <div>
+      {passwordPrompt}
       
       <PageHeader
         eyebrow="Organize"

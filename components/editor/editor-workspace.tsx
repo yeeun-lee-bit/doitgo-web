@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import {
   ArrowLeft,
@@ -24,19 +24,24 @@ import {
   Undo2,
   X,
   ImagePlus,
+  Ellipsis,
+  RotateCcw,
 } from 'lucide-react'
 import { EditorCanvas } from '@/components/editor/editor-canvas'
+import { DecorDialog, FindDialog, PreviewDialog } from '@/components/editor/editor-dialogs'
+import { EditorTabs } from '@/components/editor/editor-tabs'
+import { EditorTools } from '@/components/editor/editor-tools'
 import { EditorProperties } from '@/components/editor/editor-properties'
 import { EditorThumbnails } from '@/components/editor/editor-thumbnails'
 import { Modal } from '@/components/paperly/modal'
 import { useToast } from '@/components/paperly/toast'
 import { Button } from '@/components/ui/button'
 import { useSignatures } from '@/lib/data'
-import { downloadBlob, pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
+import { downloadBlob, pdfBlobFromBytes, saveOutputDocument, updateOutputDocument } from '@/lib/documents'
+import { exportAndVerify, type EditedOutput } from '@/lib/editor/export'
 import { useEditorStore } from '@/lib/editor/store'
-import type { PageMeta } from '@/lib/editor/types'
+import type { EditorSnapshot, PageMeta } from '@/lib/editor/types'
 import { baseName, formatRelative, uid } from '@/lib/format'
-import { exportEditedPdf } from '@/lib/pdf/edit'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/editor/autosave'
 import { normalizeImageForPdf } from '@/lib/images'
 import { describePdfError, destroyPdfDocument, loadPdfDocument } from '@/lib/pdf/pdfjs'
@@ -181,6 +186,13 @@ export function ErrorShell({
   )
 }
 
+const currentState = (): EditorSnapshot => {
+  const { pages, overlays, formValues, decor } = useEditorStore.getState()
+  return { pages, overlays, formValues, decor }
+}
+
+const sameState = (a: EditorSnapshot, b: EditorSnapshot) => a.pages === b.pages && a.overlays === b.overlays && a.formValues === b.formValues && a.decor === b.decor
+
 export function EditorWorkspace({
   doc,
   sourceBytes,
@@ -200,7 +212,16 @@ export function EditorWorkspace({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const [savedVersion, setSavedVersion] = useState(0)
+  const [savedState, setSavedState] = useState<EditorSnapshot | null>(null)
+  const [restored, setRestored] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const [review, setReview] = useState<{ output: EditedOutput; state: EditorSnapshot; action: 'save' | 'download' } | null>(null)
+  const [decorOpen, setDecorOpen] = useState(false)
+  const [findOpen, setFindOpen] = useState(false)
+  const [toolsSheetOpen, setToolsSheetOpen] = useState(false)
+  /** 이번에 만든 편집본. 다시 저장하면 새 문서 대신 이 문서의 새 버전이 됩니다. */
+  const outputIdRef = useRef<string | null>(null)
+  const autosaveRef = useRef<{ cancel: () => void }>({ cancel: () => {} })
   const [signaturePickerOpen, setSignaturePickerOpen] = useState(false)
   const [pagesSheetOpen, setPagesSheetOpen] = useState(false)
   const [propertiesSheetOpen, setPropertiesSheetOpen] = useState(false)
@@ -213,7 +234,9 @@ export function EditorWorkspace({
   const tool = useEditorStore((state) => state.tool)
   const zoom = useEditorStore((state) => state.zoom)
   const activePageId = useEditorStore((state) => state.activePageId)
-  const editVersion = useEditorStore((state) => state.editVersion)
+  const overlays = useEditorStore((state) => state.overlays)
+  const formValues = useEditorStore((state) => state.formValues)
+  const decor = useEditorStore((state) => state.decor)
 
   const init = useEditorStore((state) => state.init)
   const setTool = useEditorStore((state) => state.setTool)
@@ -224,7 +247,11 @@ export function EditorWorkspace({
   const redo = useEditorStore((state) => state.redo)
 
   const activeIndex = pages.findIndex((page) => page.id === activePageId)
-  const dirty = editVersion !== savedVersion
+  // 실행 취소로 저장 시점으로 돌아가면 '변경 없음'으로 봅니다.
+  const dirty =
+    pdfDoc !== null &&
+    (savedState === null ||
+      savedState.pages !== pages || savedState.overlays !== overlays || savedState.formValues !== formValues || (savedState.decor ?? null) !== decor)
 
   useEffect(() => {
     let cancelled = false
@@ -254,7 +281,7 @@ export function EditorWorkspace({
         if (cancelled) return
         const usable =
           !!draft?.pages?.length &&
-          draft.pages.every((page) => page.sourceIndex < pdfDocument.numPages)
+          draft.pages.every((page) => page.blank || (page.sourceIndex >= 0 && page.sourceIndex < pdfDocument.numPages))
         init(
           Array.from({ length: pdfDocument.numPages }, (_, index) => ({
             id: uid('page'),
@@ -266,12 +293,15 @@ export function EditorWorkspace({
           useEditorStore.setState({
             pages: draft.pages,
             overlays: draft.overlays,
+            formValues: draft.formValues ?? {},
+            decor: draft.decor ?? null,
             activePageId: draft.pages[0].id,
           })
-          toast({ title: tr("자동 저장된 편집 내용을 복원했습니다") })
         }
         // 복원한 내용은 아직 문서로 저장되지 않은 상태로 표시합니다.
-        setSavedVersion(usable ? -1 : useEditorStore.getState().editVersion)
+        setSavedState(usable ? null : currentState())
+        setRestored(usable)
+        outputIdRef.current = null
         setPdfDoc(pdfDocument)
       })
       .catch((error) => {
@@ -295,22 +325,31 @@ export function EditorWorkspace({
       if (!pending) return
       pending = false
       clearTimeout(timer)
-      const { pages, overlays } = useEditorStore.getState()
-      saveDraft(doc.id, { pages, overlays }).catch(() =>
+      saveDraft(doc.id, currentState()).catch(() =>
         toast({ title: tr("자동 저장에 실패했습니다"), description: tr("저장 공간을 확인해 주세요."), tone: 'error' }),
       )
     }
     const unsubscribe = useEditorStore.subscribe((state, previous) => {
-      if (state.pages === previous.pages && state.overlays === previous.overlays) return
+      if (state.pages === previous.pages && state.overlays === previous.overlays && state.formValues === previous.formValues && state.decor === previous.decor) return
       pending = true
       clearTimeout(timer)
       timer = setTimeout(flush, 500)
     })
+    autosaveRef.current.cancel = () => {
+      pending = false
+      clearTimeout(timer)
+    }
     window.addEventListener('pagehide', flush)
+    // 모바일에서는 앱을 전환할 때 pagehide 없이 종료될 수 있습니다.
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onHidden)
     return () => {
       flush()
       unsubscribe()
       window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHidden)
     }
   }, [pdfDoc, doc.id, toast])
 
@@ -465,79 +504,98 @@ export function EditorWorkspace({
     setSignaturePickerOpen(true)
   }
 
-  const exportCurrent = async () => {
-    const state = useEditorStore.getState()
-    if (state.pages.length === 0) throw new Error(tr("내보낼 페이지가 없습니다."))
-    const { bytes, pageCount } = await exportEditedPdf({
-      source: sourceBytes,
-      pages: state.pages,
-      overlays: state.overlays,
-      title: baseName(doc.name),
-    })
-    const blob = await pdfBlobFromBytes(bytes)
-    const outputBase = baseName(doc.name).replace(/\s*\((?:편집|edited)(?:\s*\d+)?\)$/, '')
-    const outputName = tr("{0} (편집).pdf", [outputBase])
-    return { blob, pageCount, outputName, overlayCount: state.overlays.length }
+  const outputName = () => tr("{0} (편집).pdf", [baseName(doc.name).replace(/\s*\((?:편집|edited)(?:\s*\d+)?\)$/, '')])
+
+  const exportCurrent = async (): Promise<{ output: EditedOutput; state: EditorSnapshot }> => {
+    const state = currentState()
+    if (!pdfDoc || state.pages.length === 0) throw new Error(tr("내보낼 페이지가 없습니다."))
+    return { output: await exportAndVerify(sourceBytes, pdfDoc, pageMeta, state), state }
   }
 
-  const handleSave = async () => {
-    if (saving) return
-    if (useEditorStore.getState().pages.length === 0) return
+  const commitSave = async ({ output, state }: { output: EditedOutput; state: EditorSnapshot }) => {
+    const blob = await pdfBlobFromBytes(output.bytes)
+    const activity = { type: 'edit' as const, title: baseName(doc.name), detail: tr("페이지 {0}장 · 요소 {1}개", [output.pageCount, state.overlays.length]) }
+    const updated = outputIdRef.current ? await updateOutputDocument(outputIdRef.current, { blob, pageCount: output.pageCount, activity }) : null
+    if (!updated) {
+      const saved = await saveOutputDocument({ name: outputName(), blob, kind: 'pdf', pageCount: output.pageCount, meta: { editedFrom: doc.id }, activity })
+      outputIdRef.current = saved.id
+    }
+    setSavedState(state)
+    setRestored(false)
+    // 저장하는 동안 더 편집했다면 그 내용은 자동 저장본에 남겨 둡니다.
+    if (sameState(state, currentState())) {
+      autosaveRef.current.cancel()
+      await clearDraft(doc.id)
+    }
+    toast({
+      title: updated ? tr("편집본을 새 버전으로 저장했습니다") : tr("내 문서에 저장했습니다"),
+      description: updated ? tr("이전 내용은 내 문서의 버전 기록에서 되돌릴 수 있습니다.") : tr("편집본은 새 문서로 저장되며 원본은 그대로 유지됩니다."),
+      tone: 'success',
+    })
+  }
+
+  const commitDownload = async ({ output }: { output: EditedOutput }) => {
+    downloadBlob(await pdfBlobFromBytes(output.bytes), outputName())
+    toast({ title: tr("편집본을 내려받았습니다"), description: outputName(), tone: 'success' })
+  }
+
+  const handleOutput = async (action: 'save' | 'download') => {
+    if (saving || downloading || pages.length === 0) return
+    const setWorking = action === 'save' ? setSaving : setDownloading
+    setWorking(true)
+    try {
+      const result = await exportCurrent()
+      // 검사에서 걸리는 것이 있으면 바로 저장하지 않고 결과를 먼저 보여 줍니다.
+      if (result.output.report.status !== 'pass') setReview({ ...result, action })
+      else if (action === 'save') await commitSave(result)
+      else await commitDownload(result)
+    } catch (error) {
+      console.error('[DOITGO] export failed', error)
+      toast({ title: action === 'save' ? tr("저장하지 못했습니다") : tr("내려받지 못했습니다"), description: describePdfError(error), tone: 'error' })
+    } finally {
+      setWorking(false)
+    }
+  }
+  const handleSave = () => handleOutput('save')
+  const handleDownload = () => handleOutput('download')
+
+  const openPreview = async () => {
+    if (previewing) return
+    setPreviewing(true)
+    try {
+      setReview({ ...(await exportCurrent()), action: 'save' })
+    } catch (error) {
+      toast({ title: tr("미리보기를 만들지 못했습니다"), description: describePdfError(error), tone: 'error' })
+    } finally {
+      setPreviewing(false)
+    }
+  }
+
+  const confirmReview = async () => {
+    if (!review || saving) return
     setSaving(true)
     try {
-      const { blob, pageCount, outputName, overlayCount } = await exportCurrent()
-      await saveOutputDocument({
-        name: outputName,
-        blob,
-        kind: 'pdf',
-        pageCount,
-        activity: {
-          type: 'edit',
-          title: baseName(doc.name),
-          detail: tr("페이지 {0}장 · 요소 {1}개", [pageCount, overlayCount]),
-        },
-      })
-      setSavedVersion(useEditorStore.getState().editVersion)
-      await clearDraft(doc.id)
-      toast({
-        title: tr("내 문서에 저장했습니다"),
-        description: tr("편집본은 새 문서로 저장되며 원본은 그대로 유지됩니다."),
-        tone: 'success',
-      })
+      if (review.action === 'save') await commitSave(review)
+      else await commitDownload(review)
+      setReview(null)
     } catch (error) {
-      console.error('[DOITGO] editor save failed', error)
-      toast({
-        title: tr("저장하지 못했습니다"),
-        description: describePdfError(error),
-        tone: 'error',
-      })
+      toast({ title: tr("저장하지 못했습니다"), description: describePdfError(error), tone: 'error' })
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDownload = async () => {
-    if (downloading) return
-    setDownloading(true)
-    try {
-      const { blob, outputName } = await exportCurrent()
-      downloadBlob(blob, outputName)
-      toast({
-        title: tr("편집본을 내려받았습니다"),
-        description: outputName,
-        tone: 'success',
-      })
-    } catch (error) {
-      console.error('[DOITGO] editor download failed', error)
-      toast({
-        title: tr("내려받지 못했습니다"),
-        description: describePdfError(error),
-        tone: 'error',
-      })
-    } finally {
-      setDownloading(false)
-    }
+  const startOver = async () => {
+    autosaveRef.current.cancel()
+    init(Array.from({ length: pdfDoc?.numPages ?? 0 }, (_, index) => ({ id: uid('page'), sourceIndex: index, rotation: 0 })))
+    autosaveRef.current.cancel()
+    await clearDraft(doc.id).catch(() => {})
+    setSavedState(currentState())
+    setRestored(false)
   }
+
+  const tab = useMemo(() => ({ id: doc.id, name: doc.name }), [doc.id, doc.name])
+  const exportBytes = async () => (await exportCurrent()).output.bytes
 
   const fitZoom = (mode: 'width' | 'page') => {
     const viewport = window.document.getElementById('editor-canvas-viewport')
@@ -554,7 +612,7 @@ export function EditorWorkspace({
     const availableHeight = viewport.clientHeight - verticalPadding
     const state = useEditorStore.getState()
     const page = state.pages.find((item) => item.id === state.activePageId) ?? state.pages[0]
-    const meta = page ? pageMeta[page.sourceIndex] : undefined
+    const meta = page?.blank ? { ...page.blank, rotate: 0 } : page ? pageMeta[page.sourceIndex] : undefined
     if (!page || !meta || availableHeight <= 0) return
     const total = (((meta.rotate + page.rotation) % 360) + 360) % 360
     const aspect = total % 180 === 0 ? meta.width / meta.height : meta.height / meta.width
@@ -582,7 +640,16 @@ export function EditorWorkspace({
 
   const placingText = tool === 'text'
   const placingSignature = tool === 'signature'
-  const hintVisible = placingText || placingSignature
+  const HINTS: Partial<Record<typeof tool, string>> = {
+    text: tr("문서를 눌러 텍스트를 배치하세요"),
+    signature: tr("문서를 눌러 서명·이미지를 배치하세요"),
+    'edit-text': tr("고칠 글자를 누르세요. 점선으로 표시된 글자를 고칠 수 있습니다"),
+    mark: tr("체크할 자리를 누르세요"),
+    redact: tr("가릴 부분을 끌어서 표시하세요. 저장할 때 내용이 완전히 삭제됩니다"),
+    'field-text': tr("입력 칸을 넣을 자리를 끌어서 표시하세요"),
+    'field-check': tr("체크 칸을 넣을 자리를 누르세요"),
+  }
+  const hint = HINTS[tool]
   const zoomPercent = Math.round(zoom * 100)
 
   const undoDisabled = past.length === 0
@@ -815,6 +882,8 @@ export function EditorWorkspace({
         </div>
       </header>
 
+      <EditorTools variant="bar" docName={doc.name} exportBytes={exportBytes} previewing={previewing} onDecor={() => setDecorOpen(true)} onFind={() => setFindOpen(true)} onPreview={() => void openPreview()} />
+
       {/* Mobile top bar */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 lg:hidden">
         
@@ -865,6 +934,17 @@ export function EditorWorkspace({
           )}{tr("저장")}</Button>
       </header>
 
+      <EditorTabs current={tab} />
+      {restored ? (
+        <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2 text-xs">
+          <span>{tr("지난번에 저장하지 않은 편집 내용을 되살렸습니다.")}</span>
+          <span className="flex gap-2">
+            <button type="button" onClick={() => void startOver()} className="inline-flex h-7 items-center gap-1.5 rounded-[2px] border border-border bg-background px-2 font-medium hover:bg-muted">
+              <RotateCcw aria-hidden="true" className="size-3.5" />{tr("원본에서 다시 시작")}</button>
+            <button type="button" onClick={() => setRestored(false)} className="inline-flex h-7 items-center rounded-[2px] px-2 font-medium hover:bg-background">{tr("계속 편집")}</button>
+          </span>
+        </div>
+      ) : null}
       <div className="flex min-h-0 flex-1">
         
         <aside
@@ -882,16 +962,14 @@ export function EditorWorkspace({
 
         <section className="relative flex min-w-0 flex-1 flex-col" aria-label={tr("편집 캔버스")}>
           
-          {hintVisible ? (
+          {hint ? (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
               
               <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-foreground py-1.5 pl-3.5 pr-1.5 text-xs font-medium text-background shadow-lg">
                 
                 <span className="truncate">
                   
-                  {placingText
-                    ? tr("문서를 눌러 텍스트를 배치하세요")
-                    : tr("문서를 눌러 서명·이미지를 배치하세요")}
+                  {hint}
                 </span>
                 <button
                   type="button"
@@ -905,7 +983,7 @@ export function EditorWorkspace({
               </div>
             </div>
           ) : null}
-          <EditorCanvas pdfDoc={pdfDoc} pageMeta={pageMeta} />
+          <EditorCanvas sourceBytes={sourceBytes} pdfDoc={pdfDoc} pageMeta={pageMeta} />
         </section>
 
         <aside
@@ -923,7 +1001,7 @@ export function EditorWorkspace({
         className="z-30 shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         
-        <ul className="grid h-16 grid-cols-6">
+        <ul className="grid h-16 grid-cols-7">
           
           {(
             [
@@ -970,6 +1048,14 @@ export function EditorWorkspace({
                 icon: SlidersHorizontal,
                 active: propertiesSheetOpen,
                 onClick: () => setPropertiesSheetOpen(true),
+                haspopup: true,
+              },
+              {
+                key: 'more',
+                label: tr("더보기"),
+                icon: Ellipsis,
+                active: toolsSheetOpen || !['select', 'text', 'signature'].includes(tool),
+                onClick: () => setToolsSheetOpen(true),
                 haspopup: true,
               },
             ] as const
@@ -1154,6 +1240,31 @@ export function EditorWorkspace({
           }}
         />
       </Modal>
+
+      <Modal open={toolsSheetOpen} onClose={() => setToolsSheetOpen(false)} title={tr("문서 도구")} variant="sheet" size="lg">
+        <EditorTools variant="sheet" docName={doc.name} exportBytes={exportBytes} previewing={previewing} onDecor={() => setDecorOpen(true)} onFind={() => setFindOpen(true)} onPreview={() => void openPreview()} onDone={() => setToolsSheetOpen(false)} />
+      </Modal>
+      <PreviewDialog
+        output={review?.output ?? null}
+        pages={review?.state.pages ?? []}
+        sourceDoc={pdfDoc}
+        busy={saving}
+        onClose={() => setReview(null)}
+        onConfirm={() => void confirmReview()}
+        confirmLabel={review?.action === 'download' ? tr("내려받기") : tr("저장")}
+      />
+      <DecorDialog open={decorOpen} onClose={() => setDecorOpen(false)} />
+      <FindDialog
+        open={findOpen}
+        onClose={() => setFindOpen(false)}
+        pdfDoc={pdfDoc}
+        pageMeta={pageMeta}
+        sourceBytes={sourceBytes}
+        onJump={(pageId) => {
+          setFindOpen(false)
+          scrollToPage(pageId)
+        }}
+      />
 
       {/* Mobile properties sheet */}
       <Modal

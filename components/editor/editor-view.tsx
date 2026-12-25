@@ -13,9 +13,10 @@ import {
 } from '@/components/editor/editor-workspace'
 import { MAX_FILE_SIZE } from '@/lib/constants'
 import { useDocuments, useStoredDocument } from '@/lib/data'
-import { saveOutputDocument } from '@/lib/documents'
+import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { formatRelative } from '@/lib/format'
-import { describePdfError, getPdfPageInfo } from '@/lib/pdf/pdfjs'
+import { describePdfError } from '@/lib/pdf/pdfjs'
+import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
 import { tr } from '@/lib/i18n'
 
 function IntakeScreen() {
@@ -23,6 +24,7 @@ function IntakeScreen() {
   const { toast } = useToast()
   const { data: documents } = useDocuments()
   const [busy, setBusy] = useState(false)
+  const { element: passwordPrompt, prepare } = usePdfIntake()
 
   const recent = (documents ?? [])
     .filter((item) => item.mime === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'))
@@ -43,11 +45,11 @@ function IntakeScreen() {
     }
     setBusy(true)
     try {
-      const buffer = await file.arrayBuffer()
-      const info = await getPdfPageInfo(new Uint8Array(buffer.slice(0)))
+      const info = await prepare(file)
+      if (!info) return
       const saved = await saveOutputDocument({
         name: file.name,
-        blob: file.type === 'application/pdf' ? file : new Blob([buffer], { type: 'application/pdf' }),
+        blob: await pdfBlobFromBytes(info.bytes),
         kind: 'pdf',
         pageCount: info.pageCount,
         download: false,
@@ -72,6 +74,7 @@ function IntakeScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
+      {passwordPrompt}
       
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-5 sm:px-8">
         <Wordmark className="text-[19px]" />
@@ -166,7 +169,7 @@ function IntakeScreen() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt>{tr("지원 도구")}</dt>
-                <dd className="text-foreground">{tr("텍스트 · 서명 · 이미지 · 페이지 정리")}</dd>
+                <dd className="text-foreground">{tr("본문 수정 · 텍스트 · 서명 · 양식 · 가림 · 페이지 정리")}</dd>
               </div>
             </dl>
           </div>

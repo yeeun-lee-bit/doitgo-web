@@ -10,6 +10,17 @@
   src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
 }
 
+/* 편집 요소와 한글 문서 화면이 내보낸 PDF와 같은 글꼴을 쓰게 합니다. */
+@font-face { font-family: 'DoitgoSans'; font-weight: 400; font-display: swap; src: url('/fonts/Pretendard-Regular.ttf'); }
+@font-face { font-family: 'DoitgoSans'; font-weight: 700; font-display: swap; src: url('/fonts/Pretendard-Bold.ttf'); }
+@font-face { font-family: 'DoitgoSerif'; font-weight: 400; font-display: swap; src: url('/fonts/NanumMyeongjo-Regular.ttf'); }
+@font-face { font-family: 'DoitgoSerif'; font-weight: 700; font-display: swap; src: url('/fonts/NanumMyeongjo-Bold.ttf'); }
+@font-face { font-family: 'DoitgoSymbols'; font-display: swap; src: url('/fonts/NotoSansSymbols2-Subset.ttf'); unicode-range: U+2000-2FFF, U+1F100-1F1FF, U+1F5A0-1F5FF, U+1F780-1F7FF; }
+@font-face { font-family: 'DoitgoMath'; font-display: swap; src: url('/fonts/NotoSansMath-Subset.ttf'); unicode-range: U+370-3FF, U+2000-2FFF, U+1D400-1D7FF; }
+@font-face { font-family: 'DoitgoCJK'; font-display: swap; src: url('/fonts/NotoSansSC-Fallback.ttf'); unicode-range: U+2E80-2FDF, U+3000-30FF, U+3100-312F, U+31A0-31FF, U+3400-9FFF, U+F900-FAFF, U+20000-3FFFF; }
+@font-face { font-family: 'Nanum Myeongjo'; font-weight: 400; font-display: swap; src: url('/fonts/NanumMyeongjo-Regular.ttf'); }
+@font-face { font-family: 'Nanum Myeongjo'; font-weight: 700; font-display: swap; src: url('/fonts/NanumMyeongjo-Bold.ttf'); }
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
