@@ -20,6 +20,9 @@ import { releaseCanvas } from '@/lib/pdf/render'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
+/** CSS의 lg와 같은 기준. Safari는 스크롤 막대 너비 때문에 innerWidth와 어긋날 수 있습니다. */
+const isWide = () => window.matchMedia('(min-width: 64rem)').matches
+
 function HwpPage({ doc, index, scale, version, placing, onPick }: { doc: HwpDocument; index: number; scale: number; version: number; placing: boolean; onPick: (page: number, x: number, y: number) => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -155,7 +158,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
   useEffect(() => {
     const session = sessionRef.current
     if (!session || !openedKey || !viewRef.current) return
-    setScale(Math.max(0.3, Math.min(1.2, Math.floor(((viewRef.current.clientWidth - (window.innerWidth < 1024 ? 16 : 40)) / session.pageSize(0).width) * 100) / 100)))
+    setScale(Math.max(0.3, Math.min(1.2, Math.floor(((viewRef.current.clientWidth - (isWide() ? 40 : 16)) / session.pageSize(0).width) * 100) / 100)))
   }, [openedKey])
 
   const changed = () => {
@@ -387,7 +390,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
             </div>
             <aside aria-label={tr("문서 도구")} className={cn('scroll-slim space-y-6 overflow-y-auto border-t border-border bg-background p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[75dvh] max-lg:overscroll-contain max-lg:border-foreground max-lg:pb-[calc(env(safe-area-inset-bottom)+1rem)] max-lg:shadow-2xl lg:h-[70dvh] lg:border-l lg:border-t-0', !toolsOpen && 'max-lg:hidden')}>
               <div className="flex items-center justify-between lg:hidden"><h2 className="text-base font-semibold">{tr("문서 도구")}</h2><button type="button" aria-label={tr("닫기")} onClick={() => setToolsOpen(false)} className={bar}><X aria-hidden="true" className="size-5" /></button></div>
-              <StampPanel placing={placing} onPlace={(next) => { setPlacing(next); if (next && window.innerWidth < 1024) setToolsOpen(false) }} />
+              <StampPanel placing={placing} onPlace={(next) => { setPlacing(next); if (next && !isWide()) setToolsOpen(false) }} />
               <form onSubmit={(event) => { event.preventDefault(); let count = 0; if (query && commit() && act((current) => { count = current.replaceAll(query, replacement) })) toast({ title: tr("{0}곳을 바꿨습니다", [count]), tone: 'success' }) }}>
                 <p className="eyebrow">{tr("찾아 바꾸기")}</p>
                 <input aria-label={tr("찾을 글자")} placeholder={tr("찾을 글자")} className="field mt-2" value={query} onChange={(event) => setQuery(event.target.value)} />

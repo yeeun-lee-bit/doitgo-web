@@ -1,6 +1,7 @@
 // 실제 Safari(macOS·iPhone 시뮬레이터)와 Android Chrome에서 열기 → 편집 → 저장 → 다시 열기를 확인합니다.
 // 실행: node tests/device.mjs safari|ios|android
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { inflateSync } from 'node:zlib'
 import { unzipSync, strFromU8 } from 'fflate'
 import { serve } from './server.mjs'
 
@@ -114,6 +115,21 @@ process.on('unhandledRejection', (error) => { console.log(`실패  준비: ${err
 const d = kind === 'android' ? await android() : await (kind === 'ios' ? simulator() : webdriver({ browserName: 'Safari' })).catch((error) => { console.log(`실패  시작: ${error.message}`); process.exit(1) })
 const visit = d.goto
 d.goto = async (url) => { await visit(url); await d.run('window.__errors = []; for (const kind of ["error", "unhandledrejection"]) window.addEventListener(kind, (event) => window.__errors.push(String(event.message ?? event.reason)))').catch(() => {}) }
+/** 스크린샷(PNG)의 한 영역에서 어두운 화소 수 */
+function darkPixels(png, [left, top, width, height, view]) {
+  let at = 8; let head; const parts = []
+  while (at < png.length) { const size = png.readUInt32BE(at); const type = png.toString('latin1', at + 4, at + 8); const body = png.subarray(at + 8, at + 8 + size); if (type === 'IHDR') head = body; if (type === 'IDAT') parts.push(body); at += size + 12 }
+  const [w, h, depth, color] = [head.readUInt32BE(0), head.readUInt32BE(4), head[8] / 8, head[9] === 6 ? 4 : 3]
+  const raw = inflateSync(Buffer.concat(parts)); const bpp = depth * color; const line = w * bpp; const data = Buffer.alloc(line * h)
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < line; x += 1) {
+    const a = x >= bpp ? data[y * line + x - bpp] : 0; const b = y ? data[(y - 1) * line + x] : 0; const c = y && x >= bpp ? data[(y - 1) * line + x - bpp] : 0
+    const p = a + b - c; const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c
+    data[y * line + x] = raw[y * (line + 1) + 1 + x] + [0, a, b, (a + b) >> 1, paeth][raw[y * (line + 1)]]
+  }
+  const scale = w / view; let count = 0
+  for (let y = Math.max(0, Math.ceil((top + 4) * scale)); y < Math.min(h, (top + height - 4) * scale); y += 1) for (let x = Math.ceil((left + 4) * scale); x < Math.min(w, (left + width - 4) * scale); x += 1) if (data[y * line + x * bpp] < 160) count += 1
+  return count
+}
 const results = []
 async function test(name, action) {
   const started = Date.now()
@@ -176,7 +192,17 @@ await test('PDF: 열기 → 쪽 표시 → 저장 → 다시 열기', async () =
     context.fillStyle = '#fff'; context.fillRect(0, 0, 200, 280); context.drawImage(canvas, 0, 0, 200, 280)
     const data = context.getImageData(0, 0, 200, 280).data; let count = 0; for (let i = 0; i < data.length; i += 4) if (data[i] < 200) count += 1
     return count > 100 ? count : false`, selector)
-  await ink('[data-page-id] canvas')
+  await ink('[data-page-id] canvas').catch(async (error) => {
+    if (kind !== 'safari') throw error
+    // 이용자가 보는 화면(스크린샷)에 실제로 글자가 있는지와, 어느 단계에서 비는지를 함께 남깁니다.
+    const box = await d.run('const box = document.querySelector("[data-page-id] canvas").getBoundingClientRect(); return [box.left, box.top, box.width, box.height, innerWidth]')
+    const seen = darkPixels(await d.shot(), box)
+    const detail = await d.run(`const count = (canvas) => { try { const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let dark = 0, clear = 0; for (let i = 0; i < data.length; i += 4) { if (data[i + 3] === 0) clear += 1; else if (data[i] < 200) dark += 1 } return dark + '/투명' + clear } catch (error) { return String(error) } }
+      const draw = (release) => { const a = document.createElement('canvas'); a.width = 531; a.height = 751; const c = a.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 100, 100); const b = document.createElement('canvas'); b.width = 531; b.height = 751; b.getContext('2d').drawImage(a, 0, 0); if (release) { a.width = 0; a.height = 0 } return count(b) }
+      return JSON.stringify({ 쪽: [...document.querySelectorAll('[data-page-id] canvas')].map(count), 전체: [...document.querySelectorAll('canvas')].map(count), 보통: draw(false), 바로비움: draw(true) })`)
+    if (seen < 500) throw new Error(`화면 화소 ${seen} ${detail}`)
+    console.log(`참고  화면에는 글자가 보임(화소 ${seen}) ${detail}`)
+  })
   await press('텍스트')
   const page = await center('[data-page-id]')
   await d.tap(page.left + page.width / 2, page.top + Math.min(page.height, 500) * 0.55)
@@ -195,11 +221,11 @@ await test('한글: HWPX 열기 → 글자 바꾸기 → 저장 → 다시 열�
   await d.goto(`${base}/app/hwp/`)
   await choose('consent.hwpx')
   await until('const canvas = document.querySelector("canvas[data-hwp-page]"); return canvas && canvas.width > 10')
-  if (await d.run('return innerWidth < 1024')) await press('도구')
+  if (await d.run('return !(window.matchMedia("(min-width: 64rem)").matches)')) await press('도구')
   await until('return document.querySelectorAll("aside input.field:not([type=number])").length >= 2')
   await d.run('const set = (node, value) => { Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(node, value); node.dispatchEvent(new (window.Event)("input", { bubbles: true })) }; const inputs = [...document.querySelectorAll("aside input.field:not([type=number])")]; set(inputs[0], "개인정보"); set(inputs[1], "기기시험")')
   await press('모두 바꾸기')
-  if (await d.run('return innerWidth < 1024')) await press('닫기')
+  if (await d.run('return !(window.matchMedia("(min-width: 64rem)").matches)')) await press('닫기')
   await press('HWPX로 저장')
   const saved = await latest('.hwpx')
   expect(strFromU8(unzipSync(saved.bytes)['Contents/section0.xml']).includes('기기시험'), '저장된 내용')

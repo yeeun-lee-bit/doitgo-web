@@ -511,7 +511,7 @@ export function EditorWorkspace({
 
   // 휴대폰에서는 입력칸이 속성 시트 안에 있으므로 텍스트를 놓거나 두 번 누르면 시트를 엽니다.
   useEffect(() => {
-    if (textFocusToken > 0 && window.innerWidth < 1024) setPropertiesSheetOpen(true)
+    if (textFocusToken > 0 && !window.matchMedia('(min-width: 64rem)').matches) setPropertiesSheetOpen(true)
   }, [textFocusToken])
 
   const scrollToPage = (pageId: string) => {
