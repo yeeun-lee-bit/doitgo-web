@@ -11,8 +11,11 @@ DOITGO는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중�
 
 ## 실행과 검사
 
+Node.js 22를 기준으로 합니다. `.nvmrc`는 `22`, `package.json`의 `engines.node`는 `22.x`, `@types/node`는 `^22`로 맞춰져 있으며 pnpm 버전은 `packageManager`(`pnpm@12.3.4`)로 고정합니다.
+
 ```bash
-pnpm install --frozen-lockfile   # Node 22 이상
+nvm use                          # 선택: .nvmrc의 Node 22 적용
+pnpm install --frozen-lockfile   # Node 22.24.0 · pnpm 12.3.4 기준 검증
 pnpm dev                         # 개발 서버 http://localhost:3000
 pnpm typecheck                   # tsc --noEmit
 pnpm check:i18n                  # tr() 문구의 영어 번역 누락 검사
@@ -35,10 +38,12 @@ pnpm preview                     # out/ 결과를 로컬에서 확인 (serve)
 | 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://doitgo.pages.dev` (선택) |
 | 보안 헤더 | `public/_headers` → `out/_headers` |
 | 이전 주소 연결 | `public/_redirects` → `out/_redirects` |
-| Node 버전 | 22 이상 |
+| Node 버전 | 22 (`.nvmrc` = `22`, `engines.node` = `22.x`) |
 
 Cloudflare Pages 대시보드에서 프로젝트를 만들고 Git 저장소(`yeeun-lee-bit/paperly-web`)를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
 Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=doitgo`로 같은 결과를 올릴 수 있습니다.
+
+Cloudflare Pages는 `.nvmrc`로 Node.js 22를, `packageManager`로 pnpm 12.3.4를 자동 선택합니다. Vercel도 `engines.node`(`22.x`)와 `packageManager`를 인식해 같은 버전으로 빌드할 수 있지만, `public/_headers`와 `public/_redirects`는 Cloudflare Pages 전용이므로 운영 배포는 Cloudflare Pages만 사용합니다. `vercel.json`은 필요성이 검증될 때까지 유지합니다.
 
 `NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://doitgo.pages.dev`를 사용합니다.
 
