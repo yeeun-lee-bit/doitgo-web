@@ -382,6 +382,7 @@ await test('한글 문서: 저장하지 않고 창을 닫아도 이어서 편집
   const saved = await waitNew(page, before)
   const { unzipSync, strFromU8 } = await import('fflate')
   expect(strFromU8(unzipSync(new Uint8Array(await bytesOf(page, saved.id)))['Contents/section0.xml']).includes('복구시험'), '복구한 내용이 없음')
+  await page.getByText('내 문서에 저장했습니다').first().waitFor()
   await page.goto(`${base}/app/hwp/`)
   await page.waitForTimeout(800)
   expect((await page.getByRole('button', { name: '이어서 편집' }).count()) === 0, '저장한 뒤에도 초안이 남음')

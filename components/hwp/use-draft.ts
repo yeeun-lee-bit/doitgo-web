@@ -13,6 +13,7 @@ export function useDraft(tool: Draft['tool']) {
   const [recoverable, setRecoverable] = useState<Draft[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pending = useRef<(() => Promise<void>) | null>(null)
+  const writing = useRef<Promise<void> | null>(null)
 
   const refresh = useCallback(async () => setRecoverable(await listDrafts(tool).catch(() => [])), [tool])
 
@@ -38,7 +39,9 @@ export function useDraft(tool: Draft['tool']) {
       pending.current = null
       if (timer.current) clearTimeout(timer.current)
       const draft = make()
-      if (draft) await putDraft({ ...draft, tool, updatedAt: Date.now() }).catch((error) => console.warn('[DOITGO] draft skipped', error))
+      if (!draft) return
+      writing.current = putDraft({ ...draft, tool, updatedAt: Date.now() }).catch((error) => console.warn('[DOITGO] draft skipped', error))
+      await writing.current
     }
     pending.current = write
     timer.current = setTimeout(() => void write(), WAIT)
@@ -47,6 +50,8 @@ export function useDraft(tool: Draft['tool']) {
   const discard = useCallback(async (id: string) => {
     pending.current = null
     if (timer.current) clearTimeout(timer.current)
+    // 쓰는 중이던 초안이 지운 뒤에 다시 생기지 않게 끝나기를 기다립니다.
+    await writing.current
     await deleteDraft(id).catch(() => {})
     await refresh()
   }, [refresh])

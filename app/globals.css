@@ -211,6 +211,14 @@
   :is(button, select, summary, input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'])):not([data-compact] *, [data-compact]) {
     min-height: 44px;
   }
+  /* Safari는 기본 모양의 선택 상자에 높이를 적용하지 않아, 모양을 직접 그립니다. */
+  select:not([multiple], [data-compact] *, [data-compact]) {
+    appearance: none;
+    padding-right: 1.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23666' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+  }
   button:not([data-compact] *, [data-compact]) {
     min-width: 44px;
   }
