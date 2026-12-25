@@ -13,22 +13,22 @@ let waiting = null
 const answers = new Map()
 const RUNNER = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;overflow:hidden}</style><iframe id="f"></iframe><script>
 (async () => { const frame = document.getElementById('f'); for (;;) { try {
-  const command = await (await fetch('/__next')).json(); if (!command.id) continue
+  const command = await (await fetch('/~next', { method: 'POST' })).json(); if (!command.id) continue
   let reply; try {
     if (command.url) { await new Promise((done) => { frame.onload = done; frame.src = command.url }); reply = { value: true } }
     else { const w = frame.contentWindow; reply = { value: await new Function('window', 'document', 'innerWidth', 'args', 'return (async (...args) => {' + command.code + '})(...args)')(w, w.document, w.innerWidth, command.args) } }
   } catch (error) { reply = { error: String(error) } }
-  await fetch('/__done?id=' + command.id, { method: 'POST', body: JSON.stringify(reply) })
+  await fetch('/~done?id=' + command.id, { method: 'POST', body: JSON.stringify(reply) })
 } catch (error) { await new Promise((done) => setTimeout(done, 500)) } } })()</script>`
 const site = await serve(['out', 'tests'], 4173, (request, response) => {
-  if (request.url.startsWith('/__runner')) return response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(RUNNER)
-  if (request.url.startsWith('/__next')) {
+  if (request.url.startsWith('/~runner')) return response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(RUNNER)
+  if (request.url.startsWith('/~next')) {
     const send = (command) => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(command))
     if (inbox.length) send(inbox.shift())
     else { waiting = send; setTimeout(() => { if (waiting === send) { waiting = null; send({}) } }, 20_000) }
     return true
   }
-  if (request.url.startsWith('/__done')) {
+  if (request.url.startsWith('/~done')) {
     let body = ''
     request.on('data', (chunk) => { body += chunk }).on('end', () => { answers.get(new URL(request.url, 'http://x').searchParams.get('id'))?.(JSON.parse(body)); response.end('ok') })
     return true
@@ -73,10 +73,11 @@ async function simulator() {
     const id = String((number += 1))
     const timer = setTimeout(() => reject(new Error('iPhone 화면이 응답하지 않음')), 90_000)
     answers.set(id, (reply) => { clearTimeout(timer); answers.delete(id); if (reply.error) reject(new Error(reply.error)); else resolve(reply.value) })
+    if (process.env.TRACE) console.log(id, JSON.stringify(command).slice(0, 110))
     const message = { id, ...command }
     if (waiting) { const send = waiting; waiting = null; send(message) } else inbox.push(message)
   })
-  simctl('openurl', 'booted', `${base}/__runner`)
+  simctl('openurl', 'booted', `${base}/~runner`)
   await ask({ url: '/robots.txt' })
   const agent = await ask({ code: 'return navigator.userAgent', args: [] })
   return {
@@ -111,6 +112,8 @@ async function android() {
 
 process.on('unhandledRejection', (error) => { console.log(`실패  준비: ${error?.message}`); process.exit(1) })
 const d = kind === 'android' ? await android() : await (kind === 'ios' ? simulator() : webdriver({ browserName: 'Safari' })).catch((error) => { console.log(`실패  시작: ${error.message}`); process.exit(1) })
+const visit = d.goto
+d.goto = async (url) => { await visit(url); await d.run('window.__errors = []; for (const kind of ["error", "unhandledrejection"]) window.addEventListener(kind, (event) => window.__errors.push(String(event.message ?? event.reason)))').catch(() => {}) }
 const results = []
 async function test(name, action) {
   const started = Date.now()
@@ -132,7 +135,7 @@ const until = async (code, ...args) => {
     if (value !== null) last = value
     await wait(500)
   }
-  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return `${[...document.querySelectorAll("canvas")].slice(0, 2).map((item) => item.width + "x" + item.height)} ${[...document.querySelectorAll("aside input")].map((item) => item.type + ":" + item.value)} ${innerWidth} ${document.visibilityState} ${document.hasFocus()} ${document.body.innerText.slice(0, 160)}`').catch(() => '')}`)
+  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return `${[...document.querySelectorAll("canvas")].slice(0, 2).map((item) => item.width + "x" + item.height)} ${[...document.querySelectorAll("aside input")].map((item) => item.type + ":" + item.value)} ${innerWidth} [${window.__errors}] ${document.visibilityState} ${document.hasFocus()} ${document.body.innerText.slice(0, 160)}`').catch(() => '')}`)
 }
 /** 서버의 합성 문서를 받아 파일 선택 칸에 넣습니다. 이후 처리는 이용자가 고른 것과 같습니다. */
 const choose = async (name) => {
@@ -216,7 +219,8 @@ await test('Excel: 셀을 눌러 입력 → 합계 계산 → 저장 → 다시 
   await press('XLSX로 저장')
   const saved = await latest('.xlsx')
   const files = unzipSync(saved.bytes)
-  expect(strFromU8(files['xl/worksheets/sheet1.xml']).includes('>1349800<'), '다시 계산한 합계')
+  const xml = strFromU8(files['xl/worksheets/sheet1.xml'])
+  expect(xml.includes('>1349800<'), `다시 계산한 합계: ${xml.match(/<c r="D4".*?<\/c>/)?.[0]} ${xml.match(/<c r="F12".*?<\/c>/)?.[0]}`)
   await d.goto(`${base}/app/sheet/?doc=${saved.id}`)
   await until('return document.querySelector("[data-cell=\\"D4\\"]")?.textContent === "10"')
   return saved.name
