@@ -1,6 +1,7 @@
 'use client'
 
 import { addActivity, putDocument, getSetting, deleteDocument } from '@/lib/db'
+import { clearDraftStash } from '@/lib/draft-store'
 import { ensurePdfName, uid } from '@/lib/format'
 import { revalidateDocuments } from '@/lib/data'
 import type { ActivityType, DocumentKind, StoredDocument } from '@/lib/types'
@@ -15,7 +16,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
+  // iPhone Safari는 다운로드 확인 창을 누른 뒤에 파일을 읽으므로 주소를 바로 해제하지 않습니다.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'application/pdf'): void {
@@ -40,7 +42,7 @@ export type SaveDocumentInput = {
 
 export async function saveOutputDocument(input: SaveDocumentInput): Promise<StoredDocument> {
   const now = Date.now()
-  const name = ensurePdfName(input.name)
+  const name = ensurePdfName(input.name.normalize('NFC'))
   const doc: StoredDocument = {
     id: uid('doc'),
     name,
@@ -76,6 +78,7 @@ export async function saveOutputDocument(input: SaveDocumentInput): Promise<Stor
 
 export async function removeDocument(id: string): Promise<void> {
   await deleteDocument(id)
+  clearDraftStash((key) => key.endsWith(`:${id}`))
   await revalidateDocuments()
 }
 

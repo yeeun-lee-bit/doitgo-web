@@ -2,16 +2,18 @@ import {
   PDFDocument,
   degrees,
   rgb,
-  type PDFFont,
   type PDFImage,
   type PDFPage,
 } from 'pdf-lib'
-import { embedKoreanFont } from './fonts'
-import { wrapText } from './text'
+import { layoutImage, layoutText } from '../editor/layout'
+import { embedKoreanFont, normalizePdfText, type EmbeddedFont } from './fonts'
+import { flattenForm } from './ops'
+import { savePdf } from './optimize'
 import {
   TEXT_COLOR_VALUE,
   type EditorPage,
   type Overlay,
+  type TextOverlay,
   type TextColor,
 } from '../editor/types'
 import { tr } from '@/lib/i18n'
@@ -71,6 +73,17 @@ type ExportTarget = {
   displayHeight: number
 }
 
+/** 화면에 보이는 영역입니다. PDF.js처럼 CropBox와 MediaBox가 겹치는 부분만 씁니다. */
+function visibleBox(page: PDFPage): { x: number; y: number; width: number; height: number } {
+  const crop = page.getCropBox()
+  const media = page.getMediaBox()
+  const x = Math.max(crop.x, media.x)
+  const y = Math.max(crop.y, media.y)
+  const width = Math.min(crop.x + crop.width, media.x + media.width) - x
+  const height = Math.min(crop.y + crop.height, media.y + media.height) - y
+  return width > 0 && height > 0 ? { x, y, width, height } : media
+}
+
 function finalRotation(page: PDFPage, delta: number): number {
   return ((((page.getRotation().angle + delta) % 360) + 360) % 360)
 }
@@ -92,13 +105,14 @@ export async function exportEditedPdf(
     input.pages.length === source.getPageCount() &&
     input.pages.every((page, index) => page.sourceIndex === index)
 
+  if (!keepInPlace) flattenForm(source)
   const out = keepInPlace ? source : await PDFDocument.create()
   const targets: ExportTarget[] = []
 
   if (keepInPlace) {
     for (const editorPage of input.pages) {
       const page = source.getPage(editorPage.sourceIndex)
-      const { width: baseWidth, height: baseHeight } = page.getCropBox()
+      const { width: baseWidth, height: baseHeight } = visibleBox(page)
       const rotation = finalRotation(page, editorPage.rotation)
       if (editorPage.rotation !== 0) page.setRotation(degrees(rotation))
       targets.push({
@@ -119,7 +133,7 @@ export async function exportEditedPdf(
     )
     input.pages.forEach((editorPage, index) => {
       const copied = copiedPages[index]
-      const { width: baseWidth, height: baseHeight } = copied.getCropBox()
+      const { width: baseWidth, height: baseHeight } = visibleBox(copied)
       const rotation = finalRotation(copied, editorPage.rotation)
       copied.setRotation(degrees(rotation))
       out.addPage(copied)
@@ -135,30 +149,22 @@ export async function exportEditedPdf(
     })
   }
 
-  const regularOverlays = input.overlays.filter(
-    (overlay) => overlay.type === 'text' && !overlay.bold,
-  )
-  const boldOverlays = input.overlays.filter(
-    (overlay) => overlay.type === 'text' && overlay.bold,
-  )
-  let regular: PDFFont | null = null
-  let bold: PDFFont | null = null
-  if (regularOverlays.length > 0) regular = await embedKoreanFont(out, 'regular')
-  if (boldOverlays.length > 0) bold = await embedKoreanFont(out, 'bold')
-  // 글꼴에 없는 글자(일부 한자·이모지)는 빈칸이 되므로 저장 전에 알립니다.
-  const missing = new Set<string>()
-  for (const overlay of input.overlays) {
-    if (overlay.type !== 'text') continue
-    const font = overlay.bold ? bold : regular
-    if (!font) continue
-    const supported = new Set(font.getCharacterSet())
-    for (const char of overlay.text) {
-      if (!/\s/.test(char) && !supported.has(char.codePointAt(0)!)) missing.add(char)
-    }
-  }
-  if (missing.size > 0) {
-    throw new Error(tr("글꼴에서 지원하지 않는 글자가 있습니다: {0}", [[...missing].slice(0, 10).join(' ')]))
-  }
+  // 저장할 페이지에 있는 글자만 모아 굵기별로 한 번씩 글꼴을 넣습니다.
+  const pageIds = new Set(input.pages.map((page) => page.id))
+  const textFor = (bold: boolean) =>
+    input.overlays
+      .filter((overlay): overlay is TextOverlay => overlay.type === 'text')
+      .filter((overlay) => overlay.bold === bold && pageIds.has(overlay.pageId))
+      .map((overlay) => normalizePdfText(overlay.text))
+      .join('')
+  const regularText = textFor(false)
+  const boldText = textFor(true)
+  const regular: EmbeddedFont | null = regularText.trim()
+    ? await embedKoreanFont(out, 'regular', regularText)
+    : null
+  const bold: EmbeddedFont | null = boldText.trim()
+    ? await embedKoreanFont(out, 'bold', boldText)
+    : null
 
   const imageCache = new Map<string, PDFImage>()
 
@@ -166,40 +172,32 @@ export async function exportEditedPdf(
     const { editorPage, page, rotation, baseWidth, baseHeight, displayWidth, displayHeight } =
       target
     const pageOverlays = input.overlays.filter((overlay) => overlay.pageId === editorPage.id)
-    const origin = page.getCropBox()
+    const origin = visibleBox(page)
+
+    const displaySize = { width: displayWidth, height: displayHeight }
 
     for (const overlay of pageOverlays) {
-      const centerDisplayX = overlay.cx * displayWidth
-      const centerDisplayY = (1 - overlay.cy) * displayHeight
-
       if (overlay.type === 'text') {
         const font = overlay.bold ? bold : regular
         if (!font) continue
-        const size = overlay.fontSize
-        const lineHeight = size * 1.35
-        const lines = wrapText(overlay.text || ' ', overlay.widthPt, (value) =>
-          font.widthOfTextAtSize(value, size),
-        )
-        const effectiveLines = lines.length > 0 ? lines : ['']
-        const boxHeight = effectiveLines.length * lineHeight
-        const leftDisplay = centerDisplayX - overlay.widthPt / 2
-        const topDisplay = centerDisplayY + boxHeight / 2
+        const layout = layoutText(overlay, font, displaySize)
         const color = hexToRgb(TEXT_COLOR_VALUE[overlay.color as TextColor])
 
-        effectiveLines.forEach((line, index) => {
-          if (!line) return
-          const lineWidth = font.widthOfTextAtSize(line, size)
-          const xDisplay =
-            overlay.align === 'center'
-              ? leftDisplay + (overlay.widthPt - lineWidth) / 2
-              : leftDisplay
-          const baselineDisplay = topDisplay - size * 0.9 - index * lineHeight
-          const [x, y] = displayToPdf(xDisplay, baselineDisplay, baseWidth, baseHeight, rotation)
-          page.drawText(line, {
+        layout.lines.forEach((line, index) => {
+          if (!line.text) return
+          const baseline = layout.top + index * layout.lineHeight + layout.baseline
+          const [x, y] = displayToPdf(
+            layout.left + line.x,
+            displayHeight - baseline,
+            baseWidth,
+            baseHeight,
+            rotation,
+          )
+          page.drawText(line.text, {
             x: x + origin.x,
             y: y + origin.y,
-            size,
-            font,
+            size: overlay.fontSize,
+            font: font.font,
             color,
             rotate: degrees(rotation),
           })
@@ -208,7 +206,7 @@ export async function exportEditedPdf(
       }
 
       // Signature or image overlay
-      const heightPt = overlay.widthPt / Math.max(overlay.aspect, 0.05)
+      const box = layoutImage(overlay, displaySize)
       let image = imageCache.get(overlay.src)
       if (!image) {
         const imageBytes = dataUrlToBytes(overlay.src)
@@ -217,14 +215,18 @@ export async function exportEditedPdf(
           : await out.embedPng(imageBytes)
         imageCache.set(overlay.src, image)
       }
-      const leftDisplay = centerDisplayX - overlay.widthPt / 2
-      const bottomDisplay = centerDisplayY - heightPt / 2
-      const [x, y] = displayToPdf(leftDisplay, bottomDisplay, baseWidth, baseHeight, rotation)
+      const [x, y] = displayToPdf(
+        box.left,
+        displayHeight - box.top - box.height,
+        baseWidth,
+        baseHeight,
+        rotation,
+      )
       page.drawImage(image, {
         x: x + origin.x,
         y: y + origin.y,
-        width: overlay.widthPt,
-        height: heightPt,
+        width: box.width,
+        height: box.height,
         rotate: degrees(rotation),
       })
     }
@@ -236,5 +238,5 @@ export async function exportEditedPdf(
   out.setProducer('DOITGO')
   out.setCreationDate(new Date())
 
-  return { bytes: await out.save(), pageCount: out.getPageCount() }
+  return { bytes: await savePdf(out), pageCount: out.getPageCount() }
 }

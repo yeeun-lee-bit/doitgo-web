@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react'
 import { AlignCenter, AlignLeft, Copy, Minus, Plus, Trash2 } from 'lucide-react'
 import { Segmented } from '@/components/doitgo/segmented'
 import { Button } from '@/components/ui/button'
-import { useEditorStore } from '@/lib/editor/store'
+import { DEFAULT_TEXT, useEditorStore } from '@/lib/editor/store'
 import {
   TEXT_COLOR_VALUE,
   type Overlay,
@@ -33,9 +33,12 @@ function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor?
 function TextProperties({
   overlay,
   sessionRef,
+  handledTokenRef,
 }: {
   overlay: TextOverlay
   sessionRef: { current: boolean }
+  /** 이미 처리한 포커스 요청 번호. 요소를 선택만 했을 때 입력칸이 포커스를 가져가지 않게 합니다. */
+  handledTokenRef: { current: number }
 }) {
   const textareaId = useId()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -58,10 +61,14 @@ function TextProperties({
   useEffect(() => {
     const element = textareaRef.current
     if (!element) return
+    if (focusToken === handledTokenRef.current) return
+    handledTokenRef.current = focusToken
+    element.dataset.focusRequest = ''
     element.focus()
+    // 처음 놓은 안내 문구는 전체를 선택해 바로 덮어쓸 수 있게 합니다.
     const end = element.value.length
-    element.setSelectionRange(end, end)
-  }, [focusToken])
+    element.setSelectionRange(element.value === DEFAULT_TEXT ? 0 : end, end)
+  }, [focusToken, handledTokenRef])
 
   const apply = (patch: Partial<TextOverlay>) => {
     pushHistory()
@@ -80,9 +87,11 @@ function TextProperties({
           rows={4}
           value={overlay.text}
           placeholder={tr("문서에 들어갈 텍스트를 입력하세요")}
-          onFocus={beginSession}
           onBlur={endSession}
-          onChange={(event) => patchOverlay(overlay.id, { text: event.target.value })}
+          onChange={(event) => {
+            beginSession()
+            patchOverlay(overlay.id, { text: event.target.value })
+          }}
           className="field-area mt-1.5 min-h-[92px] resize-y"
         />
       </div>
@@ -210,11 +219,13 @@ function TextProperties({
           max={520}
           step={10}
           value={Math.round(overlay.widthPt)}
-          onPointerDown={beginSession}
-          onKeyDown={beginSession}
           onBlur={endSession}
           onPointerUp={endSession}
-          onChange={(event) => patchOverlay(overlay.id, { widthPt: Number(event.target.value) })}
+          onKeyUp={endSession}
+          onChange={(event) => {
+            beginSession()
+            patchOverlay(overlay.id, { widthPt: Number(event.target.value) })
+          }}
           className="mt-2 w-full"
         />
       </div>
@@ -289,11 +300,13 @@ function SignatureProperties({
           max={420}
           step={5}
           value={Math.round(overlay.widthPt)}
-          onPointerDown={beginSession}
-          onKeyDown={beginSession}
           onBlur={endSession}
           onPointerUp={endSession}
-          onChange={(event) => patchOverlay(overlay.id, { widthPt: Number(event.target.value) })}
+          onKeyUp={endSession}
+          onChange={(event) => {
+            beginSession()
+            patchOverlay(overlay.id, { widthPt: Number(event.target.value) })
+          }}
           className="mt-2 w-full"
         />
       </div>
@@ -322,6 +335,7 @@ function PropertiesBody({
   onOpenSignaturePicker: () => void
 }) {
   const sessionRef = useRef(false)
+  const handledTokenRef = useRef(0)
   const pages = useEditorStore((state) => state.pages)
   const overlays = useEditorStore((state) => state.overlays)
   const activePageId = useEditorStore((state) => state.activePageId)
@@ -384,7 +398,7 @@ function PropertiesBody({
         </span>
       </div>
       {overlay.type === 'text' ? (
-        <TextProperties overlay={overlay} sessionRef={sessionRef} />
+        <TextProperties overlay={overlay} sessionRef={sessionRef} handledTokenRef={handledTokenRef} />
       ) : (
         <SignatureProperties overlay={overlay} sessionRef={sessionRef} />
       )}

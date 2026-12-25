@@ -37,9 +37,16 @@ import { useEditorStore } from '@/lib/editor/store'
 import type { PageMeta } from '@/lib/editor/types'
 import { baseName, formatRelative, uid } from '@/lib/format'
 import { exportEditedPdf } from '@/lib/pdf/edit'
+import { preloadKoreanFonts } from '@/lib/pdf/fonts'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/editor/autosave'
 import { normalizeImageForPdf } from '@/lib/images'
-import { describePdfError, destroyPdfDocument, loadPdfDocument } from '@/lib/pdf/pdfjs'
+import {
+  describePdfError,
+  destroyPdfDocument,
+  isEditRestricted,
+  loadPdfDocument,
+  restrictedMessage,
+} from '@/lib/pdf/pdfjs'
 import type { StoredDocument, StoredSignature } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
@@ -206,6 +213,7 @@ export function EditorWorkspace({
   const [propertiesSheetOpen, setPropertiesSheetOpen] = useState(false)
   const paramAppliedRef = useRef(false)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const cancelDraftRef = useRef<() => void>(() => {})
 
   const pages = useEditorStore((state) => state.pages)
   const past = useEditorStore((state) => state.past)
@@ -214,6 +222,8 @@ export function EditorWorkspace({
   const zoom = useEditorStore((state) => state.zoom)
   const activePageId = useEditorStore((state) => state.activePageId)
   const editVersion = useEditorStore((state) => state.editVersion)
+
+  const textFocusToken = useEditorStore((state) => state.textFocusToken)
 
   const init = useEditorStore((state) => state.init)
   const setTool = useEditorStore((state) => state.setTool)
@@ -225,6 +235,9 @@ export function EditorWorkspace({
 
   const activeIndex = pages.findIndex((page) => page.id === activePageId)
   const dirty = editVersion !== savedVersion
+
+  // 텍스트를 놓자마자 PDF와 같은 줄바꿈으로 보이도록 글꼴을 미리 받습니다.
+  useEffect(() => preloadKoreanFonts(), [])
 
   useEffect(() => {
     let cancelled = false
@@ -238,6 +251,11 @@ export function EditorWorkspace({
           return
         }
         loadedDoc = pdfDocument
+        // 편집한 뒤 저장 단계에서 실패하지 않도록 편집 제한 문서는 여는 단계에서 알립니다.
+        if (await isEditRestricted(pdfDocument)) {
+          if (!cancelled) setLoadError(restrictedMessage())
+          return
+        }
         const meta: Record<number, PageMeta> = {}
         for (let number = 1; number <= pdfDocument.numPages; number += 1) {
           const page = await pdfDocument.getPage(number)
@@ -291,12 +309,12 @@ export function EditorWorkspace({
     if (!pdfDoc) return
     let timer: ReturnType<typeof setTimeout> | undefined
     let pending = false
-    const flush = () => {
+    const flush = (leaving = false) => {
       if (!pending) return
       pending = false
       clearTimeout(timer)
       const { pages, overlays } = useEditorStore.getState()
-      saveDraft(doc.id, { pages, overlays }).catch(() =>
+      saveDraft(doc.id, { pages, overlays }, leaving).catch(() =>
         toast({ title: tr("자동 저장에 실패했습니다"), description: tr("저장 공간을 확인해 주세요."), tone: 'error' }),
       )
     }
@@ -304,13 +322,24 @@ export function EditorWorkspace({
       if (state.pages === previous.pages && state.overlays === previous.overlays) return
       pending = true
       clearTimeout(timer)
-      timer = setTimeout(flush, 500)
+      timer = setTimeout(() => flush(), 500)
     })
-    window.addEventListener('pagehide', flush)
+    cancelDraftRef.current = () => {
+      pending = false
+      clearTimeout(timer)
+    }
+    // 모바일에서는 pagehide 없이 앱이 종료될 수 있어 화면이 가려질 때도 저장합니다.
+    const flushOnLeave = () => flush(true)
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') flush(true)
+    }
+    window.addEventListener('pagehide', flushOnLeave)
+    document.addEventListener('visibilitychange', flushWhenHidden)
     return () => {
       flush()
       unsubscribe()
-      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pagehide', flushOnLeave)
+      document.removeEventListener('visibilitychange', flushWhenHidden)
     }
   }, [pdfDoc, doc.id, toast])
 
@@ -451,6 +480,11 @@ export function EditorWorkspace({
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
+  // 휴대폰에서는 입력칸이 속성 시트 안에 있으므로 텍스트를 놓거나 두 번 누르면 시트를 엽니다.
+  useEffect(() => {
+    if (textFocusToken > 0 && window.innerWidth < 1024) setPropertiesSheetOpen(true)
+  }, [textFocusToken])
+
   const scrollToPage = (pageId: string) => {
     setActivePage(pageId)
     requestAnimationFrame(() => {
@@ -484,6 +518,7 @@ export function EditorWorkspace({
     if (saving) return
     if (useEditorStore.getState().pages.length === 0) return
     setSaving(true)
+    const saved = useEditorStore.getState()
     try {
       const { blob, pageCount, outputName, overlayCount } = await exportCurrent()
       await saveOutputDocument({
@@ -497,8 +532,13 @@ export function EditorWorkspace({
           detail: tr("페이지 {0}장 · 요소 {1}개", [pageCount, overlayCount]),
         },
       })
-      setSavedVersion(useEditorStore.getState().editVersion)
-      await clearDraft(doc.id)
+      // 저장하는 동안 더 편집했다면 그 내용은 아직 저장되지 않은 변경으로 남깁니다.
+      const current = useEditorStore.getState()
+      if (current.pages === saved.pages && current.overlays === saved.overlays) {
+        setSavedVersion(current.editVersion)
+        cancelDraftRef.current()
+        await clearDraft(doc.id)
+      }
       toast({
         title: tr("내 문서에 저장했습니다"),
         description: tr("편집본은 새 문서로 저장되며 원본은 그대로 유지됩니다."),

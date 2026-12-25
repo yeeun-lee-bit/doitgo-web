@@ -27,7 +27,7 @@ const local: { q: Text; a: Text } = {
 export const FEATURES: Feature[] = [
   {
     slug: 'edit-pdf',
-    app: '/app/organize',
+    app: '/editor',
     name: { ko: 'PDF 편집', en: 'Edit PDF' },
     title: { ko: '브라우저에서 PDF 편집: 텍스트 추가·페이지 순서 변경', en: 'Edit a PDF in your browser: add text and reorder pages' },
     description: {
@@ -131,7 +131,7 @@ export const FEATURES: Feature[] = [
     name: { ko: 'PDF → 텍스트', en: 'PDF to text' },
     title: { ko: 'PDF에서 텍스트 추출', en: 'Extract text from a PDF' },
     description: { ko: 'PDF에 들어 있는 글자를 TXT로 뽑습니다. 스캔 이미지의 글자는 추출하지 않습니다.', en: 'Export the text contained in a PDF as TXT. Text in scanned images is not extracted.' },
-    steps: { ko: ['파일 변환에서 PDF → 텍스트를 고릅니다.', 'PDF를 열고 범위를 정합니다.', 'TXT를 내려받습니다.'], en: ['Open Convert and choose PDF → Text.', 'Open a PDF and set the range.', 'Download the TXT file.'] },
+    steps: { ko: ['파일 변환에서 PDF → 텍스트를 고릅니다.', 'PDF를 열고 텍스트 추출을 누릅니다. 문서 전체를 추출합니다.', 'TXT를 내려받습니다.'], en: ['Open Convert and choose PDF → Text.', 'Open a PDF and choose Extract text. The whole document is extracted.', 'Download the TXT file.'] },
     limits: { ko: ['OCR은 지원하지 않습니다.', '표와 단 배치는 보존되지 않을 수 있습니다.'], en: ['No OCR.', 'Tables and columns may not keep their layout.'] },
     faq: [local],
   },

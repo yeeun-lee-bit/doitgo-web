@@ -39,7 +39,9 @@ import {
 import {
   describePdfError,
   destroyPdfDocument,
+  isEditRestricted,
   loadPdfDocument,
+  restrictedMessage,
 } from '@/lib/pdf/pdfjs'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
@@ -265,6 +267,11 @@ export function OrganizeView() {
     setSourceError(null)
     try {
       const pdfDoc = await loadPdfDocument(bytes)
+      if (await isEditRestricted(pdfDoc)) {
+        void destroyPdfDocument(pdfDoc)
+        setSourceError(restrictedMessage())
+        return
+      }
       const baseRotations: number[] = []
       for (let number = 1; number <= pdfDoc.numPages; number += 1) {
         const page = await pdfDoc.getPage(number)
@@ -373,10 +380,10 @@ export function OrganizeView() {
     setResult(null)
     try {
       if (mergeFiles.length < 2) throw new Error(tr("PDF를 두 개 이상 추가하세요."))
-      const items: { bytes: Uint8Array }[] = []
+      const items: { name: string; bytes: Uint8Array }[] = []
       for (let index = 0; index < mergeFiles.length; index += 1) {
         setProgress(tr("파일 확인 중 {0} / {1}", [index + 1, mergeFiles.length]))
-        items.push({ bytes: await toPdfBytes(mergeFiles[index].file) })
+        items.push({ name: mergeFiles[index].file.name, bytes: await toPdfBytes(mergeFiles[index].file) })
       }
       setProgress(tr("병합하는 중"))
       const { bytes, pageCount } = await mergePdfBytes(items, tr("{0} 병합 문서", [baseName(mergeFiles[0].file.name)]))
@@ -404,7 +411,7 @@ export function OrganizeView() {
       console.error('[DOITGO] merge failed', error)
       toast({
         title: tr("병합하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
@@ -453,7 +460,7 @@ export function OrganizeView() {
       console.error('[DOITGO] split failed', error)
       toast({
         title: tr("분할하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
@@ -526,7 +533,7 @@ export function OrganizeView() {
       console.error('[DOITGO] extract failed', error)
       toast({
         title: tr("추출하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
@@ -593,7 +600,7 @@ export function OrganizeView() {
       console.error('[DOITGO] rotate failed', error)
       toast({
         title: tr("회전하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
+        description: describePdfError(error),
         tone: 'error',
       })
     } finally {
