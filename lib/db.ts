@@ -58,8 +58,31 @@ function restoreBlob<T extends { blob: Blob }>(item: T): T {
 }
 const toBytes = async <T extends { blob: Blob }>({ blob, ...rest }: T): Promise<T> => ({ ...rest, bytes: await blob.arrayBuffer(), bytesType: blob.type }) as unknown as T
 
-/** 먼저 그대로 써 보고, Blob을 받지 않는 브라우저면 바이트로 바꿔 다시 씁니다. */
+let blobCheck: Promise<boolean> | null = null
+/**
+ * 이 브라우저가 Blob을 저장할 수 있는지 따로 만든 작은 저장소에서 한 번만 확인합니다.
+ * 여러 개를 한꺼번에 쓰다 실패하면 WebKit이 그 작업을 끝내지 않아 다음 쓰기까지 영원히 멈추는 일이 있어, 미리 알아 둡니다.
+ */
+function canStoreBlob(): Promise<boolean> {
+  blobCheck ??= (async () => {
+    const name = 'doitgo-check'
+    const db = await openDB(name, 1, { upgrade: (next) => void next.createObjectStore('check') })
+    try {
+      await db.put('check', new Blob(['1']), 1)
+      return true
+    } catch (error) {
+      return (error as { name?: string })?.name === 'QuotaExceededError'
+    } finally {
+      db.close()
+      indexedDB.deleteDatabase(name)
+    }
+  })().catch(() => true)
+  return blobCheck
+}
+
+/** Blob을 받지 않는 브라우저면 바이트로 바꿔 씁니다. 확인을 통과했는데도 실패하면 바꿔서 한 번 더 씁니다. */
 async function writeBlobs<T extends { blob: Blob }>(items: T[], write: (items: T[]) => Promise<unknown>): Promise<void> {
+  if (!(await canStoreBlob())) return void (await write(await Promise.all(items.map(toBytes))))
   try {
     await write(items)
   } catch (error) {
@@ -534,10 +557,12 @@ export async function importAll(dump: DataDump): Promise<void> {
       tx.done,
     ])
   }
+  const asBytes = async () => write(await Promise.all(fresh.map(toBytes)), await Promise.all(dump.signatures.map(toBytes)))
+  if (!(await canStoreBlob())) return asBytes()
   try {
     await write(fresh, dump.signatures)
   } catch (error) {
     if ((error as { name?: string })?.name === 'QuotaExceededError') throw error
-    await write(await Promise.all(fresh.map(toBytes)), await Promise.all(dump.signatures.map(toBytes)))
+    await asBytes()
   }
 }

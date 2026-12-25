@@ -50,9 +50,6 @@ jobs:
             macOS) brew install -q qpdf ;;
             Windows) choco install -y --no-progress qpdf >/dev/null; echo "C:\\ProgramData\\chocolatey\\bin" >> "$GITHUB_PATH"; ls -d "/c/Program Files/qpdf"*/bin 2>/dev/null | head -1 | xargs -I{} cygpath -w {} >> "$GITHUB_PATH" || true ;;
           esac
-      - name: 편집 화면 기록
-        if: matrix.browser == 'webkit'
-        run: node tests/probe.mjs > probe.txt 2>&1 || true; cat probe.txt; echo "::notice title=${{ matrix.name }} 기록::$(head -60 probe.txt | cut -c1-260 | awk '{printf "%s%%0A",$0}')"
       - name: 시험
         run: |
           fail=0

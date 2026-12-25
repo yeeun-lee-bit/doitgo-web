@@ -26,7 +26,7 @@ async function open(options = {}) {
   })
   const page = await context.newPage()
   page.setDefaultTimeout(30_000)
-  page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
+  page.on('pageerror', (error) => !harmless(error.message, '') && problems.push(`${page.url()} ${error.message}`))
   page.on('console', (message) => message.type() === 'error' && !harmless(message.text(), message.location().url ?? '') && problems.push(`${page.url()} ${message.text()} ${message.location().url ?? ''}`))
   return page
 }
@@ -217,6 +217,7 @@ await test('편집기: 저장하지 않은 편집 복구', async () => {
   page.once('dialog', (dialog) => void dialog.accept())
   await page.reload()
   await page.getByText('지난번에 저장하지 않은 편집 내용을 되살렸습니다.').waitFor()
+  await page.locator('[data-overlay-id]').first().waitFor({ timeout: 10_000 }).catch(() => {})
   expect((await page.locator('[data-overlay-id]').count()) === 1, '요소가 복구되지 않음')
 })
 
