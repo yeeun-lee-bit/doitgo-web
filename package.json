@@ -10,6 +10,7 @@
     "preview": "npx --yes serve out",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",
+    "test:ui": "node tests/ui.mjs",
     "test:engine": "node scripts/copy-engines.mjs && node tests/engine.mjs",
     "check": "pnpm typecheck && pnpm check:i18n"
   },

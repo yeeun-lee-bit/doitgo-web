@@ -147,3 +147,22 @@
 - Vercel: `engines.node`(`22.x`)로 Node.js 22를 선택하고 pnpm 12를 지원합니다. 정적 내보내기(`out/`)도 지원합니다. 다만 `public/_headers`와 `public/_redirects`는 Vercel에서 적용되지 않으므로 운영 배포는 Cloudflare Pages만 사용합니다. `vercel.json`은 삭제하지 않았습니다.
 - 실제 Cloudflare Pages·Vercel 클라우드 빌드는 실행하지 않았습니다. Vercel CLI 빌드는 연결된 프로젝트가 없어 실행하지 않았고, 공식 문서의 지원 버전과 저장소 설정으로 호환성만 확인했습니다.
 - v0 프리뷰 서버(포트 3000)가 샌드박스 기본 Node 24.16.0으로 이미 실행 중이었고 Next 16은 같은 디렉터리에 dev 서버 중복 실행을 막습니다. 프리뷰는 그대로 두고, Node 22 개발 서버는 임시 복사본(`pnpm install --frozen-lockfile` 후 `next dev -p 3100`)에서 검증했습니다.
+
+## 8. 문서 엔진 고도화 (2026-12-25)
+
+환경: Node.js 22, Chromium 159.0.8154.112(헤드리스)와 Chrome for Testing 159. 빌드 결과(`out/`)를 운영과 같은 보안 헤더로 제공해 확인했습니다. 시험 문서는 모두 합성 문서입니다(`tests/make_fixtures.py`).
+
+| 검사 | 명령 | 결과 |
+|---|---|---|
+| 타입·번역 | `pnpm check` | 통과 (1,725건, 누락 없음) |
+| 빌드, 파일당 25MB 이하 | `pnpm build` | 통과 |
+| 엔진 | `pnpm test:engine` | 63/63 통과 |
+| 화면 조작과 저장 결과 | `pnpm test:ui` | 19/19 통과 (Chromium, Chrome for Testing 각각) |
+
+`test:ui`는 예전 저장소(버전 1) 열기, 편집 → 저장 → 재열기, 본문 수정, 양식, 가림, 찾아 바꾸기, 복구, 암호, 변환, 한글 문서 표 칸 수정, 문서함, 일괄 처리, 백업 복원, 390px 화면, 영어 화면을 확인합니다.
+
+**실행하지 않은 것**
+- Firefox, Safari, Edge: 시험 환경에 설치할 수 없었습니다. 통과로 보지 마세요.
+- 실제 휴대전화·태블릿: 화면 크기와 터치만 흉내 냈습니다.
+- 저장한 HWP·HWPX·DOCX·XLSX를 한컴오피스·Microsoft Office에서 여는 확인
+- 실제 스캔 문서의 OCR 정확도: 합성 스캔 1건에서 핵심 단어 10개를 확인했을 뿐입니다.

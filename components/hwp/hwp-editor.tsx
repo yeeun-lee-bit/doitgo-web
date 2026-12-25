@@ -157,9 +157,6 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
       redoRef.current = []
       setTarget(null)
       setDirty(false)
-      const first = JSON.parse(doc.getPageInfo(0)) as { width: number }
-      const room = (viewRef.current?.clientWidth ?? 800) - 32
-      setScale(Math.max(0.4, Math.min(1.15, Math.round((room / first.width) * 100) / 100)))
       setOpened({ name, format: doc.getSourceFormat().toLowerCase().includes('hwpx') ? 'hwpx' : 'hwp', pageCount: doc.pageCount() })
       refresh()
     } catch (error) {
@@ -175,6 +172,15 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
     void open(initial.name, initial.bytes)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial])
+
+  // 문서를 열면 쪽 너비를 보이는 칸에 맞춥니다.
+  const openedName = opened?.name
+  useEffect(() => {
+    const doc = docRef.current
+    if (!doc || !openedName || !viewRef.current) return
+    const first = JSON.parse(doc.getPageInfo(0)) as { width: number }
+    setScale(Math.max(0.4, Math.min(1.2, Math.floor(((viewRef.current.clientWidth - 40) / first.width) * 100) / 100)))
+  }, [openedName])
 
   /** 편집을 적용하고, 표나 그림이 사라졌으면 즉시 되돌립니다. */
   const apply = (action: (doc: HwpDocument) => void): boolean => {

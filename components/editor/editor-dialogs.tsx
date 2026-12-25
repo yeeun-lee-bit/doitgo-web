@@ -169,7 +169,7 @@ export function PreviewDialog({
               </div>
             </div>
             <div className="mt-3 flex max-h-[56dvh] justify-center overflow-auto border border-border bg-[var(--desk)] p-3">
-              <canvas ref={canvasRef} aria-label={tr("{0}페이지 미리보기", [index + 1])} role="img" className={cn('h-auto max-w-full bg-background transition-opacity', drawing && 'opacity-50')} style={{ width: 'auto', maxHeight: 'none' }} />
+              <canvas ref={canvasRef} aria-label={tr("{0}페이지 미리보기", [index + 1])} role="img" className={cn('h-auto max-w-full self-start bg-background transition-opacity', drawing && 'opacity-50')} style={{ width: 'auto', maxHeight: 'none' }} />
             </div>
           </div>
           <div>
