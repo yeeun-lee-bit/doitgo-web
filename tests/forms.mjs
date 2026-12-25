@@ -12,7 +12,7 @@ mkdirSync(`${out}/app`, { recursive: true })
 await build({ entryPoints: ['tests/harness.ts'], bundle: true, format: 'esm', splitting: true, outdir: `${out}/app`, entryNames: 'harness', tsconfig: 'tsconfig.json', external: ['fs', 'path', 'crypto', 'module', 'url'], define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error', jsx: 'automatic' })
 writeFileSync(`${out}/app/index.html`, '<!doctype html><meta charset="utf-8"><style>@font-face{font-family:"Nanum Myeongjo";src:url(/fonts/NanumMyeongjo-Regular.ttf)}</style><script type="module" src="/harness.js"></script>')
 const server = await serve([`${out}/app`, 'public'])
-const browser = await playwright[process.env.BROWSER ?? 'chromium'].launch({ channel: process.env.CHANNEL })
+const browser = await playwright[process.env.BROWSER ?? 'chromium'].launch({ channel: process.env.CHANNEL || undefined })
 const page = await browser.newPage({ locale: 'ko-KR' })
 if (process.env.VERBOSE) page.on('console', (message) => /preserving/.test(message.text()) && console.log('     ', message.text().slice(0, 300)))
 await page.goto(`http://127.0.0.1:${server.port}/`)
@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.T)
 
 let failed = 0
 for (const file of files) {
-  const result = await page.evaluate(async ({ name, data }) => {
+  const result = await page.evaluate(async ({ name, data, tables }) => {
     const source = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
     const stats = { cells: 0, body: 0, checks: 0, stamps: 0, lines: 0 }
     try {
@@ -57,6 +57,15 @@ for (const file of files) {
           }
         }
       }
+      // 표 편집: 줄·칸을 더하고 빼면 원래 크기로 돌아오고, 새 표가 저장 뒤에도 남아야 합니다.
+      if (tables) {
+        let cell = null, body = null
+        for (let p = 0; p < Math.min(pages, 3); p += 1) for (let y = 60; y < s.pageSize(p).height - 60 && !(cell && body); y += 20) for (const x of [0.3, 0.6]) { try { const t = s.pick(p, s.pageSize(p).width * x, y); if (t.path) cell ??= t; else if (t.text.trim()) body ??= t } catch {} }
+        stats.table = {}
+        if (cell) for (const action of ['row-add', 'column-add', 'column-delete', 'row-delete']) { try { s.changeTable(cell, action); if (action.endsWith('delete') && !s.undo()) throw new Error('실행 취소 안 됨'); stats.table[action] = 1 } catch (error) { stats.table[action] = error.message } }
+        if (cell) try { s.changeTable(cell, 'row-add') } catch {}
+        if (body) try { s.insertTable(body, 2, 3); stats.table.insert = 1 } catch (error) { stats.table.insert = error.message }
+      }
       const canvas = document.createElement('canvas'); canvas.width = canvas.height = 120
       const context = canvas.getContext('2d'); context.strokeStyle = '#c00'; context.lineWidth = 8; context.arc(60, 60, 50, 0, 7); context.stroke()
       const png = Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]), (char) => char.charCodeAt(0))
@@ -73,7 +82,7 @@ for (const file of files) {
     } catch (error) {
       return { ok: false, error: String(error?.stack ?? error).slice(0, 300), stats }
     }
-  }, { name: basename(file), data: readFileSync(file).toString('base64') })
+  }, { name: basename(file), data: readFileSync(file).toString('base64'), tables: Boolean(process.env.TABLES) })
   const { data, ...rest } = result
   if (data) writeFileSync(join(out, basename(file)), Buffer.from(data, 'base64'))
   const good = rest.ok && rest.reopened === rest.after

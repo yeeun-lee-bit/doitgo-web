@@ -386,9 +386,13 @@ export function OrganizeView() {
       const items: { name: string; bytes: Uint8Array }[] = []
       for (let index = 0; index < mergeFiles.length; index += 1) {
         setProgress(tr("파일 확인 중 {0} / {1}", [index + 1, mergeFiles.length]))
-        const info = await prepare(mergeFiles[index].file)
+        const { file } = mergeFiles[index]
+        const info = await prepare(file).catch((error) => {
+          // 여러 파일 중 어느 파일이 문제인지 알려 줍니다.
+          throw new Error(`${file.name} — ${describePdfError(error)}`)
+        })
         if (!info) throw new Error(tr("비밀번호 입력을 취소해 병합을 멈췄습니다."))
-        items.push({ name: mergeFiles[index].file.name, bytes: info.bytes })
+        items.push({ name: file.name, bytes: info.bytes })
       }
       setProgress(tr("병합하는 중"))
       const { bytes, pageCount } = await mergePdfBytes(items, tr("{0} 병합 문서", [baseName(mergeFiles[0].file.name)]))

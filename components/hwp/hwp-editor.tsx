@@ -11,7 +11,7 @@ import { useDraft } from '@/components/hwp/use-draft'
 import { usePasswordPrompt } from '@/components/pdf/use-pdf-intake'
 import { Button } from '@/components/ui/button'
 import { MAX_FILE_SIZE } from '@/lib/constants'
-import { hwpToPdf, MIME } from '@/lib/convert/hub'
+import { MIME } from '@/lib/convert/source'
 import type { Draft } from '@/lib/db'
 import { blobFromBytes, saveOutputDocument, updateOutputDocument } from '@/lib/documents'
 import { baseName, uid } from '@/lib/format'
@@ -87,6 +87,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
   const viewRef = useRef<HTMLDivElement>(null)
   const loadedRef = useRef<unknown>(null)
   // 형식별로 처음 저장한 문서. 다시 저장하면 같은 문서에 새 버전으로 쌓입니다.
+  const [grid, setGrid] = useState({ rows: 3, columns: 3 })
   const [toolsOpen, setToolsOpen] = useState(false)
   const savedRef = useRef<Partial<Record<'hwp' | 'hwpx' | 'pdf', string>>>({})
 
@@ -189,6 +190,12 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
     return true
   }
 
+  /** 표 모양을 바꾸기 전에 입력하던 글자를 먼저 반영합니다. 줄이 움직이면 칸 번호가 달라지므로 입력 칸은 닫습니다. */
+  const editTable = (action: (session: HwpSession, at: Target) => void) => {
+    const at = target
+    if (at && commit() && !act((session) => action(session, at))) setTarget({ ...at, text: value })
+  }
+
   const pick = (page: number, x: number, y: number) => {
     const session = sessionRef.current
     if (!session) return
@@ -233,7 +240,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
       // 화면을 먼저 갱신할 틈을 줍니다. 엔진은 같은 스레드에서 동작합니다.
       await new Promise((resolve) => setTimeout(resolve, 30))
       const result = format === 'pdf'
-        ? await hwpToPdf(session.doc, baseName(opened.name)).then(({ bytes, pageCount, warnings }) => ({ bytes, pageCount, notes: warnings, method: null, changedParagraphs: undefined }))
+        ? await (await import('@/lib/convert/hub')).hwpToPdf(session.doc, baseName(opened.name)).then(({ bytes, pageCount, warnings }) => ({ bytes, pageCount, notes: warnings, method: null, changedParagraphs: undefined }))
         : await session.save(format)
       const blob = blobFromBytes(result.bytes, MIME[format])
       const activity = { type: 'edit' as const, title: opened.name, detail: tr("한글 문서 편집 → {0}", [format.toUpperCase()]) }
@@ -284,12 +291,12 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
           <div className="text-[14px] leading-relaxed text-muted-foreground lg:col-span-5">
             <p className="eyebrow">{tr("할 수 있는 것")}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-4">
-              <li>{tr("문단과 표 칸의 글자 수정, 확인란 체크, 서명·도장 넣기, 찾아 바꾸기, 누름틀 채우기")}</li>
+              <li>{tr("문단과 표 칸의 글자 수정, 표 넣기와 줄·칸 추가, 확인란 체크, 서명·도장 넣기, 찾아 바꾸기, 누름틀 채우기")}</li>
               <li>{tr("원본에서 고친 곳만 바꿔 저장, 배치를 유지한 PDF 내보내기")}</li>
             </ul>
             <p className="eyebrow mt-5">{tr("아직 할 수 없는 것")}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-4">
-              <li>{tr("글꼴·표 모양 바꾸기, 머리말·각주·도형 안 글자 수정")}</li>
+              <li>{tr("글꼴·테두리 바꾸기, 머리말·각주·도형 안 글자 수정")}</li>
               <li>{tr("배포용·DRM 문서 열기")}</li>
             </ul>
             <p className="mt-4 rounded-[3px] bg-muted/60 p-3 text-[12px]">{tr("한컴이 만든 프로그램이 아니라 공개 규격으로 만든 오픈소스 엔진(rhwp)을 씁니다. 문서에 쓰인 글꼴이 기기에 없으면 비슷한 글꼴로 보입니다.")}</p>
@@ -341,6 +348,20 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                           }}
                           className="field min-h-16 w-full resize-y py-1.5 text-[14px]"
                         />
+                        <details className="mt-1.5 text-[13px]">
+                          <summary className="flex min-h-8 cursor-pointer items-center underline underline-offset-2">{target.path ? tr("표 줄·칸 바꾸기") : tr("이 문단 뒤에 표 넣기")}</summary>
+                          {target.path ? (
+                            <div className="grid grid-cols-2 gap-1">
+                              {([['row-add', tr("아래에 줄 추가")], ['row-delete', tr("이 줄 지우기")], ['column-add', tr("오른쪽에 칸 추가")], ['column-delete', tr("이 칸 열 지우기")]] as const).map(([action, label]) => <Button key={action} type="button" variant="outline" size="sm" onClick={() => editTable((current, at) => current.changeTable(at, action))}>{label}</Button>)}
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <input type="number" min={1} max={50} aria-label={tr("줄 수")} value={grid.rows} onChange={(event) => setGrid({ ...grid, rows: Math.max(1, Math.min(50, Number(event.target.value) || 1)) })} className="field w-16" />×
+                              <input type="number" min={1} max={20} aria-label={tr("칸 수")} value={grid.columns} onChange={(event) => setGrid({ ...grid, columns: Math.max(1, Math.min(20, Number(event.target.value) || 1)) })} className="field w-16" />
+                              <Button type="button" variant="outline" size="sm" onClick={() => editTable((current, at) => current.insertTable(at, grid.rows, grid.columns))}>{tr("표 넣기")}</Button>
+                            </div>
+                          )}
+                        </details>
                         {checks.length > 0 ? (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1" role="group" aria-label={tr("확인란")}>
                             {checks.map((check) => (
@@ -354,7 +375,8 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                           </div>
                         ) : null}
                         <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <span className="text-[12px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소")}</span>
+                          <span className="text-[12px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")}<span className="max-lg:hidden"> · {tr("Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소")}</span></span>
+                          <Button type="button" variant="outline" size="sm" className="ml-auto lg:hidden" onClick={() => setTarget(null)}>{tr("취소")}</Button>
                           <Button type="button" size="sm" onClick={() => commit()}>{tr("적용")}</Button>
                         </div>
                       </div>

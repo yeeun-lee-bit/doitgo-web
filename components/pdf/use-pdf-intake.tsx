@@ -4,7 +4,8 @@ import { useCallback, useRef, useState } from 'react'
 import { Modal } from '@/components/doitgo/modal'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
-import { openPdf, PasswordNeeded, type PdfIntake } from '@/lib/pdf/intake'
+import type { PdfIntake } from '@/lib/pdf/intake'
+import { PasswordNeeded } from '@/lib/pdf/password'
 import { HwpPasswordNeeded } from '@/lib/hwp/engine'
 import { tr } from '@/lib/i18n'
 
@@ -88,6 +89,8 @@ export function usePdfIntake() {
   const prepare = useCallback(
     async (file: File): Promise<PdfIntake | null> => {
       const bytes = new Uint8Array(await file.arrayBuffer())
+      // PDF 엔진은 커서(약 1MB) 파일을 고른 뒤에 받습니다.
+      const { openPdf } = await import('@/lib/pdf/intake')
       const result = await withPassword(file.name, (password) => openPdf(bytes, password))
       if (result && result.notices.length > 0) toast({ title: tr("문서를 확인했습니다"), description: result.notices.join(' ') })
       return result

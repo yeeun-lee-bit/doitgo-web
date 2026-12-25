@@ -11,7 +11,7 @@ import { SheetDataDialog, type DataTool } from '@/components/sheet/sheet-data-di
 import { SheetGrid } from '@/components/sheet/sheet-grid'
 import { Button } from '@/components/ui/button'
 import { MAX_FILE_SIZE } from '@/lib/constants'
-import { MIME } from '@/lib/convert/hub'
+import { MIME } from '@/lib/convert/source'
 import type { Draft } from '@/lib/db'
 import { blobFromBytes, saveOutputDocument, updateOutputDocument } from '@/lib/documents'
 import { baseName, uid } from '@/lib/format'

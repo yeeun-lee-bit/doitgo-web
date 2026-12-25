@@ -10,38 +10,10 @@ import { parseHwpx } from './hwpx'
 import { parsePdf } from './pdf-blocks'
 import { parsePptx } from './pptx'
 import { decodeText, documentToSheets, parseCsv, parseXlsx, sheetsToDocument, writeCsv, writeXlsx, type Workbook } from './sheet'
-import { baseName, fileExtension, sanitizeFilename } from '@/lib/format'
+import { baseName, sanitizeFilename } from '@/lib/format'
 import { tr } from '@/lib/i18n'
-
-export type SourceFormat = 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'hwp' | 'hwpx' | 'txt' | 'csv'
-export type TargetFormat = 'pdf' | 'docx' | 'xlsx' | 'hwpx' | 'hwp' | 'txt' | 'csv'
-
-/** high: 배치까지 유지, medium: 내용·표 구조 유지, low: 글 위주 */
-export type Fidelity = 'high' | 'medium' | 'low'
-
-export const CONVERSIONS: Record<SourceFormat, Partial<Record<TargetFormat, Fidelity>>> = {
-  hwp: { pdf: 'high', hwpx: 'high', docx: 'medium', xlsx: 'low', txt: 'low' },
-  hwpx: { pdf: 'high', hwp: 'high', docx: 'medium', xlsx: 'low', txt: 'low' },
-  pdf: { hwpx: 'high', hwp: 'high', docx: 'medium', xlsx: 'low', txt: 'low' },
-  docx: { pdf: 'medium', hwpx: 'medium', hwp: 'medium', xlsx: 'low', txt: 'low' },
-  xlsx: { pdf: 'high', hwpx: 'medium', docx: 'medium', csv: 'low', txt: 'low' },
-  pptx: { pdf: 'low', docx: 'low', hwpx: 'low', txt: 'low' },
-  csv: { xlsx: 'medium', pdf: 'medium', hwpx: 'medium', docx: 'medium', txt: 'low' },
-  txt: { pdf: 'medium', docx: 'medium', hwpx: 'medium', hwp: 'medium' },
-}
-
-export const MIME: Record<TargetFormat, string> = {
-  pdf: 'application/pdf',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  hwpx: 'application/hwp+zip',
-  hwp: 'application/x-hwp',
-  txt: 'text/plain;charset=utf-8',
-  csv: 'text/csv;charset=utf-8',
-}
-
-export const sourceMime = (source: SourceFormat): string =>
-  source === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : MIME[source]
+import { CONVERSIONS, MIME, detectSource, type TargetFormat } from './source'
+export * from './source'
 
 export type ConvertedFile = { name: string; bytes: Uint8Array; mime: string; pageCount?: number }
 
@@ -50,20 +22,6 @@ export type ConversionResult = {
   warnings: string[]
   /** 결과를 다시 열어 원본 글자가 얼마나 남았는지 센 값 */
   kept: { source: number; result: number; ratio: number }
-}
-
-export function detectSource(name: string, bytes: Uint8Array): SourceFormat | null {
-  const extension = fileExtension(name)
-  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b
-  const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf
-  if (new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')) return 'pdf'
-  if (zip && (['docx', 'xlsx', 'pptx', 'hwpx'] as string[]).includes(extension)) return extension as SourceFormat
-  if ((ole || !zip) && extension === 'hwp') return 'hwp'
-  if (zip && extension === 'hwp') return 'hwpx'
-  if (extension === 'csv' || extension === 'tsv') return 'csv'
-  if (extension === 'txt' || extension === 'md') return 'txt'
-  if (ole && ['docx', 'xlsx', 'pptx'].includes(extension)) return extension as SourceFormat
-  return null
 }
 
 const characters = (text: string) => normalizeText(text).replace(/\s+/g, '')

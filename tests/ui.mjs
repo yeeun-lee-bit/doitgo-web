@@ -313,6 +313,34 @@ await test('한글 문서: 확인란 체크, 도장 넣기, 저장 후 다시 �
   return saved.name
 })
 
+await test('한글 문서: 표 줄 추가와 새 표 넣기, HWPX·HWP로 저장', async () => {
+  const canvas = page.locator('canvas[data-hwp-page="0"]')
+  const box = await canvas.boundingBox()
+  const shut = async () => { const input = page.getByLabel(/표 칸 내용|문단 내용/); if (await input.count()) await input.press('Escape') }
+  const summary = page.getByText('표 줄·칸 바꾸기')
+  for (let y = 0.1; y < 0.6 && !(await summary.count()); y += 0.02) { await shut(); await canvas.click({ position: { x: box.width * 0.6, y: box.height * y } }) }
+  await summary.click()
+  await page.getByRole('button', { name: '아래에 줄 추가' }).click()
+  const paragraph = page.getByText('이 문단 뒤에 표 넣기')
+  for (let y = 0.08; y < 0.7 && !(await paragraph.count()); y += 0.02) { await shut(); await canvas.click({ position: { x: box.width * 0.3, y: box.height * y } }) }
+  await paragraph.click()
+  await page.getByLabel('줄 수').fill('2')
+  await page.getByRole('button', { name: '표 넣기', exact: true }).click()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${out}/hwp-table.png` })
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const before = (await stored(page)).length
+  await page.getByRole('button', { name: 'HWP', exact: true }).click()
+  const hwp = await waitNew(page, before)
+  expect((await bytesOf(page, hwp.id)).subarray(0, 4).toString('hex') === 'd0cf11e0', 'HWP 형식')
+  await page.getByRole('button', { name: 'HWPX로 저장' }).click()
+  await page.waitForFunction(() => !document.body.innerText.includes('저장하고 다시 열어'))
+  await page.waitForTimeout(500)
+  const latest = (await stored(page)).find((item) => item.name.endsWith('.hwpx'))
+  const xml = strFromU8(unzipSync(new Uint8Array(await bytesOf(page, latest.id)))['Contents/section0.xml'])
+  expect((xml.match(/<hp:tbl /g) ?? []).length === 2 && /rowCnt="4"/.test(xml) && /rowCnt="2" colCnt="3"/.test(xml), '저장된 표')
+})
+
 await test('한글 문서: 없는 글꼴 안내와 내 글꼴 불러오기', async () => {
   await page.getByText(/이 기기에 없는 글꼴/).waitFor()
   await page.setInputFiles('input[data-font]', 'public/fonts/NanumMyeongjo-Regular.ttf')
@@ -507,6 +535,80 @@ await test('백업 → 전체 삭제 → 복원', async () => {
   await other.context().close()
   expect(after.length === before.length, `${before.length} → ${after.length}`)
   return `문서 ${after.length}개`
+})
+
+// PR #4에서 고친 동작이 유지되는지 봅니다.
+await test('유지: 서식 PDF는 작고, 번호가 겹치지 않으며, 원고가 새로고침 뒤에도 남음', async () => {
+  const fresh = await open()
+  const fonts = new Set()
+  fresh.on('request', (request) => /\/fonts\/pdf-v1\//.test(request.url()) && fonts.add(request.url().split('/').pop()))
+  await fresh.goto(`${base}/app/format/`)
+  const draft = fresh.locator('textarea').first()
+  await draft.fill('# 합성 보고서\n\n## 1. 배경\n본문입니다.\n\n## 2. 계획\n### 가. 세부\n끝.')
+  await fresh.reload()
+  await fresh.waitForFunction(() => document.querySelector('textarea')?.value.includes('합성 보고서'), null, { timeout: 5000 })
+  await fresh.locator('canvas').first().waitFor()
+  await fresh.waitForTimeout(1500)
+  await fresh.getByRole('button', { name: /저장/ }).first().click()
+  const doc = await waitNew(fresh, 0)
+  const bytes = await bytesOf(fresh, doc.id)
+  const text = await textOf(bytes)
+  expect(!/1\.\s*1\.|I\.\s*1\./.test(text), `번호가 겹침: ${text.slice(0, 80)}`)
+  expect(bytes.length < 60_000, `PDF ${bytes.length}바이트`)
+  expect(![...fonts].some((name) => name.includes('full')), `큰 글꼴까지 받음 ${[...fonts]}`)
+  await fresh.context().close()
+  return `${bytes.length}바이트, 받은 글꼴 ${[...fonts].join(', ')}`
+})
+
+await test('유지: 지원서 입력이 바로 새로고침해도 남고, 초기화는 먼저 물음', async () => {
+  const fresh = await open()
+  await fresh.goto(`${base}/app/apply/`)
+  const company = fresh.getByLabel('지원 회사')
+  await company.fill('합성 기관')
+  await fresh.reload()
+  expect((await company.inputValue()) === '합성 기관', '입력이 사라짐')
+  let asked = 0
+  fresh.on('dialog', (dialog) => { asked += 1; void dialog.dismiss() })
+  await fresh.getByRole('button', { name: '예시 데이터' }).click()
+  expect(asked === 1 && (await company.inputValue()) === '합성 기관', '묻지 않고 바꿈')
+  await fresh.context().close()
+})
+
+await test('유지: 병합할 때 문제 있는 파일 이름을 알려 줌', async () => {
+  const fresh = await open()
+  await fresh.goto(`${base}/app/organize/`)
+  await fresh.setInputFiles('input[type=file]', [{ name: 'form.pdf', mimeType: 'application/pdf', buffer: readFileSync(fixture('form.pdf')) }, { name: '망가진 파일.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 broken') }])
+  await fresh.getByText('망가진 파일.pdf').waitFor()
+  await fresh.getByRole('button', { name: /병합/ }).last().click()
+  await fresh.getByRole('status').getByText(/^망가진 파일\.pdf — .*손상/).waitFor()
+  // 일부러 낸 오류의 콘솔 기록은 뺍니다.
+  problems.splice(0, problems.length, ...problems.filter((item) => !/startxref|merge failed/.test(item)))
+  await fresh.context().close()
+})
+
+await test('유지: 페이지 끝에 둔 텍스트가 잘리지 않음', async () => {
+  const fresh = await open()
+  await fresh.goto(`${base}/editor/`)
+  await fresh.setInputFiles('input[type=file]', fixture('form.pdf'))
+  const sheet = fresh.locator('[data-page-id]').first()
+  await sheet.locator('canvas').waitFor()
+  await fresh.waitForTimeout(800)
+  await fresh.getByRole('button', { name: '텍스트', exact: true }).first().click()
+  const box = await sheet.boundingBox()
+  await fresh.mouse.click(box.x + box.width - 4, box.y + 60)
+  await fresh.locator('textarea').last().fill('오른쪽 끝에 둔 글자')
+  await fresh.getByRole('button', { name: '저장', exact: true }).first().click()
+  const review = fresh.getByRole('button', { name: /그대로 저장|저장/ })
+  await fresh.waitForTimeout(2500)
+  if ((await stored(fresh)).length < 2 && (await fresh.locator('dialog[open]').count())) await fresh.locator('dialog[open]').getByRole('button', { name: /저장/ }).last().click()
+  const doc = await waitNew(fresh, 1)
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const pdf = await getDocument({ data: new Uint8Array(await bytesOf(fresh, doc.id)) }).promise
+  const first = await pdf.getPage(1)
+  const width = first.getViewport({ scale: 1 }).width
+  const item = (await first.getTextContent()).items.find((entry) => entry.str?.includes('끝에'))
+  expect(item && item.transform[4] >= 0 && item.transform[4] + item.width <= width + 1, `글자 위치 ${item?.transform[4]}+${item?.width} / ${width}`)
+  await fresh.context().close()
 })
 
 await test('예전 버전 저장소(버전 1)의 문서가 그대로 보임', async () => {

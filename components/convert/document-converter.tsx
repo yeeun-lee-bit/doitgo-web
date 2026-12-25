@@ -10,7 +10,6 @@ import { MAX_FILE_SIZE } from '@/lib/constants'
 import { CONVERSIONS, convertDocument, detectSource, type ConversionResult, type Fidelity, type TargetFormat } from '@/lib/convert/hub'
 import { blobFromBytes, downloadBlob, saveOutputDocument } from '@/lib/documents'
 import { formatBytes } from '@/lib/format'
-import { openPdf } from '@/lib/pdf/intake'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
@@ -62,7 +61,7 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
       try {
         const result = await withPassword(item.name, async (password) => {
           // PDF는 손상·암호를 먼저 정리한 뒤 변환합니다.
-          const bytes = item.source === 'pdf' ? (await openPdf(item.bytes, password)).bytes : item.bytes
+          const bytes = item.source === 'pdf' ? (await (await import('@/lib/pdf/intake')).openPdf(item.bytes, password)).bytes : item.bytes
           return convertDocument({ name: item.name, bytes, target: item.target, password: item.source === 'pdf' ? undefined : password, onProgress: (progress) => patch(item.id, { progress }) })
         })
         if (!result) {

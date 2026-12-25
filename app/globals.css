@@ -214,7 +214,11 @@
   label:has(> input:is([type='checkbox'], [type='radio'])):not([data-compact] *) {
     min-height: 44px;
   }
-  a:is([class*='inline-flex'], [class*='size-9']) {
+  a[class~='underline']:not(p a, [class~='hidden']) {
+    display: inline-flex;
+    align-items: center;
+  }
+  a:is([class*='inline-flex'], [class*='size-9'], [class~='underline']):not(p a) {
     min-height: 44px;
     min-width: 44px;
   }

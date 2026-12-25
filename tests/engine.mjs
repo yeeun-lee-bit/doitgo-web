@@ -16,7 +16,7 @@ await build({
 })
 writeFileSync(`${out}/app/index.html`, '<!doctype html><meta charset="utf-8"><script type="module" src="/harness.js"></script>')
 const server = await serve([`${out}/app`, 'public', 'tests/fixtures'])
-const browser = await playwright[engine].launch({ channel: process.env.CHANNEL })
+const browser = await playwright[engine].launch({ channel: process.env.CHANNEL || undefined })
 const page = await browser.newPage({ locale: 'ko-KR' })
 await page.goto(`http://127.0.0.1:${server.port}/`)
 await page.waitForFunction(() => window.T)

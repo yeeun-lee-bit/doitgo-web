@@ -16,7 +16,6 @@ import { baseName, formatBytes } from '@/lib/format'
 import { stampDecor } from '@/lib/pdf/batch'
 import { compressPdf, type CompressLevel } from '@/lib/pdf/compress'
 import { hasDecor } from '@/lib/pdf/edit'
-import { openPdf } from '@/lib/pdf/intake'
 import { makeSearchable } from '@/lib/pdf/ocr'
 import { describePdfError, getPdfPageInfo } from '@/lib/pdf/pdfjs'
 import { checkStructure } from '@/lib/pdf/qpdf'
@@ -51,7 +50,7 @@ export function BatchView() {
       patch(item.id, { state: 'working', note: tr("준비 중") })
       try {
         const raw = new Uint8Array(await item.file.arrayBuffer())
-        const source = await withPassword(item.file.name, (password) => openPdf(raw, password))
+        const source = await withPassword(item.file.name, async (password) => (await import('@/lib/pdf/intake')).openPdf(raw, password))
         if (!source) {
           patch(item.id, { state: 'ready', note: undefined })
           continue

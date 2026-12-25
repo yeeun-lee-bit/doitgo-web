@@ -9,6 +9,7 @@ import { tr } from '@/lib/i18n'
 export type CellPath = { controlIndex: number; cellIndex: number; cellParaIndex: number }[]
 type Hit = { sectionIndex: number; paragraphIndex: number; charOffset: number; parentParaIndex?: number; cellPath?: CellPath; cursorRect?: { x: number; y: number } }
 export type Target = { section: number; paragraph: number; path: CellPath | null; text: string; page: number; x: number; y: number }
+export type TableAction = 'row-add' | 'row-delete' | 'column-add' | 'column-delete'
 export type Field = { fieldId: number; name: string; guide: string; value: string }
 export type CheckMark = { index: number; length: number; checked: boolean; label: string }
 export type FontUse = { name: string; installed: boolean; measured: boolean }
@@ -120,13 +121,14 @@ export class HwpSession {
   }
 
   /** 편집을 적용하고, 예상과 다르게 표나 그림이 바뀌었으면 즉시 되돌립니다. */
-  private apply(action: () => void, pictures = 0): void {
+  private apply(action: () => void, pictures = 0, tables: number | null = null): void {
     const snapshot = this.doc.saveSnapshot()
     try {
       const before = shapeOf(this.doc).counts
       action()
       const after = shapeOf(this.doc).counts
-      if (after.tables !== before.tables || after.merged !== before.merged || after.images !== before.images + pictures) throw new Error(tr("표나 그림이 함께 바뀌는 편집이라 되돌렸습니다."))
+      // 표 자체를 고치는 편집은 표 개수만 예상과 맞는지 봅니다. 병합 칸 수는 줄을 더하거나 빼면 달라질 수 있습니다.
+      if (after.tables !== before.tables + (tables ?? 0) || (tables === null && after.merged !== before.merged) || after.images !== before.images + pictures) throw new Error(tr("표나 그림이 함께 바뀌는 편집이라 되돌렸습니다."))
     } catch (error) {
       this.doc.restoreSnapshot(snapshot)
       this.doc.discardSnapshot(snapshot)
@@ -195,6 +197,43 @@ export class HwpSession {
       if (count === 0) throw new Error(tr("찾는 글자가 없습니다."))
     })
     return count
+  }
+
+  private tableSize(target: Target): { rowCount: number; colCount: number } {
+    return JSON.parse(this.doc.getTableDimensionsByPath(target.section, target.paragraph, JSON.stringify(target.path))) as { rowCount: number; colCount: number }
+  }
+
+  /** 고른 칸을 기준으로 줄이나 칸을 더하거나 뺍니다. */
+  changeTable(target: Target, action: TableAction): void {
+    if (!target.path) throw new Error(tr("표 안의 칸을 먼저 눌러 주세요."))
+    const path = JSON.stringify(target.path)
+    const { doc } = this
+    const cell = JSON.parse(doc.getCellInfoByPath(target.section, target.paragraph, path)) as { row: number; col: number; rowSpan?: number; colSpan?: number }
+    const before = this.tableSize(target)
+    if ((action === 'row-delete' && before.rowCount < 2) || (action === 'column-delete' && before.colCount < 2)) throw new Error(tr("마지막 한 줄은 지울 수 없습니다."))
+    const [lastRow, lastColumn] = [cell.row + (cell.rowSpan ?? 1) - 1, cell.col + (cell.colSpan ?? 1) - 1]
+    this.apply(() => {
+      const result =
+        action === 'row-add' ? doc.insertTableRowByPath(target.section, target.paragraph, path, lastRow, true)
+        : action === 'row-delete' ? doc.deleteTableRowByPath(target.section, target.paragraph, path, cell.row)
+        : action === 'column-add' ? doc.insertTableColumnByPath(target.section, target.paragraph, path, lastColumn, true)
+        : doc.deleteTableColumnByPath(target.section, target.paragraph, path, cell.col)
+      if (!ok(result)) throw new Error(tr("이 표는 여기서 바꿀 수 없습니다."))
+      // 첫 칸은 어떤 편집 뒤에도 남으므로 그 칸으로 크기를 다시 셉니다.
+      const first = { ...target, path: [...target.path!.slice(0, -1), { ...target.path![target.path!.length - 1], cellIndex: 0, cellParaIndex: 0 }] }
+      const after = this.tableSize(first)
+      const step = action.endsWith('add') ? 1 : -1
+      if (after.rowCount - before.rowCount !== (action.startsWith('row') ? step : 0) || after.colCount - before.colCount !== (action.startsWith('column') ? step : 0)) throw new Error(tr("이 표는 여기서 바꿀 수 없습니다."))
+    }, 0, 0)
+  }
+
+  /** 고른 문단 뒤에 빈 표를 넣습니다. */
+  insertTable(target: Target, rows: number, columns: number): void {
+    if (target.path) throw new Error(tr("표 밖의 문단을 눌러 주세요."))
+    this.apply(() => {
+      const made = this.doc.createTableEx(JSON.stringify({ sectionIdx: target.section, paraIdx: target.paragraph, charOffset: this.doc.getParagraphLength(target.section, target.paragraph), rowCount: Math.max(1, Math.min(50, rows)), colCount: Math.max(1, Math.min(20, columns)) }))
+      if (!ok(made)) throw new Error(tr("이 자리에는 표를 넣을 수 없습니다."))
+    }, 0, 1)
   }
 
   /** 누른 자리에 양식 확인란이 있으면 켜거나 끕니다. */

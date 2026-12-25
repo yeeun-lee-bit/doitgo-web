@@ -1,0 +1,158 @@
+// 실제 Safari(macOS·iPhone 시뮬레이터)와 Android Chrome에서 열기 → 편집 → 저장 → 다시 열기를 확인합니다.
+// 실행: node tests/device.mjs safari|ios|android
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { unzipSync, strFromU8 } from 'fflate'
+import { serve } from './server.mjs'
+
+const kind = process.argv[2]
+const out = 'tests/output/device'
+mkdirSync(out, { recursive: true })
+const site = await serve(['out', 'tests'], 4173)
+const base = process.env.BASE_URL?.replace(/\/$/, '') ?? 'http://localhost:4173'
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** 드라이버마다 같은 모양으로 씁니다: goto, run(문자열 함수), tap(x, y), type(글자), shot() */
+async function webdriver(capabilities) {
+  const root = 'http://127.0.0.1:4444'
+  const call = async (method, path, body) => {
+    const response = await fetch(root + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+    const { value } = await response.json()
+    if (value?.error) throw new Error(`${value.error}: ${value.message}`)
+    return value
+  }
+  const session = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } })
+  const at = `/session/${session.sessionId}`
+  await call('POST', `${at}/timeouts`, { script: 60_000, pageLoad: 60_000 })
+  return {
+    about: `${session.capabilities.browserName} ${session.capabilities.browserVersion} / ${session.capabilities.platformName} ${session.capabilities['safari:platformVersion'] ?? ''}`,
+    goto: (url) => call('POST', `${at}/url`, { url }),
+    run: (code, ...args) => call('POST', `${at}/execute/async`, { script: `const done = arguments[arguments.length - 1]; (async (...args) => { ${code} })(...arguments).then((value) => done({ value }), (error) => done({ error: String(error) }))`, args }).then((result) => { if (result?.error) throw new Error(result.error); return result?.value }),
+    tap: (x, y) => call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'p', parameters: { pointerType: kind === 'ios' ? 'touch' : 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] }),
+    type: async (text) => {
+      const element = await call('GET', `${at}/element/active`)
+      await call('POST', `${at}/element/${Object.values(element)[0]}/value`, { text })
+    },
+    shot: async () => Buffer.from(await call('GET', `${at}/screenshot`), 'base64'),
+    close: () => call('DELETE', at),
+  }
+}
+async function android() {
+  const { _android } = await import('playwright')
+  const [device] = await _android.devices()
+  await device.shell('settings put global window_animation_scale 0')
+  const context = await device.launchBrowser({ args: ['--no-first-run', '--disable-fre'] })
+  const page = await context.newPage()
+  return {
+    about: `Chrome ${await page.evaluate(() => navigator.userAgent.match(/Chrome\/([\d.]+)/)[1])} / Android ${(await device.shell('getprop ro.build.version.release')).toString().trim()}`,
+    goto: (url) => page.goto(url),
+    run: (code, ...args) => page.evaluate(([body, list]) => new Function('args', `return (async (...args) => { ${body} })(...args)`)(list), [code, args]),
+    tap: (x, y) => page.touchscreen.tap(x, y).catch(() => page.mouse.click(x, y)),
+    type: (text) => page.keyboard.type(text),
+    shot: () => page.screenshot(),
+    close: () => context.close(),
+  }
+}
+
+const d = kind === 'android' ? await android() : await webdriver(kind === 'ios' ? { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } : { browserName: 'Safari' })
+const results = []
+async function test(name, action) {
+  const started = Date.now()
+  try {
+    const detail = await action()
+    results.push(true)
+    console.log(`통과  ${name}  (${Date.now() - started}ms) ${detail ?? ''}`)
+  } catch (error) {
+    results.push(false)
+    console.log(`실패  ${name}\n      ${String(error.message).slice(0, 400)}`)
+  }
+  writeFileSync(`${out}/${kind}-${results.length}.png`, await d.shot().catch(() => Buffer.alloc(0)))
+}
+const until = async (code, ...args) => {
+  for (let count = 0; count < 120; count += 1) {
+    const value = await d.run(code, ...args).catch(() => null)
+    if (value) return value
+    await wait(500)
+  }
+  throw new Error(`기다리다 멈춤: ${code.slice(0, 160)} / 화면: ${await d.run('return document.body.innerText.slice(0, 200)').catch(() => '')}`)
+}
+/** 서버의 합성 문서를 받아 파일 선택 칸에 넣습니다. 이후 처리는 이용자가 고른 것과 같습니다. */
+const choose = async (name) => {
+  await until('return document.querySelector("input[type=file]") !== null')
+  await d.run(`const blob = await (await fetch('/fixtures/' + args[0])).blob()
+    const list = new DataTransfer(); list.items.add(new File([blob], args[0], { type: args[0].endsWith('.pdf') ? 'application/pdf' : '' }))
+    const input = document.querySelector('input[type=file]'); input.files = list.files; input.dispatchEvent(new Event('change', { bubbles: true }))`, name)
+}
+const press = (text) => until(`const item = [...document.querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') === args[0] || node.innerText.trim() === args[0]) && node.offsetParent && !node.disabled); if (!item) return false; item.click(); return true`, text)
+const center = (selector) => until('const node = document.querySelector(args[0]); if (!node) return null; const box = node.getBoundingClientRect(); return { x: box.left + Math.min(20, box.width / 2), y: box.top + box.height / 2, width: box.width, height: box.height, left: box.left, top: box.top }', selector)
+const documents = `const open = () => new Promise((resolve, reject) => { const request = indexedDB.open('paperly'); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error) }); const db = await open(); const list = await new Promise((resolve) => { const get = db.transaction('documents').objectStore('documents').getAll(); get.onsuccess = () => resolve(get.result) }); db.close(); list.sort((a, b) => b.updatedAt - a.updatedAt);`
+const latest = async (extension) => {
+  const found = await until(`${documents} const item = list.find((item) => item.name.endsWith(args[0]) && /편집|edited|워터마크|쪽 표시|page marks/.test(item.name)); if (!item) return null; const bytes = new Uint8Array(item.blob ? await item.blob.arrayBuffer() : item.bytes); let text = ''; for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192)); return { id: item.id, name: item.name, data: btoa(text) }`, extension)
+  return { ...found, bytes: new Uint8Array(Buffer.from(found.data, 'base64')) }
+}
+const expect = (value, message) => { if (!value) throw new Error(message) }
+
+console.log(d.about)
+await test('첫 화면과 메뉴: 옆으로 넘치지 않음', async () => {
+  await d.goto(`${base}/`)
+  const size = await d.run('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')
+  expect(size[0] <= size[1] + 1, `${size}`)
+  return `너비 ${size[1]}`
+})
+await test('PDF: 열기 → 쪽 표시 → 저장 → 다시 열기', async () => {
+  await d.goto(`${base}/editor/`)
+  await choose('application.pdf')
+  await until('const canvas = document.querySelector("[data-page-id] canvas"); return canvas && canvas.width > 10')
+  // 실제로 그려졌는지(빈 화면이 아닌지) 화소로 봅니다.
+  const dark = await until('const canvas = document.querySelector("[data-page-id] canvas"); const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data; let count = 0; for (let i = 0; i < data.length; i += 4) if (data[i] < 128) count += 1; return count')
+  expect(dark > 200, '페이지가 비어 있음')
+  await press('텍스트')
+  const page = await center('[data-page-id]')
+  await d.tap(page.left + page.width / 2, page.top + Math.min(page.height, 500) * 0.55)
+  await until('return document.querySelector("textarea") !== null')
+  await d.run('const area = [...document.querySelectorAll("textarea")].pop(); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(area, "기기 시험"); area.dispatchEvent(new Event("input", { bubbles: true }))')
+  await d.run('const dialog = document.querySelector("dialog[open]"); if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }))')
+  await wait(400)
+  await press('저장')
+  const saved = await latest('.pdf')
+  expect(Buffer.from(saved.bytes.subarray(0, 5)).toString() === '%PDF-', 'PDF 머리')
+  await d.goto(`${base}/editor/?doc=${saved.id}`)
+  await until('const canvas = document.querySelector("[data-page-id] canvas"); return canvas && canvas.width > 10')
+  return `${saved.name} ${saved.bytes.length}바이트`
+})
+await test('한글: HWPX 열기 → 글자 바꾸기 → 저장 → 다시 열기', async () => {
+  await d.goto(`${base}/app/hwp/`)
+  await choose('consent.hwpx')
+  await until('const canvas = document.querySelector("canvas[data-hwp-page]"); return canvas && canvas.width > 10')
+  if (await d.run('return innerWidth < 1024')) await press('도구')
+  await d.run('const set = (node, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })) }; const inputs = [...document.querySelectorAll("aside input.field:not([type=number])")]; set(inputs[0], "개인정보"); set(inputs[1], "기기시험")')
+  await press('모두 바꾸기')
+  if (await d.run('return innerWidth < 1024')) await press('닫기')
+  await press('HWPX로 저장')
+  const saved = await latest('.hwpx')
+  expect(strFromU8(unzipSync(saved.bytes)['Contents/section0.xml']).includes('기기시험'), '저장된 내용')
+  await d.goto(`${base}/app/hwp/?doc=${saved.id}`)
+  await until('const canvas = document.querySelector("canvas[data-hwp-page]"); return canvas && canvas.width > 10')
+  return saved.name
+})
+await test('Excel: 셀을 눌러 입력 → 합계 계산 → 저장 → 다시 열기', async () => {
+  await d.goto(`${base}/app/sheet/`)
+  await choose('settlement-calc.xlsx')
+  const cell = await center('[data-cell="D4"]')
+  await d.tap(cell.x, cell.y)
+  await wait(300)
+  await d.type('10')
+  await until('return document.querySelector("[data-grid] textarea").value === "10"')
+  // Enter를 누르지 않고 바로 저장해도 입력이 남아야 합니다.
+  await press('XLSX로 저장')
+  const saved = await latest('.xlsx')
+  const files = unzipSync(saved.bytes)
+  expect(strFromU8(files['xl/worksheets/sheet1.xml']).includes('>1349800<'), '다시 계산한 합계')
+  await d.goto(`${base}/app/sheet/?doc=${saved.id}`)
+  await until('return document.querySelector("[data-cell=\\"D4\\"]")?.textContent === "10"')
+  return saved.name
+})
+await d.close().catch(() => {})
+site.close()
+const passed = results.filter(Boolean).length
+console.log(`${d.about}: ${passed}/${results.length} 통과`)
+process.exit(passed === results.length ? 0 : 1)
