@@ -6,5 +6,5 @@ adb shell am set-debug-app --persistent com.android.chrome
 node tests/device.mjs android > log.txt 2>&1; code=$?
 cat log.txt
 echo "::notice title=android::$(tail -1 log.txt)"
-grep -A2 -E '^실패|Error' log.txt | head -12 | while IFS= read -r l; do echo "::error title=android::${l:0:400}"; done
+grep -A1 -E '^실패' log.txt | grep -v '^--' | head -8 | while IFS= read -r l; do echo "::error title=android::${l:0:400}"; done
 exit $code

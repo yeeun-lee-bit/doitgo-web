@@ -1,6 +1,6 @@
 import { CustomFontEmbedder, PDFFont, degrees, rgb, type PDFDocument, type PDFPage, type RGB } from 'pdf-lib'
 import * as fontkitNamespace from '@pdf-lib/fontkit'
-import { gunzipSync } from 'fflate'
+import { fetchPacked } from '@/lib/fetch-packed'
 import { findUserFont } from '@/lib/fonts/user-fonts'
 import { subsetKeepingGlyphIds } from './subset'
 import { tr } from '@/lib/i18n'
@@ -82,12 +82,9 @@ const faces = new Map<FaceKey, Promise<Face>>()
 function loadFace(key: FaceKey): Promise<Face> {
   const cached = faces.get(key)
   if (cached) return cached
-  const loading = fetch(FACES[key])
-    .then(async (response) => {
-      if (!response.ok) throw new Error()
-      const packed = new Uint8Array(await response.arrayBuffer())
-      // 서버가 압축을 이미 풀어서 준 경우도 처리합니다.
-      const bytes = withoutSubstitutions(packed[0] === 0x1f && packed[1] === 0x8b ? gunzipSync(packed) : packed)
+  const loading = fetchPacked(FACES[key])
+    .then((source) => {
+      const bytes = withoutSubstitutions(source)
       return new Face(bytes, fontkit.create(bytes))
     })
     .catch(() => {

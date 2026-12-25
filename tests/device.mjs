@@ -29,8 +29,7 @@ async function webdriver(capabilities) {
     run: (code, ...args) => call('POST', `${at}/execute/async`, { script: `const done = arguments[arguments.length - 1]; (async (...args) => { ${code} })(...arguments).then((value) => done({ value }), (error) => done({ error: String(error) }))`, args }).then((result) => { if (result?.error) throw new Error(result.error); return result?.value }),
     tap: (x, y) => call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'p', parameters: { pointerType: kind === 'ios' ? 'touch' : 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] }),
     type: async (text) => {
-      const element = await call('GET', `${at}/element/active`)
-      await call('POST', `${at}/element/${Object.values(element)[0]}/value`, { text })
+      await call('POST', `${at}/actions`, { actions: [{ type: 'key', id: 'k', actions: [...text].flatMap((value) => [{ type: 'keyDown', value }, { type: 'keyUp', value }]) }] })
     },
     shot: async () => Buffer.from(await call('GET', `${at}/screenshot`), 'base64'),
     close: () => call('DELETE', at),
@@ -53,7 +52,8 @@ async function android() {
   }
 }
 
-const d = kind === 'android' ? await android() : await webdriver(kind === 'ios' ? { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } : { browserName: 'Safari' })
+process.on('unhandledRejection', (error) => { console.log(`실패  준비: ${error?.message}`); process.exit(1) })
+const d = kind === 'android' ? await android() : await webdriver(kind === 'ios' ? { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } : { browserName: 'Safari' }).catch((error) => { console.log(`실패  시작: ${error.message}`); process.exit(1) })
 const results = []
 async function test(name, action) {
   const started = Date.now()
@@ -68,12 +68,14 @@ async function test(name, action) {
   writeFileSync(`${out}/${kind}-${results.length}.png`, await d.shot().catch(() => Buffer.alloc(0)))
 }
 const until = async (code, ...args) => {
-  for (let count = 0; count < 120; count += 1) {
-    const value = await d.run(code, ...args).catch(() => null)
+  let last = null
+  for (let count = 0; count < 80; count += 1) {
+    const value = await d.run(code, ...args).catch((error) => { last = error.message; return null })
     if (value) return value
+    if (value !== null) last = value
     await wait(500)
   }
-  throw new Error(`기다리다 멈춤: ${code.slice(0, 160)} / 화면: ${await d.run('return document.body.innerText.slice(0, 200)').catch(() => '')}`)
+  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return document.body.innerText.slice(0, 200)').catch(() => '')}`)
 }
 /** 서버의 합성 문서를 받아 파일 선택 칸에 넣습니다. 이후 처리는 이용자가 고른 것과 같습니다. */
 const choose = async (name) => {
@@ -92,6 +94,8 @@ const latest = async (extension) => {
 const expect = (value, message) => { if (!value) throw new Error(message) }
 
 console.log(d.about)
+await d.goto(`${base}/robots.txt`)
+await d.run('localStorage.setItem("paperly.locale", "ko")')
 await test('첫 화면과 메뉴: 옆으로 넘치지 않음', async () => {
   await d.goto(`${base}/`)
   const size = await d.run('return [document.documentElement.scrollWidth, document.documentElement.clientWidth]')

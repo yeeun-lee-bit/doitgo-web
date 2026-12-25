@@ -3,6 +3,7 @@ import { displaySize, getPageBox, loadForEdit, removeUnusedObjects, stampEdited 
 import { drawInDisplaySpace, drawInvisible, isolateContent } from './edit'
 import { destroyPdfDocument, loadPdfDocument } from './pdfjs'
 import { releaseCanvas, renderPage } from './render'
+import { hasPacked } from '@/lib/fetch-packed'
 import { tr } from '@/lib/i18n'
 
 export type OcrLanguage = 'kor+eng' | 'eng'
@@ -33,7 +34,8 @@ export async function makeSearchable(
     corePath: '/engines/tesseract',
     langPath: '/engines/tesseract',
     workerBlobURL: false,
-    gzip: true,
+    // Android 앱에는 압축이 풀린 자료가 들어 있습니다(lib/fetch-packed.ts).
+    gzip: await hasPacked(`/engines/tesseract/${options.language.split('+')[0]}.traineddata.gz`),
   })
   // 자동 영역 분석(PSM 3)은 표를 세로쓰기로 오인하는 일이 있어, 한 단으로 읽고 결과가 나쁘면 흩어진 글자 방식으로 다시 읽습니다.
   const read = async (canvas: HTMLCanvasElement): Promise<Line[]> => {

@@ -1,4 +1,5 @@
 import type { HwpDocument } from '@rhwp/core'
+import { fetchPacked } from '@/lib/fetch-packed'
 import { tr } from '@/lib/i18n'
 
 /** rhwp(MIT) 엔진. HWP·HWPX를 기기 안에서 읽고 배치하고 저장합니다. 한글과컴퓨터와 관계없는 공개 구현입니다. */
@@ -6,16 +7,9 @@ type Module = typeof import('@rhwp/core')
 let loading: Promise<Module> | null = null
 
 async function fetchWasm(): Promise<Uint8Array> {
-  const response = await fetch('/engines/rhwp.wasm.gz')
-  if (!response.ok) throw new Error(tr("한글 문서 엔진을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요."))
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  // 서버가 이미 압축을 풀어 보낸 경우에는 그대로 씁니다.
-  if (bytes[0] === 0x00 && bytes[1] === 0x61) return bytes
-  if (typeof DecompressionStream !== 'undefined') {
-    const stream = new Blob([bytes.buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream('gzip'))
-    return new Uint8Array(await new Response(stream).arrayBuffer())
-  }
-  return (await import('fflate')).gunzipSync(bytes)
+  return fetchPacked('/engines/rhwp.wasm.gz').catch(() => {
+    throw new Error(tr("한글 문서 엔진을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요."))
+  })
 }
 
 export function loadHwpEngine(): Promise<Module> {
