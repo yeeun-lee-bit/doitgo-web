@@ -1,0 +1,517 @@
+import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
+import { embedKoreanFont } from './fonts'
+import { wrapText } from './text'
+import { tr } from '@/lib/i18n'
+import { getPaper, PAPER } from '@/lib/paper'
+
+export const A4_SIZE: [number, number] = [595.28, 841.89]
+
+const COLORS = {
+  ink: rgb(0.07, 0.07, 0.07),
+  body: rgb(0.13, 0.13, 0.13),
+  muted: rgb(0.42, 0.42, 0.42),
+  faint: rgb(0.62, 0.62, 0.62),
+  line: rgb(0.84, 0.84, 0.84),
+  fill: rgb(0.955, 0.955, 0.955),
+} as const
+
+export type PdfBlock =
+  | { type: 'title'; text: string; size?: number; align?: 'left' | 'center' }
+  | { type: 'subtitle'; text: string; align?: 'left' | 'center' }
+  | { type: 'heading'; text: string }
+  | { type: 'subheading'; text: string }
+  | {
+      type: 'paragraph'
+      text: string
+      size?: number
+      muted?: boolean
+      align?: 'left' | 'center'
+      indent?: number
+    }
+  | { type: 'bullets'; items: string[] }
+  | {
+      type: 'table'
+      columns: string[]
+      widths: number[]
+      rows: string[][]
+      showHeader?: boolean
+      firstColumnBold?: boolean
+      emptyText?: string
+    }
+  | { type: 'divider' }
+  | { type: 'spacer'; height: number }
+  | { type: 'note'; text: string; label?: string }
+  | {
+      type: 'signature'
+      label?: string
+      dateText?: string
+      name?: string
+      imagePng?: Uint8Array | null
+      caption?: string
+    }
+
+export type GeneratePdfOptions = {
+  title?: string
+  footerLeft?: string
+  footerRight?: string
+  margins?: { top?: number; bottom?: number; left?: number; right?: number }
+  baseSize?: number
+  lineHeight?: number
+  pageSize?: [number, number]
+}
+
+export async function generatePdf(
+  blocks: PdfBlock[],
+  options: GeneratePdfOptions = {},
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create()
+  const [pageWidth, pageHeight] = options.pageSize ?? [PAPER[getPaper()].width, PAPER[getPaper()].height]
+  const regular = await embedKoreanFont(doc, 'regular')
+  const bold = await embedKoreanFont(doc, 'bold')
+
+  doc.setTitle(options.title ?? tr("PAPERLY 문서"))
+  doc.setAuthor('PAPERLY')
+  doc.setCreator('PAPERLY')
+  doc.setProducer('PAPERLY')
+  doc.setCreationDate(new Date())
+
+  const marginTop = options.margins?.top ?? 58
+  const marginBottom = options.margins?.bottom ?? 58
+  const marginLeft = options.margins?.left ?? 58
+  const marginRight = options.margins?.right ?? 58
+  const contentWidth = pageWidth - marginLeft - marginRight
+  const contentBottom = Math.max(marginBottom, 66)
+  const baseSize = options.baseSize ?? 11
+  const baseLineHeight = options.lineHeight ?? 1.65
+
+  let page: PDFPage = doc.addPage([pageWidth, pageHeight])
+  let y = pageHeight - marginTop
+
+  const addPage = () => {
+    page = doc.addPage([pageWidth, pageHeight])
+    y = pageHeight - marginTop
+  }
+
+  const ensure = (height: number) => {
+    if (y - height < contentBottom) addPage()
+  }
+
+  const measure = (font: PDFFont, size: number) => (value: string) =>
+    font.widthOfTextAtSize(value, size)
+
+  /** yTop is the top of the line box; baseline is derived from the font size. */
+  const drawLine = (
+    text: string,
+    x: number,
+    yTop: number,
+    font: PDFFont,
+    size: number,
+    color: RGB = COLORS.body,
+  ) => {
+    page.drawText(text, { x, y: yTop - size * 0.9, size, font, color })
+  }
+
+  const drawCentered = (
+    text: string,
+    yTop: number,
+    font: PDFFont,
+    size: number,
+    color: RGB = COLORS.body,
+  ) => {
+    const width = font.widthOfTextAtSize(text, size)
+    drawLine(text, marginLeft + (contentWidth - width) / 2, yTop, font, size, color)
+  }
+
+  for (const block of blocks) {
+    switch (block.type) {
+      case 'title': {
+        const size = block.size ?? 23
+        const lh = size * 1.34
+        const font = bold
+        const lines = wrapText(block.text, contentWidth, measure(font, size))
+        for (const line of lines) {
+          ensure(lh)
+          if ((block.align ?? 'center') === 'center') {
+            drawCentered(line, y, font, size, COLORS.ink)
+          } else {
+            drawLine(line, marginLeft, y, font, size, COLORS.ink)
+          }
+          y -= lh
+        }
+        y -= 10
+        break
+      }
+
+      case 'subtitle': {
+        const size = 10.5
+        const lh = size * 1.55
+        const lines = wrapText(block.text, contentWidth, measure(regular, size))
+        for (const line of lines) {
+          ensure(lh)
+          if ((block.align ?? 'center') === 'center') {
+            drawCentered(line, y, regular, size, COLORS.muted)
+          } else {
+            drawLine(line, marginLeft, y, regular, size, COLORS.muted)
+          }
+          y -= lh
+        }
+        y -= 16
+        break
+      }
+
+      case 'heading': {
+        const size = 13
+        ensure(54)
+        if (y < pageHeight - marginTop - 4) y -= 10
+        const lh = size * 1.5
+        ensure(lh + 12)
+        page.drawRectangle({
+          x: marginLeft,
+          y: y - size * 0.82,
+          width: 5.5,
+          height: 5.5,
+          color: COLORS.ink,
+        })
+        drawLine(block.text, marginLeft + 12, y, bold, size, COLORS.ink)
+        y -= lh
+        page.drawLine({
+          start: { x: marginLeft, y: y + 2 },
+          end: { x: marginLeft + contentWidth, y: y + 2 },
+          thickness: 0.6,
+          color: COLORS.ink,
+        })
+        y -= 10
+        break
+      }
+
+      case 'subheading': {
+        const size = 11.5
+        const lh = size * 1.55
+        ensure(lh + 24)
+        if (y < pageHeight - marginTop - 4) y -= 8
+        const lines = wrapText(block.text, contentWidth, measure(bold, size))
+        for (const line of lines) {
+          ensure(lh)
+          drawLine(line, marginLeft, y, bold, size, COLORS.ink)
+          y -= lh
+        }
+        y -= 1
+        break
+      }
+
+      case 'paragraph': {
+        const size = block.size ?? baseSize
+        const lh = size * baseLineHeight
+        const indent = block.indent ?? 0
+        const font = regular
+        const color = block.muted ? COLORS.muted : COLORS.body
+        const width = contentWidth - indent
+        const lines = wrapText(block.text, width, measure(font, size))
+        for (const line of lines) {
+          if (!line) {
+            y -= lh * 0.55
+            continue
+          }
+          ensure(lh)
+          if (block.align === 'center') {
+            const lineWidth = font.widthOfTextAtSize(line, size)
+            drawLine(
+              line,
+              marginLeft + indent + (width - lineWidth) / 2,
+              y,
+              font,
+              size,
+              color,
+            )
+          } else {
+            drawLine(line, marginLeft + indent, y, font, size, color)
+          }
+          y -= lh
+        }
+        y -= 8
+        break
+      }
+
+      case 'bullets': {
+        const size = baseSize
+        const lh = size * baseLineHeight
+        const indent = 13
+        for (const item of block.items) {
+          const lines = wrapText(item, contentWidth - indent, measure(regular, size))
+          lines.forEach((line, lineIndex) => {
+            ensure(lh)
+            if (lineIndex === 0) {
+              page.drawCircle({
+                x: marginLeft + 3.2,
+                y: y - size * 0.9 + size * 0.34,
+                size: 1.55,
+                color: COLORS.body,
+              })
+            }
+            drawLine(line, marginLeft + indent, y, regular, size, COLORS.body)
+            y -= lh
+          })
+          y -= 2
+        }
+        y -= 8
+        break
+      }
+
+      case 'table': {
+        const size = 9.4
+        const lh = size * 1.55
+        const padX = 6
+        const padY = 5.5
+        const columnCount = block.columns.length
+        const units = block.widths.reduce((sum, value) => sum + value, 0) || columnCount
+        const widths = block.widths.map((value) => (value / units) * contentWidth)
+        const colX: number[] = []
+        let cursorX = marginLeft
+        for (const width of widths) {
+          colX.push(cursorX)
+          cursorX += width
+        }
+        const showHeader = block.showHeader !== false && columnCount > 0
+        const headerHeight = showHeader ? lh + padY * 2 : 0
+
+        const strokeRow = (top: number, height: number) => {
+          page.drawLine({
+            start: { x: marginLeft, y: top },
+            end: { x: marginLeft + contentWidth, y: top },
+            thickness: 0.55,
+            color: COLORS.line,
+          })
+          page.drawLine({
+            start: { x: marginLeft, y: top - height },
+            end: { x: marginLeft + contentWidth, y: top - height },
+            thickness: 0.55,
+            color: COLORS.line,
+          })
+          for (let index = 0; index <= columnCount; index += 1) {
+            const x =
+              index === columnCount ? marginLeft + contentWidth : colX[index]
+            page.drawLine({
+              start: { x, y: top },
+              end: { x, y: top - height },
+              thickness: 0.55,
+              color: COLORS.line,
+            })
+          }
+        }
+
+        const drawHeader = () => {
+          if (!showHeader) return
+          page.drawRectangle({
+            x: marginLeft,
+            y: y - headerHeight,
+            width: contentWidth,
+            height: headerHeight,
+            color: COLORS.fill,
+          })
+          block.columns.forEach((column, index) => {
+            drawLine(column, colX[index] + padX, y - padY, bold, size, COLORS.ink)
+          })
+          strokeRow(y, headerHeight)
+          y -= headerHeight
+        }
+
+        ensure(headerHeight + lh + padY * 2)
+        drawHeader()
+
+        const rows =
+          block.rows.length > 0
+            ? block.rows
+            : [
+                [
+                  block.emptyText ?? '',
+                  ...Array.from({ length: Math.max(0, columnCount - 1) }, () => ''),
+                ],
+              ]
+
+        for (const row of rows) {
+          const cellLines = row.map((cell, index) => {
+            const value = cell?.trim() ? cell : ''
+            const innerWidth = Math.max(10, widths[index] - padX * 2)
+            if (!value) return ['']
+            return wrapText(value, innerWidth, measure(regular, size))
+          })
+          const lineCount = Math.max(1, ...cellLines.map((lines) => lines.length))
+          const rowHeight = lineCount * lh + padY * 2
+          if (y - rowHeight < contentBottom) {
+            addPage()
+            drawHeader()
+          }
+          const rowTop = y
+          row.forEach((_, index) => {
+            const font = block.firstColumnBold && index === 0 ? bold : regular
+            cellLines[index].forEach((line, lineIndex) => {
+              if (!line) return
+              drawLine(
+                line,
+                colX[index] + padX,
+                rowTop - padY - lineIndex * lh,
+                font,
+                size,
+                block.firstColumnBold && index === 0 ? COLORS.ink : COLORS.body,
+              )
+            })
+          })
+          y -= rowHeight
+          strokeRow(rowTop, rowHeight)
+        }
+        y -= 14
+        break
+      }
+
+      case 'divider': {
+        ensure(14)
+        page.drawLine({
+          start: { x: marginLeft, y },
+          end: { x: marginLeft + contentWidth, y },
+          thickness: 0.6,
+          color: COLORS.line,
+        })
+        y -= 16
+        break
+      }
+
+      case 'spacer': {
+        y -= block.height
+        break
+      }
+
+      case 'note': {
+        const size = 9.5
+        const lh = size * 1.62
+        const label = block.label ?? tr("안내")
+        const text = `${label} — ${block.text}`
+        const lines = wrapText(text, contentWidth - 14, measure(regular, size))
+        const height = lines.length * lh
+        ensure(height + 12)
+        page.drawRectangle({
+          x: marginLeft,
+          y: y - height,
+          width: 2,
+          height,
+          color: COLORS.ink,
+        })
+        lines.forEach((line, index) => {
+          drawLine(line, marginLeft + 11, y - index * lh, regular, size, COLORS.muted)
+        })
+        y -= height + 16
+        break
+      }
+
+      case 'signature': {
+        const label = block.label ?? tr("위 기재 내용은 사실과 다름이 없습니다.")
+        const size = 10.5
+        const lh = size * 1.65
+        const boxWidth = 126
+        const boxHeight = 44
+
+        let image: Awaited<ReturnType<PDFDocument['embedPng']>> | null = null
+        if (block.imagePng) {
+          try {
+            image = await doc.embedPng(block.imagePng)
+          } catch {
+            image = null
+          }
+        }
+
+        const totalHeight =
+          lh + 10 + (block.dateText ? lh : 0) + 10 + lh + 8 + boxHeight + 28
+        ensure(totalHeight)
+        y -= 4
+
+        const labelLines = wrapText(label, contentWidth, measure(regular, size))
+        for (const line of labelLines) {
+          drawCentered(line, y, regular, size, COLORS.body)
+          y -= lh
+        }
+        y -= 10
+
+        if (block.dateText) {
+          drawCentered(block.dateText, y, regular, size, COLORS.body)
+          y -= lh
+        }
+        y -= 10
+
+        const nameLine = block.name ? tr("{0} (서명)", [block.name]) : tr("(서명)")
+        drawCentered(nameLine, y, bold, 11, COLORS.ink)
+        y -= lh + 6
+
+        const boxX = marginLeft + (contentWidth - boxWidth) / 2
+        page.drawRectangle({
+          x: boxX,
+          y: y - boxHeight,
+          width: boxWidth,
+          height: boxHeight,
+          borderColor: COLORS.line,
+          borderWidth: 0.7,
+        })
+        if (image) {
+          const scale = Math.min((boxWidth - 16) / image.width, (boxHeight - 8) / image.height)
+          const width = image.width * scale
+          const height = image.height * scale
+          page.drawImage(image, {
+            x: boxX + (boxWidth - width) / 2,
+            y: y - boxHeight + (boxHeight - height) / 2,
+            width,
+            height,
+          })
+        } else {
+          const hint = tr("서명")
+          const hintWidth = regular.widthOfTextAtSize(hint, 9)
+          page.drawText(hint, {
+            x: boxX + (boxWidth - hintWidth) / 2,
+            y: y - boxHeight / 2 - 3,
+            size: 9,
+            font: regular,
+            color: COLORS.faint,
+          })
+        }
+        y -= boxHeight + 12
+
+        if (block.caption) {
+          const captionLines = wrapText(block.caption, contentWidth, measure(regular, 9))
+          for (const line of captionLines) {
+            drawCentered(line, y, regular, 9, COLORS.muted)
+            y -= 9 * 1.6
+          }
+        }
+        y -= 6
+        break
+      }
+    }
+  }
+
+  const pages = doc.getPages()
+  pages.forEach((currentPage, index) => {
+    currentPage.drawLine({
+      start: { x: marginLeft, y: 48 },
+      end: { x: pageWidth - marginRight, y: 48 },
+      thickness: 0.5,
+      color: COLORS.line,
+    })
+    if (options.footerLeft) {
+      currentPage.drawText(options.footerLeft, {
+        x: marginLeft,
+        y: 34,
+        size: 8,
+        font: regular,
+        color: COLORS.muted,
+      })
+    }
+    const rightText = `${options.footerRight ? `${options.footerRight}  ·  ` : ''}${index + 1} / ${pages.length}`
+    const rightWidth = regular.widthOfTextAtSize(rightText, 8)
+    currentPage.drawText(rightText, {
+      x: pageWidth - marginRight - rightWidth,
+      y: 34,
+      size: 8,
+      font: regular,
+      color: COLORS.muted,
+    })
+  })
+
+  return doc.save()
+}

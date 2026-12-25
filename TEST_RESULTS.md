@@ -1,0 +1,105 @@
+# 테스트 결과 (2026-12-25, PAPERLY Web)
+
+환경: Linux, Node 24.16.0, pnpm 12.3.4, Next.js 16.4.6, Headless Chromium(agent-browser).
+대상: 개발 서버(`http://localhost:3000`)와 정적 내보내기 결과(`out/`, `python3 -m http.server`로 4173에서 제공).
+결과 PDF 검증: Node에서 `pdf-lib`로 페이지 수, `pdfjs-dist`(legacy)로 텍스트 추출.
+
+**아직 확인하지 않은 것: 실제 Cloudflare Pages 운영 배포 화면·커스텀 도메인·실기기(Safari/모바일)·스크린리더·Search Console 색인.**
+
+## 1. 정적 검사와 빌드
+
+| 검사 | 명령 | 결과 |
+|---|---|---|
+| 의존성 잠금 일치 | `pnpm install --frozen-lockfile` | 통과 |
+| TypeScript | `pnpm typecheck` (`tsc --noEmit`) | 통과 (오류 0) |
+| 번역 누락 | `pnpm check:i18n` | 통과 (1320건, 누락 없음) |
+| 정적 내보내기 빌드 | `pnpm build` | 통과, 49개 페이지 생성, `out/`에 `_headers`·`_redirects` 포함 |
+
+빌드 산출물 확인:
+
+- `/`, `/en/`, `/features/`, `/en/features/`, 기능 상세 8개(ko/en), `/contact/`, `/en/contact/`, `/privacy/`, `/terms/`, `/guide/`, `/faq/`, `/app/`, `/editor/`, `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/_headers`, `/_redirects`, `/pdf.worker.min.mjs`, `/pdfjs/wasm/openjpeg.wasm`, `/icons/icon-192.png` → 모두 HTTP 200 (정적 서버)
+- `out/en/index.html` canonical·`og:url` = `https://paperly.pages.dev/en/`
+- `out/sitemap.xml`에 ko/en hreflang 대체 링크 포함 (총 26개 주소)
+- `robots.txt`: `/editor`, `/app/` 제외, `OAI-SearchBot`·`ChatGPT-User`·`PerplexityBot`·`Googlebot`·`Bingbot` 허용, `Sitemap:` 표시
+
+## 2. 브라우저에서 실행한 검사
+
+### 랜딩·공개 페이지
+
+| 검사 | 결과 |
+|---|---|
+| 한국어 랜딩 `/` 1440px 렌더: 히어로·편집기 미리보기·도구 카드 8개·업로드 영역·이용 방법·개인정보·지원 범위·FAQ·CTA·푸터 | 통과, 가로 넘침 없음 (`scrollWidth == clientWidth`) |
+| 한국어 랜딩 390px 렌더 | 통과, 가로 넘침 없음 |
+| 영어 랜딩 `/en/` 1440px 렌더, 문구 번역 확인 | 통과 |
+| 랜딩 끌어다 놓기 영역에서 PDF 선택 → 편집기로 이동 | 통과 |
+| `/features/`, `/features/edit-pdf/`, `/en/features/sign-pdf/`, `/guide/`, `/faq/`, `/beta/`, `/contact/`, `/privacy/`, `/terms/` 렌더 | 통과 |
+| 없는 주소 | 404 화면 표시 |
+
+### 편집기 (개발 서버, 1440px)
+
+테스트 PDF: 3페이지, 한국어(Pretendard 임베드) + 영어 텍스트.
+
+| 검사 | 결과 |
+|---|---|
+| 생성한 3페이지 PDF를 랜딩에서 올려 편집기 열림 (`/editor/?doc=...`) | 통과, 3페이지·한글 정상 렌더 |
+| 텍스트 도구 → 페이지 클릭 → 속성 패널에 문구 입력 → 캔버스에 반영 | 통과 |
+| 확대/축소: 너비에 맞추기 → 114%, 페이지에 맞추기 → 66% (표시값 확인) | 통과 |
+| 다음 페이지 버튼 → `2 / 3 페이지`, 2페이지로 스크롤·활성 썸네일 변경 | 통과 |
+| 편집본 내려받기 → 파일 저장 → `pdf-lib`로 3페이지 확인, `pdfjs-dist`로 1페이지에 추가한 문구 `Reviewed by PAPERLY — 2026` 포함 확인 | 통과 |
+| 저장 → “내 문서에 저장했습니다” → `/app/documents/`에 `test-3page (edited).pdf` 표시, 새로고침 후 유지 | 통과 |
+| 서명: 그리기 → 이름 입력 → 저장 → “1개” 표시, 서명 미리보기 표시 | 통과 |
+| 편집기에서 `tool=signature`로 서명 선택 모달 → 저장한 서명 선택 → 페이지 클릭 배치 → 저장 | 통과 |
+| 모바일 390px 편집기: 하단 도구 막대, 페이지 시트, 시트 안 “너비에 맞추기 / 페이지에 맞추기” 표시, 가로 넘침 없음 | 통과 |
+
+### 작업 공간
+
+| 검사 | 결과 |
+|---|---|
+| `/app/` 한국어 작업 홈: 사이드바(작업/도구/설정), 상단 바, PDF 끌어다 놓기, 도구 카드 8개 | 통과, 가로 넘침 없음 |
+| 상단 언어 버튼으로 English → 한국어 전환(새로고침 후 UI 전체 반영) | 통과 |
+| `/app/documents/` 문서 목록, 유형 필터·검색·정렬·저장 공간·활동 표시 | 통과 (문서 3건 표시 확인) |
+| `/app/signature/`, `/app/convert/`, `/app/organize/`, `/app/format/`, `/app/apply/`, `/app/validate/`, `/app/hwp/`, `/app/settings/`, `/editor/` 화면 렌더 | 모두 통과 (제목·본문 표시) |
+| 작업 홈 모바일 390px: 상단 바 + 하단 내비게이션, 가로 넘침 없음 | 통과 |
+
+### 기존 도구 동작 일부
+
+| 검사 | 결과 |
+|---|---|
+| 파일 변환: PDF → 텍스트 → “텍스트 추출” | 통과, 결과 화면에 문서 텍스트 표시 |
+| 위 결과 내려받기 | 통과, TXT 457바이트에 3페이지 텍스트 포함 확인 |
+| 페이지 정리: PDF 2개 병합 → 결과 내려받기 | 통과, 병합본 6페이지 확인 |
+| 서명 저장·배치 (위 편집기 항목) | 통과 |
+
+### 정적 내보내기에서의 동작
+
+| 검사 | 결과 |
+|---|---|
+| `out/`을 정적 서버로 제공 → `/` → 랜딩 PDF 업로드 → 편집기 열림 | 통과 |
+| 정적 편집기에서 PDF.JS 렌더(페이지·썸네일 표시) | 통과 (로딩 후 정상 표시) |
+
+## 3. 이전 소스의 테스트 결과 (참고)
+
+첨부된 이전 소스의 `TEST_RESULTS.md`에는 2026-12-25 기준 다음이 기록되어 있었습니다. 이번 작업에서 그 전체를 다시 실행하지는 않았습니다.
+- 기본 시나리오 31/31, 위치 9/9, 추가 18/18, 반응형 6/6 (일반 빌드·정적 빌드)
+- 모의 Capacitor 앱 환경 15/15 — 이 웹 저장소에서는 Capacitor·네이티브 프로젝트를 제외했으므로 해당 없음
+
+## 4. 확인하지 못한 것 · 남은 위험
+
+- **Cloudflare Pages 실제 배포**: 빌드 산출물과 로컬 정적 서버까지만 확인. 대시보드 연결·`https://paperly.pages.dev` 응답·`_headers` 적용은 배포 후 확인 필요.
+- **실기기**: iPhone Safari, Android Chrome/touch 기기에서의 파일 선택·저장·성능은 확인하지 않음.
+- **스크린리더**: 코드에 ARIA·포커스 링·건너뛰기 링크를 유지했지만 실제 스크린리더 검증은 하지 않음.
+- **일부 도구의 실제 동작**: 문서 서식 생성, 입사지원서 작성, 제출 전 검증, HWP/HWPX 검사, 이미지→PDF, PDF→이미지, PDF 분할·추출·회전은 이번에 화면 렌더만 확인하고 동작 시나리오를 다시 실행하지 않음. (이전 소스에서 통과 기록이 있는 기능이며 코드 로직은 유지)
+- **영어 번역 원어민 검수**, 검색 색인·AI 인용 여부.
+- **법적 문서**: 개인정보처리방침·이용약관은 초안이며 운영자 문의처·시행일 확정과 법률 검토가 필요.
+- **성능**: 큰 PDF(수십 MB) 처리 시간·메모리, 모바일 성능은 측정하지 않음.
+
+## 5. 이번 작업에서 고친 것
+
+- 랜딩을 데스크톱 중심 SaaS 레이아웃으로 재구성(끌어다 놓기 업로드 실동작, 편집기 화면 미리보기, 도구 카드, 이용 방법, 개인정보, 지원 범위, FAQ, 문의).
+- 작업 공간 셸: 248px 사이드바, 상단 바(현재 위치·언어 전환·PDF 편집), 모바일 하단 내비게이션 유지.
+- 편집기: 상단 바 정리, 이전/다음 페이지, 너비 맞추기·페이지 맞추기, 편집본 내려받기 버튼 추가. 모바일 페이지 시트에도 화면 맞춤 추가.
+- 신규 공개 페이지: `/features/`(기능 목록), `/contact/`(문의) ko/en. 공용 헤더·푸터를 랜딩·기능·가이드·FAQ·문의·약관·방침에 통일.
+- 정적 내보내기 기본화: `output: 'export'`, `trailingSlash: true`. Vercel 전용 설정·`@vercel/analytics`·Capacitor 의존성 제거. 보안 헤더는 `public/_headers`, 이전 주소는 `public/_redirects`로 이동.
+- PDF.js wasm 파일이 `public/pdfjs/wasm/`에서 빠져 있어 `node_modules/pdfjs-dist/wasm/`에서 보완.
+- i18n: 편집기 도구 이름 `선택`이 영어에서 “Optional”로 번역되던 문제를 `선택 도구` = “Select”로 분리, 새 문구의 영어 번역 추가.
+- 방침·약관의 Vercel/모바일 앱 관련 문구를 Cloudflare Pages 기반 웹 전용 내용으로 정리.

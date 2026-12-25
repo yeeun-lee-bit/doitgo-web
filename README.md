@@ -1,0 +1,116 @@
+# PAPERLY Web
+
+LESS PAPERWORK, MORE LIFE.
+
+PAPERLY는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
+(Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · pdf-lib · PDF.js · IndexedDB · SWR · Zustand)
+
+- 운영 주소: https://paperly.pages.dev (Cloudflare Pages 정적 호스팅)
+- 웹 전용 저장소: `yeeun-lee-bit/paperly-web` (private)
+- 기존 모바일 앱 저장소 `yeeun-lee-bit/applyform-ai`는 이 프로젝트에서 수정하지 않습니다.
+
+## 실행과 검사
+
+```bash
+pnpm install --frozen-lockfile   # Node 22 이상
+pnpm dev                         # 개발 서버 http://localhost:3000
+pnpm typecheck                   # tsc --noEmit
+pnpm check:i18n                  # tr() 문구의 영어 번역 누락 검사
+pnpm check                       # typecheck + i18n
+pnpm build                       # 정적 내보내기 → out/
+pnpm preview                     # out/ 결과를 로컬에서 확인 (serve)
+```
+
+`next.config.mjs`에 `output: 'export'`와 `trailingSlash: true`가 설정되어 있어 `pnpm build` 결과 `out/`에 정적 파일이 생성됩니다.
+서버 런타임, 서버 액션, Route Handler에 의존하지 않습니다.
+
+## Cloudflare Pages 배포
+
+자세한 절차는 [docs/DEPLOY_CLOUDFLARE.md](./docs/DEPLOY_CLOUDFLARE.md)를 따르세요.
+
+| 항목 | 값 |
+|---|---|
+| 빌드 명령 | `pnpm build` |
+| 빌드 결과 디렉터리 | `out` |
+| 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://paperly.pages.dev` (선택) |
+| 보안 헤더 | `public/_headers` → `out/_headers` |
+| 이전 주소 연결 | `public/_redirects` → `out/_redirects` |
+| Node 버전 | 22 이상 |
+
+Cloudflare Pages 대시보드에서 프로젝트를 만들고 Git 저장소(`yeeun-lee-bit/paperly-web`)를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
+Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=paperly`로 같은 결과를 올릴 수 있습니다.
+
+`NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://paperly.pages.dev`를 사용합니다.
+
+## 디렉터리 구조
+
+```
+app/
+  (main)/            한국어 공개 페이지와 작업 화면 (/app, /editor)
+  (en)/en/           영어 페이지 (/en/...)
+  globals.css        디자인 토큰과 유틸리티
+components/
+  landing/           랜딩 화면, 편집기 미리보기, PDF 끌어다 놓기
+  marketing/         공용 헤더·푸터, 기능·가이드·FAQ·문의 페이지
+  paperly/           작업 공간 셸, 공용 UI
+  editor/            PDF 편집기 (페이지 목록 · 캔버스 · 속성 패널)
+  ...                변환·정리·서명·서식·지원서·검증 화면
+lib/
+  pdf/               pdf-lib·PDF.js 처리 로직
+  i18n/              한국어 원문을 키로 쓰는 번역 (en.ts)
+  site/              주소·메타데이터·기능 소개 문구
+  db.ts, data.ts     IndexedDB 저장소와 SWR 훅
+public/              글꼴, PDF.js 자원, 서비스 워커, _headers, _redirects
+docs/                배포·SEO·로드맵 문서
+legacy/              이전 정적 HTML 보관 (배포되지 않음)
+```
+
+## 다국어와 검색 페이지
+
+- 화면 문구는 `tr('한국어 원문')`으로 감싸고 `lib/i18n/en.ts`에 영어를 추가합니다. 누락 검사: `pnpm check:i18n`.
+- 한국어는 `/`, 영어는 `/en/` 아래입니다. UI 언어는 설정과 상단 전환 버튼에서 바꿀 수 있습니다.
+- 소개·기능·FAQ 문구: `lib/site/content.ts`
+- 검색 설정과 등록: `docs/seo-setup.md`
+- sitemap·robots·manifest는 정적 생성됩니다. `robots.txt`는 `/editor`와 `/app/`을 제외하고 `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot` 등 검색 크롤러를 허용합니다.
+- 각 공개 페이지에 canonical, hreflang(ko/en/x-default), Open Graph, Twitter 카드, JSON-LD가 있습니다.
+
+## PDF.js 자원
+
+`pdfjs-dist`를 업데이트하면 다음을 다시 복사합니다.
+
+```bash
+cp node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs public/pdf.worker.min.mjs
+cp -r node_modules/pdfjs-dist/wasm/. public/pdfjs/wasm/
+cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
+```
+
+## 지원 범위
+
+| 항목 | 상태 |
+|---|---|
+| PDF 텍스트·이미지·서명 배치, 병합·분할·추출·회전·순서 | 지원 |
+| 이미지↔PDF, PDF→텍스트 | 지원 |
+| HWPX | 구조 검사, 텍스트 추출 (서식·표 배치 보존 안 함) |
+| HWP 5.0 | 구조 검사만 |
+| 문서 서식, 입사지원서 작성, 제출 전 검증 | 지원 |
+| HWP/HWPX 편집·PDF 변환, OCR, PDF 압축, 마스킹, 원본 글자 수정, 인증 전자서명 | 미지원 |
+
+## 알아둘 제한
+
+- 글꼴 전체를 PDF에 넣기 때문에 글자를 추가한 PDF는 파일이 MB 단위로 커집니다.
+- Pretendard에 없는 글자는 편집기 저장이 차단됩니다. 지원서·서식·리포트 화면에는 이 검사가 없습니다.
+- 백업은 암호화되지 않으며 최대 200MB입니다.
+- 편집 자동 저장은 원본 문서별 1건입니다. 여러 탭에서 같은 문서를 편집하면 마지막 저장이 남습니다.
+- 데이터는 브라우저(IndexedDB)에만 저장됩니다. 계정·클라우드 동기화는 없습니다.
+
+## PWA
+
+`/manifest.webmanifest`, 아이콘, 서비스 워커(네트워크 우선)가 있습니다. 오프라인에서는 한 번 방문한 화면과 자원만 동작합니다. 문서 내용은 서비스 워커 캐시에 저장되지 않습니다.
+
+## 이전 자료
+
+- 이전 모바일 앱 패키징(Android/iOS, Capacitor)은 이 웹 저장소에서 제외했습니다. 기존 앱은 `yeeun-lee-bit/applyform-ai`에 있습니다.
+- 이전 정적 사이트 HTML은 `legacy/`에 보관하며 배포되지 않습니다.
+- 로드맵(미구현): HWP/HWPX 호환 변환, DOC/DOCX·XLS/XLSX·PPT/PPTX 변환, OCR, AI 문서 분석.
+
+[테스트 결과](./TEST_RESULTS.md) · [출시 체크리스트](./RELEASE_CHECKLIST.md) · [Cloudflare 배포](./docs/DEPLOY_CLOUDFLARE.md)

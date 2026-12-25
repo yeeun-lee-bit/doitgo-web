@@ -1,0 +1,3 @@
+import { tr } from '@/lib/i18n'
+export type Submission={requiredFields:string[];fields:Record<string,string>;requiredAttachments:string[];attachments:string[];signatureRequired:boolean;signatureConfirmed:boolean;consentRequired:boolean;consentConfirmed:boolean};
+export function checkSubmission(s:Submission){const issues:string[]=[];for(const k of s.requiredFields)if(!s.fields[k]?.trim())issues.push(tr("필수 항목 누락: ")+k);for(const k of s.requiredAttachments)if(!s.attachments.includes(k))issues.push(tr("첨부 누락: ")+k);if(s.signatureRequired&&!s.signatureConfirmed)issues.push(tr("사용자 서명 확인 필요"));if(s.consentRequired&&!s.consentConfirmed)issues.push(tr("사용자 동의 확인 필요"));return {readyForManualReview:issues.length===0,issues};}
