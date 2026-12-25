@@ -17,6 +17,11 @@ const results = []
 setTimeout(() => { console.log(`실패  시간 초과\n      ${results.length}번째 뒤에서 멈춤\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(1) }, 14 * 60_000).unref()
 async function open(options = {}) {
   const context = await browser.newContext({ locale: 'ko-KR', viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options })
+  // Blob을 저장소에 넣지 못하는 브라우저(일부 WebKit)를 흉내 냅니다.
+  if (process.env.NOBLOB) await context.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, ...rest) { if (value && Object.values(value).some((item) => item instanceof Blob)) throw new DOMException('Blob', 'DataCloneError'); return put.call(this, value, ...rest) }
+  })
   const page = await context.newPage()
   page.setDefaultTimeout(30_000)
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
@@ -47,7 +52,7 @@ const stored = (page) => page.evaluate(() => new Promise((resolve, reject) => {
     const get = request.result.transaction('documents').objectStore('documents').getAll()
     get.onsuccess = async () => {
       request.result.close()
-      const list = await Promise.all(get.result.map(async (item) => ({ ...item, blob: undefined, head: Array.from(new Uint8Array(await item.blob.slice(0, 8).arrayBuffer())) })))
+      const list = await Promise.all(get.result.map(async ({ blob, bytes, ...item }) => ({ ...item, head: Array.from(new Uint8Array(bytes ? bytes.slice(0, 8) : await blob.slice(0, 8).arrayBuffer())) })))
       resolve(list.sort((a, b) => b.updatedAt - a.updatedAt))
     }
   }
@@ -60,7 +65,7 @@ const bytesOf = async (page, id) => Buffer.from(await page.evaluate((key) => new
       request.result.close()
       const reader = new FileReader()
       reader.onload = () => resolve(String(reader.result).split(',')[1])
-      reader.readAsDataURL(get.result.blob)
+      reader.readAsDataURL(get.result.bytes ? new Blob([get.result.bytes]) : get.result.blob)
     }
   }
 }), id), 'base64')
@@ -627,9 +632,17 @@ await test('예전 버전 저장소(버전 1)의 문서가 그대로 보임', as
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
-      const tx = request.result.transaction('documents', 'readwrite')
-      tx.objectStore('documents').put({ id: 'old1', name: '예전 문서.pdf', mime: 'application/pdf', size: 4, pageCount: 1, kind: 'pdf', blob: new Blob(['%PDF'], { type: 'application/pdf' }), createdAt: 1, updatedAt: 1 })
-      tx.oncomplete = () => { request.result.close(); resolve() }
+      const old = { id: 'old1', name: '예전 문서.pdf', mime: 'application/pdf', size: 4, pageCount: 1, kind: 'pdf', createdAt: 1, updatedAt: 1 }
+      const bytes = new TextEncoder().encode('%PDF')
+      const write = (value) => {
+        const tx = request.result.transaction('documents', 'readwrite')
+        tx.objectStore('documents').put({ ...old, ...value })
+        tx.oncomplete = () => { request.result.close(); resolve() }
+        return tx
+      }
+      // Blob을 받지 않는 WebKit에서는 예전 버전도 바이트로 저장했습니다.
+      const asBytes = () => write({ bytes: bytes.buffer, bytesType: 'application/pdf' })
+      try { write({ blob: new Blob([bytes], { type: 'application/pdf' }) }).onabort = asBytes } catch { asBytes() }
     }
   }))
   await other.goto(`${base}/app/documents/`)

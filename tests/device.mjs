@@ -123,7 +123,7 @@ async function test(name, action) {
     console.log(`통과  ${name}  (${Date.now() - started}ms) ${detail ?? ''}`)
   } catch (error) {
     results.push(false)
-    console.log(`실패  ${name}\n      ${String(error.message).slice(0, 400)}`)
+    console.log(`실패  ${name}\n      ${String(error.message).slice(0, 900)}`)
   }
   writeFileSync(`${out}/${kind}-${results.length}.png`, await d.shot().catch(() => Buffer.alloc(0)))
 }
@@ -135,7 +135,7 @@ const until = async (code, ...args) => {
     if (value !== null) last = value
     await wait(500)
   }
-  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return `${[...document.querySelectorAll("canvas")].slice(0, 2).map((item) => item.width + "x" + item.height)} ${[...document.querySelectorAll("aside input")].map((item) => item.type + ":" + item.value)} ${innerWidth} [${window.__errors}] ${document.visibilityState} ${document.hasFocus()} ${document.body.innerText.slice(0, 160)}`').catch(() => '')}`)
+  throw new Error(`기다리다 멈춤(${args} → ${last}): ${code.slice(0, 90)} / 화면: ${await d.run('return `${[...document.querySelectorAll("canvas")].slice(0, 2).map((item) => item.width + "x" + item.height)} ${[...document.querySelectorAll("aside input")].map((item) => item.type + ":" + item.value)} ${innerWidth} [${window.__errors}] ${document.visibilityState} ${document.hasFocus()} 그리기 ${await Promise.race([new Promise((done) => requestAnimationFrame(() => done("움직임"))), new Promise((done) => setTimeout(() => done("멈춤"), 2000))])} 단추 ${[...document.querySelectorAll("button")].filter((node) => /바꾸기|저장|텍스트/.test(node.innerText)).map((node) => JSON.stringify(node.innerText) + node.disabled + !!node.offsetParent)} 쪽 ${[...document.querySelectorAll("[data-page-id] canvas")].map((node) => node.width + "x" + node.height + getComputedStyle(node).opacity)}`').catch(() => '')}`)
 }
 /** 서버의 합성 문서를 받아 파일 선택 칸에 넣습니다. 이후 처리는 이용자가 고른 것과 같습니다. */
 const choose = async (name) => {

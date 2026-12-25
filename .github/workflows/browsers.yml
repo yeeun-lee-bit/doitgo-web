@@ -52,7 +52,7 @@ jobs:
           esac
       - name: 편집 화면 기록
         if: matrix.browser == 'webkit'
-        run: node tests/probe.mjs > probe.txt 2>&1 || true; cat probe.txt; echo "::notice title=${{ matrix.name }} 기록::$(head -60 probe.txt | cut -c1-260 | sed ':a;N;$!ba;s/\n/%0A/g')"
+        run: node tests/probe.mjs > probe.txt 2>&1 || true; cat probe.txt; echo "::notice title=${{ matrix.name }} 기록::$(head -60 probe.txt | cut -c1-260 | awk '{printf "%s%%0A",$0}')"
       - name: 시험
         run: |
           fail=0
@@ -62,7 +62,35 @@ jobs:
             echo "::notice title=${{ matrix.name }} $1::$(grep -E '통과$|점검' log.txt | tail -1 || true)"
             grep -A3 '^실패' log.txt | head -16 | while IFS= read -r l; do echo "::error title=${{ matrix.name }} $1::${l:0:400}"; done || true
           done
+          grep -E 'touch<44' tests/output/layout/*/*.tsv 2>/dev/null | head -8 | while IFS= read -r l; do echo "::warning title=${{ matrix.name }} layout::${l:0:400}"; done || true
           exit $fail
+
+  preview:
+    name: Cloudflare 미리보기
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, checks: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - name: 이 커밋의 미리보기가 올라올 때까지 기다린 뒤 시험
+        run: |
+          for i in $(seq 60); do
+            url=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -q '.check_runs[]|select(.name=="Cloudflare Pages" and .conclusion=="success")|.output.summary' | grep -oE 'https://[0-9a-f]{8}\.[a-z0-9.-]+\.pages\.dev' | head -1 || true)
+            [ -n "$url" ] && break; sleep 15
+          done
+          [ -n "$url" ] || { echo "::error title=미리보기::주소를 찾지 못함"; exit 1; }
+          BASE_URL=$url node tests/ui.mjs > log.txt 2>&1 && code=0 || code=1
+          cat log.txt
+          echo "::notice title=미리보기 $url::$(grep -E '통과$' log.txt | tail -1)"
+          grep -A3 '^실패' log.txt | head -16 | while IFS= read -r l; do echo "::error title=미리보기::${l:0:400}"; done || true
+          exit $code
 
   safari:
     name: Safari · iPhone 시뮬레이터
