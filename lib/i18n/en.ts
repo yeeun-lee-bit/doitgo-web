@@ -1919,4 +1919,5 @@ export const en: Record<string, string> = {
   "피벗이 있는 시트는 지울 수 없습니다.": "A sheet with a pivot table cannot be deleted.",
   "다른 시트({0})의 수식이 이 시트를 쓰고 있어 지울 수 없습니다.": "Formulas on other sheets ({0}) use this sheet, so it cannot be deleted.",
   "Excel에 정해 둔 인쇄 영역만 옮겼습니다.": "Only the print area set in Excel was converted.",
+  "칸이 좁아 ###으로 표시된 숫자나 날짜가 있습니다. Excel에서 열 너비를 넓힌 뒤 다시 만들어 주세요.": "Some numbers or dates are shown as ### because the column is too narrow. Widen the column in Excel and convert again.",
 }

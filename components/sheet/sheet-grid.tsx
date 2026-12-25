@@ -37,14 +37,15 @@ export type GridProps = {
   editing: string | null
   onSelect: (selection: Range, cursor: { row: number; column: number }) => void
   onEditing: (value: string | null) => void
-  onCommit: (value: string, move: 'down' | 'right' | 'up' | 'left' | null) => void
+  onCommit: (value: string, move: 'down' | 'right' | 'up' | 'left' | null) => boolean
+  onSave: () => void
   onKey: (event: React.KeyboardEvent<HTMLTextAreaElement>) => void
   onPaste: (text: string) => void
   onCopy: () => string
   onWidth: (column: number, width: number) => void
 }
 
-export function SheetGrid({ session, version, selection, cursor, editing, onSelect, onEditing, onCommit, onKey, onPaste, onCopy, onWidth }: GridProps) {
+export function SheetGrid({ session, version, selection, cursor, editing, onSelect, onEditing, onCommit, onSave, onKey, onPaste, onCopy, onWidth }: GridProps) {
   const { sheet, book } = session
   const scroller = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -179,10 +180,16 @@ export function SheetGrid({ session, version, selection, cursor, editing, onSele
           const box = event.currentTarget.getBoundingClientRect()
           if (event.button !== 0 || event.clientX - box.left > event.currentTarget.clientWidth || event.clientY - box.top > event.currentTarget.clientHeight || event.target === input.current) return
           const point = at(event)
-          if (editing !== null) onCommit(input.current?.value ?? editing, null)
+          if (editing !== null && !onCommit(input.current?.value ?? editing, null)) return
           onSelect(event.shiftKey ? grow(cursor, point) : grow(point, point), event.shiftKey ? cursor : point)
           if (event.pointerType === 'mouse') drag.current = point
-          requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
+        }}
+        // 누르는 즉시 입력 칸에 초점을 둡니다. 한 박자 늦으면 빠르게 친 글자가 사라집니다. 터치에서는 밀어서 넘길 때 자판이 뜨지 않습니다.
+        onMouseDown={(event) => {
+          const box = event.currentTarget.getBoundingClientRect()
+          if (event.button !== 0 || event.target === input.current || event.clientX - box.left > event.currentTarget.clientWidth || event.clientY - box.top > event.currentTarget.clientHeight) return
+          event.preventDefault()
+          input.current?.focus({ preventScroll: true })
         }}
         onPointerMove={(event) => {
           if (drag.current && event.buttons === 1) onSelect(grow(drag.current, at(event)), drag.current)
@@ -205,6 +212,7 @@ export function SheetGrid({ session, version, selection, cursor, editing, onSele
               if (event.nativeEvent.isComposing || event.keyCode === 229) return
               if (editing !== null) {
                 if (event.key === 'Enter' && !event.altKey) { event.preventDefault(); onCommit(event.currentTarget.value, event.shiftKey ? 'up' : 'down') }
+                else if ((event.ctrlKey || event.metaKey) && /^s$/i.test(event.key)) { event.preventDefault(); if (onCommit(event.currentTarget.value, null)) onSave() }
                 else if (event.key === 'Tab') { event.preventDefault(); onCommit(event.currentTarget.value, event.shiftKey ? 'left' : 'right') }
                 else if (event.key === 'Escape') { event.preventDefault(); onEditing(null) }
                 else if (event.key === 'Enter') { event.preventDefault(); const node = event.currentTarget; const [from, to] = [node.selectionStart, node.selectionEnd]; onEditing(`${node.value.slice(0, from)}\n${node.value.slice(to)}`) }

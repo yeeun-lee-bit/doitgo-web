@@ -29,7 +29,7 @@ export async function sheetToPdf(session: SheetSession, sheets: SheetPart[], tit
   const layouts = jobs.map((job) => layout(job, fonts))
   const total = layouts.reduce((sum, item) => sum + item.pages.length, 0)
   let number = 0
-  for (const [index, item] of layouts.entries()) for (const page of item.pages) draw(doc, jobs[index], item, page, fonts, (number += 1), total)
+  for (const [index, item] of layouts.entries()) for (const page of item.pages) draw(doc, jobs[index], item, page, fonts, (number += 1), total, notes)
   doc.setTitle(title)
   doc.setCreator('DOITGO')
   doc.setProducer('DOITGO')
@@ -195,7 +195,7 @@ function headerText(source: string, sheet: string, page: number, total: number):
   return parts
 }
 
-function draw(doc: PDFDocument, job: Job, plan: Layout, group: Layout['pages'][number], fonts: FontCache, number: number, total: number): void {
+function draw(doc: PDFDocument, job: Job, plan: Layout, group: Layout['pages'][number], fonts: FontCache, number: number, total: number, notes: Set<string>): void {
   const page = doc.addPage(plan.paper)
   const { scale } = plan
   const { setup } = job
@@ -274,8 +274,11 @@ function draw(doc: PDFDocument, job: Job, plan: Layout, group: Layout['pages'][n
     const longest = Math.max(...lines.map(measure))
     if (lines.length === 1 && longest > area.width - pad) {
       if (item.numeric) {
-        // 숫자가 칸을 넘치면 Excel처럼 #으로 표시합니다. 잘린 숫자를 진짜 값으로 오해하지 않게 합니다.
-        if (longest > area.width + 0.5) lines = ['#'.repeat(Math.max(1, Math.floor(area.width / measure('#'))))]
+        // 대신 쓴 글꼴이 조금 넓어 넘치는 숫자는 살짝 줄이고, 그래도 넘치면 Excel처럼 #으로 표시하고 알립니다.
+        const fit = (area.width - 1) / longest
+        if (fit >= 0.6) size *= Math.min(1, fit)
+        else notes.add(tr("칸이 좁아 ###으로 표시된 숫자나 날짜가 있습니다. Excel에서 열 너비를 넓힌 뒤 다시 만들어 주세요."))
+        if (fit < 0.6) lines = ['#'.repeat(Math.max(1, Math.floor(area.width / measure('#'))))]
       } else if (item.range.left === item.range.right && horizontal === 'left') {
         // 옆 칸이 비어 있으면 글자가 이어서 보입니다.
         for (let column = item.column + 1; span < longest + pad && lefts.has(column) && !busy.has(`${item.row},${column}`) && !job.covered.has(`${item.row},${column}`); column += 1) span += plan.widths.get(column)! * scale

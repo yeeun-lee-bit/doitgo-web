@@ -95,15 +95,17 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
     [],
   )
 
+  const unwritten = target !== null && value !== target.text
+
   useEffect(() => {
-    if (!dirty) return
+    if (!dirty && !unwritten) return
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [dirty, unwritten])
 
   const fail = (title: string, error: unknown) => toast({ title, description: error instanceof Error ? error.message : undefined, tone: 'error' })
 
@@ -177,12 +179,11 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
     }
   }
 
-  const commit = () => {
-    if (!target || value === target.text) {
-      setTarget(null)
-      return
-    }
-    if (act((session) => session.write(target, value))) setTarget(null)
+  /** 고치던 글자를 문서에 반영합니다. 반영하지 못하면 false를 돌려주고 입력 칸을 그대로 둡니다. */
+  const commit = (): boolean => {
+    if (target && value !== target.text && !act((session) => session.write(target, value))) return false
+    setTarget(null)
+    return true
   }
 
   const pick = (page: number, x: number, y: number) => {
@@ -192,7 +193,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
       if (act((current) => current.stamp(page, x, y, placing.picture, placing.widthMm))) setPlacing(null)
       return
     }
-    if (target && value !== target.text) commit()
+    if (target && value !== target.text && !commit()) return
     try {
       if (session.toggleFormAt(page, x, y)) {
         setTarget(null)
@@ -217,7 +218,8 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
   const save = async (format: 'hwp' | 'hwpx' | 'pdf') => {
     const session = sessionRef.current
     if (!session || !opened || busy) return
-    if (target && value !== target.text) commit()
+    // 입력 중이던 글자가 빠진 채 저장되지 않게 합니다.
+    if (target && value !== target.text && !commit()) return
     setBusy(tr("저장하고 다시 열어 확인하는 중"))
     try {
       // 화면을 먼저 갱신할 틈을 줍니다. 엔진은 같은 스레드에서 동작합니다.
@@ -338,7 +340,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                         ) : null}
                         <div className="mt-1.5 flex items-center justify-between gap-2">
                           <span className="text-[10.5px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Esc 취소")}</span>
-                          <Button type="button" size="sm" onClick={commit}>{tr("적용")}</Button>
+                          <Button type="button" size="sm" onClick={() => commit()}>{tr("적용")}</Button>
                         </div>
                       </div>
                     ) : null}
@@ -348,7 +350,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
             </div>
             <aside className="scroll-slim space-y-6 overflow-y-auto border-t border-border p-4 lg:h-[70dvh] lg:border-l lg:border-t-0">
               <StampPanel placing={placing} onPlace={setPlacing} />
-              <form onSubmit={(event) => { event.preventDefault(); let count = 0; if (query && act((current) => { count = current.replaceAll(query, replacement) })) toast({ title: tr("{0}곳을 바꿨습니다", [count]), tone: 'success' }) }}>
+              <form onSubmit={(event) => { event.preventDefault(); let count = 0; if (query && commit() && act((current) => { count = current.replaceAll(query, replacement) })) toast({ title: tr("{0}곳을 바꿨습니다", [count]), tone: 'success' }) }}>
                 <p className="eyebrow">{tr("찾아 바꾸기")}</p>
                 <input aria-label={tr("찾을 글자")} placeholder={tr("찾을 글자")} className="field mt-2" value={query} onChange={(event) => setQuery(event.target.value)} />
                 <input aria-label={tr("바꿀 글자")} placeholder={tr("바꿀 글자")} className="field mt-1.5" value={replacement} onChange={(event) => setReplacement(event.target.value)} />
@@ -377,7 +379,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
               ) : null}
               <FontPanel fonts={fonts} onChanged={() => { const current = sessionRef.current; if (current) { setFonts(current.fonts()); setVersion((value) => value + 1) } }} />
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">{tr("문서의 글자나 표 칸을 누르면 고칠 수 있습니다. 원본 파일은 바뀌지 않고, 저장하면 새 문서가 만들어집니다.")}</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => { if (!dirty || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); setOpened(null); setTarget(null); setPlacing(null); setDirty(false) } }}>{tr("다른 문서 열기")}</Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => { if ((!dirty && !unwritten) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); setOpened(null); setTarget(null); setPlacing(null); setDirty(false) } }}>{tr("다른 문서 열기")}</Button>
               {busy ? <p role="status" className="text-xs">{busy}</p> : null}
             </aside>
           </div>

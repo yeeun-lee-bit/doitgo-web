@@ -45,15 +45,17 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
   const [printing, setPrinting] = useState(false)
   const [naming, setNaming] = useState<{ index: number | null; value: string } | null>(null)
 
+  const typing = editing !== null
+
   useEffect(() => {
-    if (!dirty) return
+    if (!dirty && !typing) return
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [dirty, typing])
 
   const fail = (title: string, error: unknown) => toast({ title, description: error instanceof Error ? error.message : undefined, tone: 'error' })
 
@@ -136,13 +138,20 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
     else column -= 1
     moveTo(row, column)
   }
-  const commit = (value: string, direction: 'down' | 'right' | 'up' | 'left' | null) => {
+  const commit = (value: string, direction: 'down' | 'right' | 'up' | 'left' | null): boolean => {
     const session = sessionRef.current
-    if (!session) return
-    if (value === session.source(cursor.row, cursor.column) || act((current) => current.type(cursor.row, cursor.column, value))) {
-      setEditing(null)
-      if (direction) step(direction)
-    }
+    if (!session) return true
+    if (value !== session.source(cursor.row, cursor.column) && !act((current) => current.type(cursor.row, cursor.column, value))) return false
+    setEditing(null)
+    if (direction) step(direction)
+    return true
+  }
+  // 입력 중에 저장·서식·시트 전환 같은 다른 단추를 누르면 먼저 셀에 반영합니다. 반영하지 못하면 그 단추도 멈춥니다.
+  const settle = (event: React.SyntheticEvent<HTMLDivElement>) => {
+    if (editing === null || (event.target as Element).closest('[data-grid], [data-formula]')) return
+    if (commit(editing, null)) return
+    event.preventDefault()
+    event.stopPropagation()
   }
   const history = (kind: 'undo' | 'redo') => {
     if (sessionRef.current?.[kind]()) changed()
@@ -269,14 +278,14 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
   })()
 
   return (
-    <div className="mt-4 overflow-hidden rounded-[4px] border border-border">
+    <div onClickCapture={settle} className="mt-4 overflow-hidden rounded-[4px] border border-border">
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2">
         <span className="mr-auto min-w-0 truncate text-[13px] font-medium">{opened.name}{dirty ? <span className="ml-2 font-mono text-[10px] text-muted-foreground">{tr("저장되지 않은 변경")}</span> : null}</span>
         {busy ? <span role="status" className="text-[12px] text-muted-foreground">{busy}</span> : null}
         <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('csv')}><FileDown aria-hidden="true" className="size-3.5" />CSV</Button>
         <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('pdf')}><FileDown aria-hidden="true" className="size-3.5" />PDF</Button>
         <Button type="button" size="sm" disabled={busy !== null} onClick={() => void save('xlsx')}>{busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}{tr("{0}로 저장", ['XLSX'])}</Button>
-        <Button type="button" variant="outline" size="sm" aria-label={tr("문서 닫기")} onClick={() => { if (!dirty || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); sessionRef.current = null; setOpened(null); setDirty(false) } }}><X aria-hidden="true" className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="sm" aria-label={tr("문서 닫기")} onClick={() => { if ((!dirty && !typing) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); sessionRef.current = null; setOpened(null); setDirty(false) } }}><X aria-hidden="true" className="size-3.5" /></Button>
       </div>
       <div role="toolbar" aria-label={tr("서식 도구")} className="scroll-slim flex items-center gap-0.5 overflow-x-auto border-b border-border px-2 py-1">
         <button type="button" className={tool} aria-label={tr("실행 취소")} title={tr("실행 취소")} disabled={!active.canUndo} onClick={() => history('undo')}><Undo2 className="size-4" /></button>
@@ -311,11 +320,11 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
       </div>
       <div className="flex items-center gap-2 border-b border-border px-2 py-1">
         <span className="w-20 shrink-0 text-center font-mono text-[12px]">{rangeName(selection)}</span>
-        <input aria-label={tr("셀 내용")} value={shown} onChange={(event) => setEditing(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value, 'down') } if (event.key === 'Escape') setEditing(null) }} className="h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-background px-2 text-[13px] outline-none focus:border-foreground" />
+        <input data-formula aria-label={tr("셀 내용")} value={shown} onChange={(event) => setEditing(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value, 'down') } if (event.key === 'Escape') setEditing(null) }} className="h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-background px-2 text-[13px] outline-none focus:border-foreground" />
         {editing !== null ? <Button type="button" size="sm" onClick={() => commit(editing, null)}>{tr("적용")}</Button> : null}
       </div>
       <div className="h-[62dvh] min-h-80">
-        <SheetGrid session={active} version={version} selection={selection} cursor={cursor} editing={editing} onSelect={select} onEditing={setEditing} onCommit={commit} onKey={onKey} onCopy={copy} onPaste={(text) => { if (text) act((session) => { const range = session.paste(cursor.row, cursor.column, text); setSelection(range) }) }} onWidth={(column, width) => act((session) => session.apply((sheet) => sheet.setColumnWidth(column, width)))} />
+        <SheetGrid session={active} version={version} selection={selection} cursor={cursor} editing={editing} onSelect={select} onEditing={setEditing} onCommit={commit} onKey={onKey} onSave={() => void save('xlsx')} onCopy={copy} onPaste={(text) => { if (text) act((session) => { const range = session.paste(cursor.row, cursor.column, text); setSelection(range) }) }} onWidth={(column, width) => act((session) => session.apply((sheet) => sheet.setColumnWidth(column, width)))} />
       </div>
       <div className="flex items-center gap-1 border-t border-border px-2 py-1.5">
         <div role="tablist" aria-label={tr("시트")} className="scroll-slim flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">

@@ -382,6 +382,23 @@ await test('Excel: 셀 고치기 → 합계 다시 계산 → XLSX 저장 후 �
   return saved.name
 })
 
+await test('Excel: Enter를 누르지 않고 저장·서식·시트 전환을 눌러도 입력이 남음', async () => {
+  const type = async (cell, text) => { await clickCell(cell); await page.keyboard.type(text) }
+  await type('C6', 'before-save')
+  const before = await stored(page)
+  await page.getByRole('button', { name: 'XLSX로 저장' }).click()
+  const saved = await waitNew(page, before.length)
+  const { unzipSync, strFromU8 } = await import('fflate')
+  expect(strFromU8(unzipSync(new Uint8Array(await bytesOf(page, saved.id)))['xl/sharedStrings.xml']).includes('before-save'), '입력 중이던 값이 저장되지 않음')
+  await type('C7', 'before-tab')
+  await page.getByRole('tab', { name: '요약' }).click()
+  await page.getByRole('tab', { name: '정산서' }).click()
+  expect((await cellAt('C7').innerText()) === 'before-tab' && (await cellAt('C6').innerText()) === 'before-save', '시트를 옮기니 입력이 사라짐')
+  await type('C8', 'before-bold')
+  await page.getByRole('button', { name: '굵게' }).click()
+  expect((await cellAt('C8').innerText()) === 'before-bold' && (await cellAt('C8').evaluate((node) => getComputedStyle(node).fontWeight)) === '700', '서식 단추')
+})
+
 await test('Excel: 정렬·필터·중복 제거·자료 합치기 화면', async () => {
   await page.getByRole('tab', { name: '명단' }).click()
   await clickCell('B3')
@@ -417,7 +434,7 @@ await test('Excel: PDF·CSV 내보내기와 시트 이름 바꾸기', async () =
   const csv = await waitNew(page, before)
   expect((await bytesOf(page, csv.id)).toString('utf8').includes('한글 조합 입력'), 'CSV 내용')
   await page.getByRole('button', { name: '시트 이름·삭제' }).click()
-  await page.getByLabel('시트 이름').fill('2026 정산')
+  await page.getByRole('textbox', { name: '시트 이름' }).fill('2026 정산')
   await page.locator('dialog[open]').getByRole('button', { name: '저장' }).click()
   await page.getByRole('tab', { name: '요약' }).click()
   await clickCell('B2')
