@@ -6,7 +6,13 @@ import '../globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  icons: { apple: '/icons/icon-192.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: { url: '/icons/apple-touch-icon.png', sizes: '180x180' },
+  },
   title: {
     default: 'DOITGO — LESS PAPERWORK, MORE LIFE.',
     template: '%s · DOITGO',
