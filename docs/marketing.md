@@ -3,25 +3,25 @@
 링크의 `SITE`는 실제 주소로 바꾸세요. 가짜 후기·사용자 수·보안 인증 표현은 넣지 않았습니다. 커뮤니티마다 홍보 규칙이 다르니 게시 전에 확인하세요.
 
 ## Product Hunt
-- Name: PAPERLY
+- Name: DOITGO
 - Tagline (≤60): Edit, sign and merge PDFs in your browser
-- Description: PAPERLY is a black-and-white, no-account PDF workspace. Add text and signature images, merge, split, rotate and convert. Files are processed in your browser instead of being sent to our server. It does not do OCR, compression or certificate-based e-signatures (yet).
-- First comment: I built PAPERLY to keep everyday paperwork in one flow. It's an early release, available in English and Korean. What breaks with your PDFs? SITE/en
+- Description: DOITGO is a black-and-white, no-account PDF workspace. Add text and signature images, merge, split, rotate and convert. Files are processed in your browser instead of being sent to our server. It does not do OCR, compression or certificate-based e-signatures (yet).
+- First comment: I built DOITGO to keep everyday paperwork in one flow. It's an early release, available in English and Korean. What breaks with your PDFs? SITE/en
 
 ## AlternativeTo
-PAPERLY is a free browser-based PDF tool for adding text and signature images, merging, splitting, rotating and converting PDFs. No account required; documents are processed locally in the browser. Platforms: Web. Languages: English, Korean.
+DOITGO is a free browser-based PDF tool for adding text and signature images, merging, splitting, rotating and converting PDFs. No account required; documents are processed locally in the browser. Platforms: Web. Languages: English, Korean.
 
 ## Reddit (자기 홍보를 허용하는 게시판에서만)
 **Title:** I made a PDF editor that processes files in the browser — looking for people to break it
 **Body:** It adds text/signature images, merges, splits and rotates PDFs without an account. No OCR, no compression, no certificate signatures. I'm the developer and I'd like bug reports, especially with unusual PDFs (please don't send me the files). SITE/en/beta
 
 ## Google Play (영문)
-- App name (≤30): PAPERLY: PDF Edit & Sign
+- App name (≤30): DOITGO: PDF Edit & Sign
 - Short description (≤80): Add text and signatures, merge and split PDFs on your device. No account.
-- Full description: PAPERLY keeps everyday PDF tasks in one place: add text, images and signature images; reorder, rotate, delete, merge and split pages; turn images into PDF (A4, US Letter, US Legal) and PDF pages into images or text. Documents are processed on your device. PAPERLY does not offer OCR, editing of existing PDF text, compression or certificate-based digital signatures.
+- Full description: DOITGO keeps everyday PDF tasks in one place: add text, images and signature images; reorder, rotate, delete, merge and split pages; turn images into PDF (A4, US Letter, US Legal) and PDF pages into images or text. Documents are processed on your device. DOITGO does not offer OCR, editing of existing PDF text, compression or certificate-based digital signatures.
 
 ## App Store (영문)
-- Name (≤30): PAPERLY: PDF Edit & Sign
+- Name (≤30): DOITGO: PDF Edit & Sign
 - Subtitle (≤30): Sign, merge and convert PDFs
 - Keywords (≤100): pdf,sign,signature,merge,split,rotate,editor,convert,document,form,paperwork
 - Description: Google Play 전체 설명과 동일

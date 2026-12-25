@@ -76,7 +76,7 @@ export async function buildInspectionReportPdf(result: InspectionResult): Promis
 
   return generatePdf(blocks, {
     title: tr("호환성 검사 리포트 · {0}", [result.fileName]),
-    footerLeft: tr("PAPERLY · 호환성 검사 리포트"),
+    footerLeft: tr("DOITGO · 호환성 검사 리포트"),
     footerRight: result.fileName,
   })
 }
@@ -138,7 +138,7 @@ export async function buildValidationReportPdf(input: ValidationReportInput): Pr
 
   return generatePdf(blocks, {
     title: tr("제출 전 검증 리포트 · {0}", [input.fileName]),
-    footerLeft: tr("PAPERLY · 제출 전 검증 리포트"),
+    footerLeft: tr("DOITGO · 제출 전 검증 리포트"),
     footerRight: input.fileName,
   })
 }

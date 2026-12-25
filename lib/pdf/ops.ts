@@ -1,93 +1,85 @@
-import { PDFDocument, degrees } from 'pdf-lib'
+import { PDFDocument, PDFName, degrees } from 'pdf-lib'
+import { appendPages, arrangePages, getPageBox, loadForEdit, readTraits, removeUnusedObjects, stampEdited, type Bytes } from './document'
 import { tr } from '@/lib/i18n'
 import { getPaper, PAPER } from '@/lib/paper'
 
+type PdfOutput = { bytes: Uint8Array; pageCount: number }
 
-function toCopy(bytes: ArrayBuffer | Uint8Array): Uint8Array {
-  return bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes.slice(0))
+/** 원본 양식 칸의 모양을 다시 만들지 않고 저장합니다. */
+async function finish(doc: PDFDocument): Promise<PdfOutput> {
+  stampEdited(doc)
+  await doc.flush()
+  removeUnusedObjects(doc)
+  return { bytes: await doc.save({ updateFieldAppearances: false }), pageCount: doc.getPageCount() }
 }
 
-function stampMetadata(doc: PDFDocument, title: string): void {
+function stampNew(doc: PDFDocument, title: string): void {
   doc.setTitle(title)
-  doc.setAuthor('PAPERLY')
-  doc.setCreator('PAPERLY')
-  doc.setProducer('PAPERLY')
+  doc.setCreator('DOITGO')
+  doc.setProducer('DOITGO')
   doc.setCreationDate(new Date())
 }
 
-export async function inspectPdfLib(bytes: ArrayBuffer | Uint8Array): Promise<{ pageCount: number }> {
-  const doc = await PDFDocument.load(toCopy(bytes), { updateMetadata: false })
-  return { pageCount: doc.getPageCount() }
+export async function inspectPdfLib(bytes: Bytes): Promise<{ pageCount: number }> {
+  return { pageCount: (await loadForEdit(bytes)).getPageCount() }
 }
 
-export async function mergePdfBytes(
-  items: { bytes: ArrayBuffer | Uint8Array }[],
-  title = tr("PAPERLY 병합 문서"),
-): Promise<{ bytes: Uint8Array; pageCount: number }> {
+export async function mergePdfBytes(items: { bytes: Bytes }[], title = tr("DOITGO 병합 문서")): Promise<PdfOutput> {
+  if (items.length === 0) throw new Error(tr("PDF를 두 개 이상 추가하세요."))
   const out = await PDFDocument.create()
-  for (const item of items) {
-    const source = await PDFDocument.load(toCopy(item.bytes))
-    const pages = await out.copyPages(source, source.getPageIndices())
-    pages.forEach((page) => out.addPage(page))
-  }
-  stampMetadata(out, title)
-  return { bytes: await out.save(), pageCount: out.getPageCount() }
+  for (const item of items) await appendPages(out, await loadForEdit(item.bytes))
+  stampNew(out, title)
+  return finish(out)
 }
 
-export async function extractPdfPages(
-  bytes: ArrayBuffer | Uint8Array,
-  pageIndices: number[],
-  title = tr("PAPERLY 추출 문서"),
-): Promise<{ bytes: Uint8Array; pageCount: number }> {
-  const source = await PDFDocument.load(toCopy(bytes))
-  const valid = pageIndices.filter((index) => index >= 0 && index < source.getPageCount())
+async function keepPages(bytes: Bytes, indices: number[]): Promise<PdfOutput> {
+  const doc = await loadForEdit(bytes)
+  arrangePages(doc, indices.map((sourceIndex) => ({ sourceIndex })))
+  // 책갈피는 빠진 페이지를 가리킬 수 있어 일부만 뽑은 파일에서는 뺍니다.
+  doc.catalog.delete(PDFName.of('Outlines'))
+  return finish(doc)
+}
+
+export async function extractPdfPages(bytes: Bytes, pageIndices: number[]): Promise<PdfOutput> {
+  const total = (await loadForEdit(bytes)).getPageCount()
+  const valid = pageIndices.filter((index) => index >= 0 && index < total)
   if (valid.length === 0) throw new Error(tr("선택한 페이지가 없습니다."))
-  const out = await PDFDocument.create()
-  const copied = await out.copyPages(source, valid)
-  copied.forEach((page) => out.addPage(page))
-  stampMetadata(out, title)
-  return { bytes: await out.save(), pageCount: out.getPageCount() }
+  return keepPages(bytes, valid)
 }
 
 export async function splitPdfIntoRanges(
-  bytes: ArrayBuffer | Uint8Array,
-  ranges: number[][],
-  baseTitle = tr("PAPERLY 분할 문서"),
-): Promise<{ label: string; bytes: Uint8Array; pageCount: number }[]> {
-  const source = await PDFDocument.load(toCopy(bytes))
+  bytes: Bytes, ranges: number[][],
+): Promise<{ label: string; bytes: Uint8Array; pageCount: number; indices: number[] }[]> {
+  const source = await loadForEdit(bytes)
   const totalPages = source.getPageCount()
-  const outputs: { label: string; bytes: Uint8Array; pageCount: number }[] = []
-
+  // 양식이 있으면 칸이 사라지지 않도록 원본을 직접 줄이고, 아니면 빠른 복사 방식을 씁니다.
+  const inPlace = readTraits(source).hasForm || ranges.length <= 8
+  const outputs: { label: string; bytes: Uint8Array; pageCount: number; indices: number[] }[] = []
   for (const range of ranges) {
-    const valid = range.filter((index) => index >= 0 && index < totalPages)
-    if (valid.length === 0) continue
-    const out = await PDFDocument.create()
-    const copied = await out.copyPages(source, valid)
-    copied.forEach((page) => out.addPage(page))
-    const label =
-      valid.length > 1 ? `${valid[0] + 1}-${valid[valid.length - 1] + 1}` : `${valid[0] + 1}`
-    stampMetadata(out, `${baseTitle} ${label}`)
-    outputs.push({ label, bytes: await out.save(), pageCount: valid.length })
+    const indices = range.filter((index) => index >= 0 && index < totalPages)
+    if (indices.length === 0) continue
+    const label = indices.length > 1 ? `${indices[0] + 1}-${indices[indices.length - 1] + 1}` : `${indices[0] + 1}`
+    let result: PdfOutput
+    if (inPlace) result = await keepPages(bytes, indices)
+    else {
+      const out = await PDFDocument.create()
+      for (const page of await out.copyPages(source, indices)) out.addPage(page)
+      stampNew(out, source.getTitle() ?? '')
+      result = await finish(out)
+    }
+    outputs.push({ label, indices, ...result })
   }
-
   if (outputs.length === 0) throw new Error(tr("분할할 페이지 범위를 확인해 주세요."))
   return outputs
 }
 
-export async function rotatePdfPages(
-  bytes: ArrayBuffer | Uint8Array,
-  rotations: Record<number, number>,
-  title = tr("PAPERLY 회전 문서"),
-): Promise<{ bytes: Uint8Array; pageCount: number }> {
-  const doc = await PDFDocument.load(toCopy(bytes))
+export async function rotatePdfPages(bytes: Bytes, rotations: Record<number, number>): Promise<PdfOutput> {
+  const doc = await loadForEdit(bytes)
   doc.getPages().forEach((page, index) => {
     const delta = rotations[index] ?? 0
-    if (!delta) return
-    const current = page.getRotation().angle
-    page.setRotation(degrees(((current + delta) % 360 + 360) % 360))
+    if (delta) page.setRotation(degrees(getPageBox(page, delta).rotation))
   })
-  stampMetadata(doc, title)
-  return { bytes: await doc.save(), pageCount: doc.getPageCount() }
+  return finish(doc)
 }
 
 export type ImageInput = {
@@ -148,7 +140,7 @@ export async function imagesToPdfBytes(
     })
   }
 
-  stampMetadata(doc, options.title ?? tr("PAPERLY 이미지 PDF"))
+  stampNew(doc, options.title ?? tr("DOITGO 이미지 PDF"))
   return { bytes: await doc.save(), pageCount: doc.getPageCount() }
 }
 

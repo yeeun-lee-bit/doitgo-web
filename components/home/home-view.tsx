@@ -110,7 +110,7 @@ export function HomeView() {
         })
       }
     } catch (error) {
-      console.error('[PAPERLY] home intake failed', error)
+      console.error('[DOITGO] home intake failed', error)
       toast({
         title: tr("파일을 열지 못했습니다"),
         description: describePdfError(error),

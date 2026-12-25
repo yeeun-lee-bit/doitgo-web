@@ -10,7 +10,7 @@ export function LocaleGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const locale = getLocale()
     document.documentElement.lang = locale
-    if (locale === 'en') document.title = 'PAPERLY'
+    if (locale === 'en') document.title = 'DOITGO'
     setReady(true)
   }, [])
 

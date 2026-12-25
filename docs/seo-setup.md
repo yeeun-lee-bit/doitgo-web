@@ -7,7 +7,7 @@ SEO 내용은 `main` 브랜치에 푸시해 Cloudflare Pages 운영 배포가 �
 
 | 이름 | 값 | 필수 |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | 실제 대표 주소(예: `https://paperly.pages.dev`) | 권장. 없으면 `https://paperly.pages.dev` 사용 |
+| `NEXT_PUBLIC_SITE_URL` | 실제 대표 주소(예: `https://doitgo.pages.dev`) | 권장. 없으면 `https://doitgo.pages.dev` 사용 |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | 문의 메일 | 문의·베타 의견 접수용 (선택) |
 | `NEXT_PUBLIC_FEEDBACK_URL` | 설문(Google Forms 등) 주소 | 선택 |
 
@@ -20,11 +20,11 @@ Vercel Analytics와 `NEXT_PUBLIC_ANALYTICS`는 이 웹 저장소에서 사용하
 - `app/robots.ts` → `/robots.txt`: `/editor`와 `/app/` 제외, `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Googlebot`, `Bingbot` 허용
 - `lib/site/config.ts`의 `pageMetadata()`: 페이지별 canonical, `hreflang`(ko/en/x-default), Open Graph, Twitter 카드
 - JSON-LD: 홈(Organization/WebSite/SoftwareApplication), 기능 상세(SoftwareApplication), 기능 목록(CollectionPage), FAQ(FAQPage), 문의(ContactPage)
-- `NEXT_PUBLIC_SITE_URL`이 비어 있으면 모든 절대 주소가 `https://paperly.pages.dev`를 사용합니다.
+- `NEXT_PUBLIC_SITE_URL`이 비어 있으면 모든 절대 주소가 `https://doitgo.pages.dev`를 사용합니다.
 
 ## 3. Google Search Console
 
-1. https://search.google.com/search-console 에서 속성 추가. 직접 산 도메인이 있으면 "도메인" 속성(DNS TXT), 없으면 "URL 접두어" 속성(`https://paperly.pages.dev`).
+1. https://search.google.com/search-console 에서 속성 추가. 직접 산 도메인이 있으면 "도메인" 속성(DNS TXT), 없으면 "URL 접두어" 속성(`https://doitgo.pages.dev`).
 2. URL 접두어 방식은 HTML 확인 파일을 `public/`에 넣고 배포해 소유권을 확인합니다.
 3. Sitemaps에 `sitemap.xml` 제출.
 4. URL 검사에서 `/`, `/en/`, `/features/edit-pdf/`, `/en/features/edit-pdf/` 색인 요청.

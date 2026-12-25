@@ -21,11 +21,11 @@ function jsonLd(locale: Locale) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'PAPERLY', url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
-      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'PAPERLY', url: SITE_URL, inLanguage: ['ko', 'en'], publisher: { '@id': `${SITE_URL}/#org` } },
+      { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'LY STUDIO', brand: { '@type': 'Brand', name: 'DOITGO', slogan: 'Do it. On the go.' }, url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
+      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'DOITGO', url: SITE_URL, inLanguage: ['ko', 'en'], publisher: { '@id': `${SITE_URL}/#org` } },
       {
         '@type': 'SoftwareApplication',
-        name: 'PAPERLY',
+        name: 'DOITGO',
         url,
         inLanguage: locale,
         applicationCategory: 'BusinessApplication',
@@ -58,7 +58,7 @@ function faqs(t: (text: string) => string) {
   return [
     {
       question: t('파일이 서버로 업로드되나요?'),
-      answer: t('아니요. PAPERLY는 파일을 서버로 전송하지 않습니다. PDF 렌더링, 편집, 변환, 서명, 검증까지 모든 처리가 브라우저 안에서 실행됩니다.'),
+      answer: t('아니요. DOITGO는 파일을 서버로 전송하지 않습니다. PDF 렌더링, 편집, 변환, 서명, 검증까지 모든 처리가 브라우저 안에서 실행됩니다.'),
     },
     {
       question: t('회원가입이 필요한가요?'),
@@ -70,7 +70,7 @@ function faqs(t: (text: string) => string) {
     },
     {
       question: t('PDF의 원본 글자를 직접 수정할 수 있나요?'),
-      answer: t('아니요. PAPERLY의 PDF 편집은 텍스트·서명 오버레이와 페이지 순서·회전·삭제 방식입니다. 원본 텍스트를 다시 쓰는 편집이나 스캔 문서의 글자 인식(OCR)은 아직 지원하지 않습니다.'),
+      answer: t('아니요. DOITGO의 PDF 편집은 텍스트·서명 오버레이와 페이지 순서·회전·삭제 방식입니다. 원본 텍스트를 다시 쓰는 편집이나 스캔 문서의 글자 인식(OCR)은 아직 지원하지 않습니다.'),
     },
     {
       question: t('작업한 파일은 어디에 저장되나요?'),
@@ -125,7 +125,7 @@ function Hero({ locale }: { locale: Locale }) {
     <section aria-labelledby="hero-title" className="border-b border-border">
       <div className="page-shell pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
         <div className="flex items-center justify-between gap-4">
-          <p className="eyebrow">Paperly — PDF &amp; document workspace</p>
+          <p className="eyebrow">DOITGO — PDF &amp; document workspace</p>
           <p className="hidden font-mono text-[11px] text-muted-foreground md:block">
             {t('무료 · 회원가입 없음 · 설치 없음')}
           </p>
@@ -134,11 +134,11 @@ function Hero({ locale }: { locale: Locale }) {
         <div className="mt-7 grid gap-8 lg:grid-cols-12 lg:items-end">
           <h1
             id="hero-title"
-            className="text-balance font-extrabold uppercase leading-[0.86] tracking-[-0.055em] text-[clamp(3rem,9.6vw,8.4rem)] lg:col-span-8"
+            className="text-balance font-extrabold leading-[0.86] tracking-[-0.055em] text-[clamp(3rem,9.6vw,8.4rem)] lg:col-span-8"
           >
-            Less paperwork,
+            Do it.
             <br />
-            more life.
+            On the go.
           </h1>
           <div className="lg:col-span-4 lg:pb-2">
             <p className="max-w-[34ch] text-pretty text-[18px] font-medium leading-[1.55] tracking-[-0.02em] sm:text-[21px]">
@@ -436,7 +436,7 @@ function Privacy({ locale }: { locale: Locale }) {
               {t('당신의 브라우저에만.')}
             </>
           }
-          description={t('PAPERLY는 파일을 서버로 업로드하지 않습니다. PDF 해석, 편집, 변환, 서명, 검증까지 모든 처리가 이 기기 안에서 실행됩니다.')}
+          description={t('DOITGO는 파일을 서버로 업로드하지 않습니다. PDF 해석, 편집, 변환, 서명, 검증까지 모든 처리가 이 기기 안에서 실행됩니다.')}
         />
 
         <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-16">
@@ -468,7 +468,7 @@ function Privacy({ locale }: { locale: Locale }) {
 
           <div className="lg:col-span-7">
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-background/45">
-              {t('PAPERLY의 원칙')}
+              {t('DOITGO의 원칙')}
             </p>
             <div className="mt-5 grid gap-8 sm:grid-cols-3">
               {principles.map((principle) => (
@@ -505,12 +505,12 @@ function Scope({ locale }: { locale: Locale }) {
               {t('없는 일.')}
             </>
           }
-          description={t('문서 도구는 무엇을 하지 않는지가 무엇을 하는지만큼 중요합니다. PAPERLY의 지원 범위를 그대로 적었습니다.')}
+          description={t('문서 도구는 무엇을 하지 않는지가 무엇을 하는지만큼 중요합니다. DOITGO의 지원 범위를 그대로 적었습니다.')}
         />
 
         <div className="mt-12 overflow-x-auto">
           <table className="w-full min-w-[640px] border-collapse text-left">
-            <caption className="sr-only">{t('PAPERLY 기능별 지원 범위')}</caption>
+            <caption className="sr-only">{t('DOITGO 기능별 지원 범위')}</caption>
             <thead>
               <tr className="border-y border-foreground">
                 <th scope="col" className="py-3 pr-6 text-xs font-semibold">{t('작업')}</th>
@@ -596,7 +596,7 @@ function FinalCta({ locale }: { locale: Locale }) {
     <section className="border-t border-border">
       <div className="page-shell pb-16 pt-20 lg:pb-20 lg:pt-24">
         <p className="eyebrow">Start now</p>
-        <h2 className="mt-5 max-w-[16ch] text-balance text-[38px] font-extrabold uppercase leading-[0.92] tracking-[-0.05em] sm:text-[64px] lg:text-[84px]">
+        <h2 className="mt-5 max-w-[16ch] text-balance text-[38px] font-extrabold leading-[0.92] tracking-[-0.05em] sm:text-[64px] lg:text-[84px]">
           {t('문서는 이제,')}
           <br />
           {t('브라우저에서 끝냅니다.')}

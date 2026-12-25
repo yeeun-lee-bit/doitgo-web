@@ -21,7 +21,7 @@ export async function createBackup(): Promise<Blob> {
     return out
   }
   const manifest = {
-    app: 'PAPERLY',
+    app: 'DOITGO',
     version: 1,
     documents: await pack('documents', dump.documents),
     signatures: await pack('signatures', dump.signatures),
@@ -36,7 +36,7 @@ type Packed = { id: string; path: string; type: string; name: string }
 
 export async function restoreBackup(file: File): Promise<{ documents: number; signatures: number }> {
   if (file.size > MAX_BACKUP + 10 * 1024 * 1024) throw new Error(tr("백업 파일이 너무 큽니다."))
-  const invalid = new Error(tr("PAPERLY 백업 파일이 아니거나 손상되었습니다."))
+  const invalid = new Error(tr("DOITGO 백업 파일이 아니거나 손상되었습니다."))
   let entries
   let manifest
   try {
@@ -46,7 +46,7 @@ export async function restoreBackup(file: File): Promise<{ documents: number; si
     throw invalid
   }
   const lists = ['documents', 'signatures', 'activity', 'settings'] as const
-  if (manifest?.app !== 'PAPERLY' || manifest.version !== 1 || !lists.every((k) => Array.isArray(manifest[k]))) {
+  if (!['DOITGO', 'PAPERLY'].includes(manifest?.app) || manifest.version !== 1 || !lists.every((k) => Array.isArray(manifest[k]))) {
     throw invalid
   }
   const unpack = (items: Packed[]) =>

@@ -1,6 +1,6 @@
 # Cloudflare Pages 배포 가이드
 
-PAPERLY Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Cloudflare Pages 무료 플랜에서 그대로 동작합니다.
+DOITGO Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Cloudflare Pages 무료 플랜에서 그대로 동작합니다.
 서버 런타임·환경별 서버 코드·유료 애드온이 필요하지 않습니다.
 
 ## 1. 준비
@@ -22,10 +22,10 @@ PAPERLY Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Clo
 | Build command | `pnpm build` |
 | Build output directory | `out` |
 | Root directory | 저장소 루트 (비워 둠) |
-| 환경 변수 | `NEXT_PUBLIC_SITE_URL` = `https://paperly.pages.dev` (선택) |
+| 환경 변수 | `NEXT_PUBLIC_SITE_URL` = `https://doitgo.pages.dev` (선택) |
 
 4. **Save and Deploy**를 누릅니다. 첫 배포가 끝나면 `https://<프로젝트>.pages.dev` 주소가 나옵니다.
-5. 프로젝트 이름을 `paperly`로 만들면 목표 주소 `https://paperly.pages.dev`로 바로 배포됩니다. 이미 다른 프로젝트가 그 이름을 쓰고 있다면 **Custom domains**에서 원하는 도메인을 연결하세요.
+5. 프로젝트 이름을 `doitgo`로 만들면 목표 주소 `https://doitgo.pages.dev`로 바로 배포됩니다. 이미 다른 프로젝트가 그 이름을 쓰고 있다면 **Custom domains**에서 원하는 도메인을 연결하세요.
 
 > Node 버전은 Pages 프로젝트의 **Settings → Environment variables**에서 `NODE_VERSION=22`로 고정할 수 있습니다. `package.json`의 `engines.node`도 `>=22`로 지정되어 있습니다.
 
@@ -33,7 +33,7 @@ PAPERLY Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Clo
 
 | 이름 | 값 | 설명 |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://paperly.pages.dev` | canonical·hreflang·sitemap·OG 주소의 기준. 비워 두면 이 주소를 기본값으로 사용합니다. |
+| `NEXT_PUBLIC_SITE_URL` | `https://doitgo.pages.dev` | canonical·hreflang·sitemap·OG 주소의 기준. 비워 두면 이 주소를 기본값으로 사용합니다. |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | 문의 받을 메일 | 문의/베타 양식의 `이메일로 보내기` 버튼을 켭니다. (선택) |
 | `NEXT_PUBLIC_FEEDBACK_URL` | 설문 주소 | 문의/베타 양식의 `온라인 설문 열기` 버튼을 켭니다. (선택) |
 
@@ -46,7 +46,7 @@ Git 연동 없이 로컬 빌드 결과를 바로 올릴 수도 있습니다.
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-npx wrangler pages deploy out --project-name=paperly
+npx wrangler pages deploy out --project-name=doitgo
 ```
 
 - 처음 실행하면 Cloudflare 로그인(브라우저)이 필요합니다. CI에서는 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID` 환경 변수를 사용합니다.
@@ -66,7 +66,7 @@ npx wrangler pages deploy out --project-name=paperly
   - `/signature.html` → `/app/signature/`
   - `/formatter.html` → `/app/format/`
 
-헤더를 바꾼 뒤에는 반드시 새로 배포하고 `curl -I https://paperly.pages.dev/`로 확인하세요.
+헤더를 바꾼 뒤에는 반드시 새로 배포하고 `curl -I https://doitgo.pages.dev/`로 확인하세요.
 Cloudflare 대시보드의 Transform Rules에서 같은 헤더를 중복으로 설정하지 마세요. 한 곳에서만 관리합니다.
 
 ### CSP를 조정해야 할 때
@@ -86,15 +86,15 @@ Cloudflare 대시보드의 Transform Rules에서 같은 헤더를 중복으로 �
 
 - `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png`, `/sw.js`가 `public/`에서 그대로 배포됩니다.
 - `sw.js`는 네트워크 우선이며 실패할 때만 캐시를 사용합니다. 문서 데이터는 캐시하지 않습니다.
-- 서비스 워커가 이전 캐시를 물고 있으면 Cloudflare 대시보드 **Caching → Purge Everything** 후 브라우저를 새로고침하세요. 캐시 이름은 `paperly-web-v1`입니다.
+- 서비스 워커가 이전 캐시를 물고 있으면 Cloudflare 대시보드 **Caching → Purge Everything** 후 브라우저를 새로고침하세요. 캐시 이름은 `doitgo-web-v2`입니다.
 
 ## 7. 배포 후 확인 체크리스트
 
 ```bash
-curl -I https://paperly.pages.dev/ | grep -i "content-security-policy\|x-frame-options\|strict-transport"
-curl -s https://paperly.pages.dev/sitemap.xml | head
-curl -s https://paperly.pages.dev/robots.txt
-curl -sI https://paperly.pages.dev/pdf-tools.html | head -1   # 301 → /app/organize/
+curl -I https://doitgo.pages.dev/ | grep -i "content-security-policy\|x-frame-options\|strict-transport"
+curl -s https://doitgo.pages.dev/sitemap.xml | head
+curl -s https://doitgo.pages.dev/robots.txt
+curl -sI https://doitgo.pages.dev/pdf-tools.html | head -1   # 301 → /app/organize/
 ```
 
 - [ ] `/`, `/en/`, `/features/edit-pdf/`, `/en/features/edit-pdf/`, `/guide/`, `/faq/`, `/contact/`, `/privacy/`, `/terms/` 모두 200
@@ -108,7 +108,7 @@ curl -sI https://paperly.pages.dev/pdf-tools.html | head -1   # 301 → /app/org
 
 ## 8. Google Search Console · Bing
 
-1. [Google Search Console](https://search.google.com/search-console)에서 URL 접두어 속성으로 `https://paperly.pages.dev` 추가
+1. [Google Search Console](https://search.google.com/search-console)에서 URL 접두어 속성으로 `https://doitgo.pages.dev` 추가
 2. 소유권 확인 파일을 `public/`에 넣고 재배포하거나 DNS 확인 방식 사용
 3. Sitemaps에 `sitemap.xml` 제출
 4. [Bing Webmaster Tools](https://www.bing.com/webmasters)에서 Search Console 가져오기 후 sitemap 확인

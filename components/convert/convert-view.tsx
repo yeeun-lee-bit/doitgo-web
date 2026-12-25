@@ -231,7 +231,7 @@ export function ConvertView() {
       })
       toast({ title: tr("PDF를 만들었습니다"), description: tr("내 문서에 저장했습니다."), tone: 'success' })
     } catch (error) {
-      console.error('[PAPERLY] images to pdf failed', error)
+      console.error('[DOITGO] images to pdf failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -281,7 +281,7 @@ export function ConvertView() {
         tr("{0}페이지를 PNG로 변환해 ZIP으로 묶었습니다. ({1} DPI)", [rendered.length, dpi]),
       )
     } catch (error) {
-      console.error('[PAPERLY] pdf to images failed', error)
+      console.error('[DOITGO] pdf to images failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -303,7 +303,7 @@ export function ConvertView() {
       const text = extracted.text.replace(/\n{3,}/g, '\n\n').trim()
       if (!text) {
         throw new Error(
-          tr("텍스트를 찾지 못했습니다. 스캔 이미지로 된 PDF는 OCR이 필요하며, PAPERLY는 OCR을 지원하지 않습니다."),
+          tr("텍스트를 찾지 못했습니다. 스캔 이미지로 된 PDF는 OCR이 필요하며, DOITGO는 OCR을 지원하지 않습니다."),
         )
       }
       const content = `${text}\n`
@@ -322,7 +322,7 @@ export function ConvertView() {
         tr("PDF {0}페이지에서 텍스트를 추출했습니다. ({1})", [extracted.pageCount, summary]),
       )
     } catch (error) {
-      console.error('[PAPERLY] pdf to text failed', error)
+      console.error('[DOITGO] pdf to text failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -361,7 +361,7 @@ export function ConvertView() {
         tr("HWPX에서 텍스트를 추출했습니다. ({0}) — 서식과 표 배치는 보존되지 않습니다.", [summary]),
       )
     } catch (error) {
-      console.error('[PAPERLY] hwpx to text failed', error)
+      console.error('[DOITGO] hwpx to text failed', error)
       toast({
         title: tr("변환하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),

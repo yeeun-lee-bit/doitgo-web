@@ -112,8 +112,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <div className="grid gap-12 pb-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <Wordmark className="text-[24px] text-background" href={localized('/', locale)} />
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-background/45">
-              Less paperwork, more life.
+            <p className="mt-4 font-mono text-[11px] tracking-[0.06em] text-background/45">
+              Do it. On the go.
             </p>
             <p className="mt-5 max-w-xs text-pretty text-[13.5px] leading-relaxed text-background/65">
               {t('PDF 편집, 서명, 변환, 제출 전 검증을 브라우저 안에서 끝내는 문서 작업 도구입니다.')}
@@ -171,9 +171,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-background/15 py-6 text-xs text-background/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>{t('© {0} PAPERLY. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em]">
-            paperly.pages.dev
+          <p>{t('© {0} LY STUDIO · DOITGO. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
+          <p className="font-mono text-[11px] tracking-[0.04em]">
+            doitgo.pages.dev
           </p>
         </div>
       </div>

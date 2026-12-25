@@ -1,11 +1,11 @@
-# PAPERLY Web
+# DOITGO Web
 
-LESS PAPERWORK, MORE LIFE.
+Do it. On the go.
 
-PAPERLY는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
+DOITGO는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
 (Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · pdf-lib · PDF.js · IndexedDB · SWR · Zustand)
 
-- 운영 주소: https://paperly.pages.dev (Cloudflare Pages 정적 호스팅)
+- 운영 주소: https://doitgo.pages.dev (Cloudflare Pages 정적 호스팅)
 - 웹 전용 저장소: `yeeun-lee-bit/paperly-web` (private)
 - 기존 모바일 앱 저장소 `yeeun-lee-bit/applyform-ai`는 이 프로젝트에서 수정하지 않습니다.
 
@@ -32,15 +32,15 @@ pnpm preview                     # out/ 결과를 로컬에서 확인 (serve)
 |---|---|
 | 빌드 명령 | `pnpm build` |
 | 빌드 결과 디렉터리 | `out` |
-| 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://paperly.pages.dev` (선택) |
+| 환경 변수 | `NEXT_PUBLIC_SITE_URL=https://doitgo.pages.dev` (선택) |
 | 보안 헤더 | `public/_headers` → `out/_headers` |
 | 이전 주소 연결 | `public/_redirects` → `out/_redirects` |
 | Node 버전 | 22 이상 |
 
 Cloudflare Pages 대시보드에서 프로젝트를 만들고 Git 저장소(`yeeun-lee-bit/paperly-web`)를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
-Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=paperly`로 같은 결과를 올릴 수 있습니다.
+Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=doitgo`로 같은 결과를 올릴 수 있습니다.
 
-`NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://paperly.pages.dev`를 사용합니다.
+`NEXT_PUBLIC_SITE_URL`을 바꾸면 canonical·hreflang·sitemap·Open Graph 주소가 함께 바뀝니다. 값이 없으면 `https://doitgo.pages.dev`를 사용합니다.
 
 ## 디렉터리 구조
 

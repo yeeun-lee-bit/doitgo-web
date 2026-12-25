@@ -19,8 +19,8 @@ export type Feature = {
 const local: { q: Text; a: Text } = {
   q: { ko: '파일이 서버로 업로드되나요?', en: 'Are my files uploaded to a server?' },
   a: {
-    ko: '아니요. 문서 처리는 브라우저 안에서 실행되며 PAPERLY 서버로 파일을 보내지 않습니다.',
-    en: 'No. Documents are processed in your browser and are not sent to a PAPERLY server.',
+    ko: '아니요. 문서 처리는 브라우저 안에서 실행되며 DOITGO 서버로 파일을 보내지 않습니다.',
+    en: 'No. Documents are processed in your browser and are not sent to a DOITGO server.',
   },
 }
 
@@ -43,7 +43,7 @@ export const FEATURES: Feature[] = [
       en: ['Text already in the PDF cannot be rewritten.', 'OCR is not supported.', 'Password-protected or edit-restricted PDFs cannot be modified.'],
     },
     faq: [
-      { q: { ko: '원본 PDF의 오타를 고칠 수 있나요?', en: 'Can I fix a typo in the original text?' }, a: { ko: '원본 글자를 다시 쓰는 기능은 없습니다. 위에 새 텍스트를 올리는 방식입니다.', en: 'No. PAPERLY places new text on top of the page; it does not rewrite existing text.' } },
+      { q: { ko: '원본 PDF의 오타를 고칠 수 있나요?', en: 'Can I fix a typo in the original text?' }, a: { ko: '원본 글자를 다시 쓰는 기능은 없습니다. 위에 새 텍스트를 올리는 방식입니다.', en: 'No. DOITGO places new text on top of the page; it does not rewrite existing text.' } },
       local,
     ],
   },
@@ -65,7 +65,7 @@ export const FEATURES: Feature[] = [
       en: ['No identity verification, tamper detection or signature requests.', 'Use a dedicated e-signature service when certificate-based signing is required.'],
     },
     faq: [
-      { q: { ko: '이 서명은 법적 효력이 있나요?', en: 'Is this signature legally binding?' }, a: { ko: 'PAPERLY는 법적 효력을 보장하지 않습니다. 국가와 문서 종류에 따라 요건이 다르므로 상대방과 관련 법령을 확인하세요.', en: 'PAPERLY makes no claim of legal effect. Requirements differ by country and document type, so check with the recipient and applicable law.' } },
+      { q: { ko: '이 서명은 법적 효력이 있나요?', en: 'Is this signature legally binding?' }, a: { ko: 'DOITGO는 법적 효력을 보장하지 않습니다. 국가와 문서 종류에 따라 요건이 다르므로 상대방과 관련 법령을 확인하세요.', en: 'DOITGO makes no claim of legal effect. Requirements differ by country and document type, so check with the recipient and applicable law.' } },
       local,
     ],
   },
@@ -138,7 +138,7 @@ export const FEATURES: Feature[] = [
 ]
 
 export const GENERAL_FAQ: { q: Text; a: Text }[] = [
-  { q: { ko: 'PAPERLY는 무엇인가요?', en: 'What is PAPERLY?' }, a: { ko: 'PDF 편집, 서명 이미지 배치, 병합·분할·회전, 이미지·텍스트 변환을 브라우저 안에서 처리하는 문서 도구입니다.', en: 'A document tool that edits PDFs, places signature images, merges, splits, rotates and converts, all in your browser.' } },
+  { q: { ko: 'DOITGO는 무엇인가요?', en: 'What is DOITGO?' }, a: { ko: 'PDF 편집, 서명 이미지 배치, 병합·분할·회전, 이미지·텍스트 변환을 브라우저 안에서 처리하는 문서 도구입니다.', en: 'A document tool that edits PDFs, places signature images, merges, splits, rotates and converts, all in your browser.' } },
   { q: { ko: '무료인가요? 가입이 필요한가요?', en: 'Is it free? Do I need an account?' }, a: { ko: '현재는 무료이며 계정 없이 사용합니다.', en: 'It is currently free and works without an account.' } },
   local,
   { q: { ko: '작업한 문서는 어디에 저장되나요?', en: 'Where are my documents stored?' }, a: { ko: '사용 중인 브라우저의 로컬 저장소(IndexedDB)에 저장됩니다. 사이트 데이터를 지우면 함께 삭제되므로 필요한 파일은 내려받으세요.', en: "In your browser's local storage (IndexedDB). Clearing site data deletes them, so download what you need." } },

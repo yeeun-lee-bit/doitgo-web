@@ -341,7 +341,7 @@ export function SignatureView() {
       })
       router.push(`/editor?doc=${saved.id}&tool=signature&sig=${signature.id}`)
     } catch (error) {
-      console.error('[PAPERLY] open pdf for signature failed', error)
+      console.error('[DOITGO] open pdf for signature failed', error)
       toast({
         title: tr("PDF를 열 수 없습니다"),
         description: describePdfError(error),

@@ -14,7 +14,7 @@ const find = async (params: Props['params']) => {
 
 export async function generateMetadata({ params }: Props) {
   const f = await find(params)
-  return pageMetadata(`/features/${f.slug}`, 'en', `${f.title.en} | PAPERLY`, f.description.en)
+  return pageMetadata(`/features/${f.slug}`, 'en', `${f.title.en} | DOITGO`, f.description.en)
 }
 
 export default async function Page({ params }: Props) {

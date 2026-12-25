@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <a
-        href="#paperly-content"
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-[3px] focus:bg-foreground focus:px-3 focus:py-2 focus:text-sm focus:text-background"
       >
         {tr('본문으로 건너뛰기')}
@@ -122,9 +122,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/"
             className="inline-flex items-baseline rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            aria-label={tr('PAPERLY 홈페이지')}
+            aria-label={tr('DOITGO 홈페이지')}
           >
-            <span className="text-[19px] font-extrabold leading-none tracking-[-0.05em]">PAPERLY</span>
+            <span className="text-[19px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
           </Link>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
             {tr('작업 공간')}
@@ -162,9 +162,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               className="inline-flex items-baseline rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
-              aria-label={tr('PAPERLY 홈페이지')}
+              aria-label={tr('DOITGO 홈페이지')}
             >
-              <span className="text-[17px] font-extrabold leading-none tracking-[-0.05em]">PAPERLY</span>
+              <span className="text-[17px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
             </Link>
             <nav aria-label={tr('현재 위치')} className="hidden items-center gap-1.5 text-[13px] lg:flex">
               <span className="text-muted-foreground">{tr('작업 공간')}</span>
@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          id="paperly-content"
+          id="main-content"
           className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8"
         >
           {children}

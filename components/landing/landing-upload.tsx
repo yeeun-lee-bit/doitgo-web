@@ -55,7 +55,7 @@ export function LandingUpload({ locale }: { locale: Locale }) {
       })
       router.push(`/editor?doc=${saved.id}`)
     } catch (error) {
-      console.error('[PAPERLY] landing upload failed', error)
+      console.error('[DOITGO] landing upload failed', error)
       toast({
         title: t('PDF를 열 수 없습니다'),
         description: describePdfError(error),

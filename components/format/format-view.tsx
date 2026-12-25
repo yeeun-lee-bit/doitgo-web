@@ -43,7 +43,7 @@ export function FormatView() {
 
   const titleToken = parseFormatSource(source).find((token) => token.type === 'h1')
   const documentTitle =
-    titleToken && 'text' in titleToken && titleToken.text ? titleToken.text : tr("PAPERLY 문서")
+    titleToken && 'text' in titleToken && titleToken.text ? titleToken.text : tr("DOITGO 문서")
 
   const handleSave = async () => {
     if (!bytes || saving || generating) return
@@ -69,7 +69,7 @@ export function FormatView() {
         tone: 'success',
       })
     } catch (cause) {
-      console.error('[PAPERLY] format save failed', cause)
+      console.error('[DOITGO] format save failed', cause)
       toast({
         title: tr("저장하지 못했습니다"),
         description: cause instanceof Error ? cause.message : tr("다시 시도해 주세요."),

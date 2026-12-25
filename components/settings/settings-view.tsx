@@ -107,7 +107,7 @@ export function SettingsView() {
   const runBackup = async () => {
     setWorking(true)
     try {
-      downloadBlob(await createBackup(), `paperly-backup-${new Date().toLocaleDateString('sv')}.zip`)
+      downloadBlob(await createBackup(), `doitgo-backup-${new Date().toLocaleDateString('sv')}.zip`)
       toast({ title: tr("백업 파일을 만들었습니다"), tone: 'success' })
     } catch (error) {
       toast({ title: tr("백업하지 못했습니다"), description: (error as Error).message, tone: 'error' })
@@ -196,7 +196,7 @@ export function SettingsView() {
       }
       setConfirm(null)
     } catch (error) {
-      console.error('[PAPERLY] clear data failed', error)
+      console.error('[DOITGO] clear data failed', error)
       toast({ title: tr("삭제하지 못했습니다"), description: tr("다시 시도해 주세요."), tone: 'error' })
     } finally {
       setWorking(false)
@@ -209,7 +209,7 @@ export function SettingsView() {
       <PageHeader
         eyebrow="Settings"
         title={tr("설정 및 개인정보")}
-        description={tr("저장 공간과 작업 환경, 개인정보 처리 방식을 관리합니다. PAPERLY는 파일을 서버로 전송하지 않습니다.")}
+        description={tr("저장 공간과 작업 환경, 개인정보 처리 방식을 관리합니다. DOITGO는 파일을 서버로 전송하지 않습니다.")}
       />
 
       <div className="mt-8 grid gap-10 lg:grid-cols-12">
@@ -400,7 +400,7 @@ export function SettingsView() {
             
             <p className="eyebrow">About</p>
             <h2 id="settings-about" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
-              {tr("PAPERLY 정보")}</h2>
+              {tr("DOITGO 정보")}</h2>
             <dl className="mt-4 divide-y divide-border border-y border-border text-[13px]">
               
               <div className="flex items-center justify-between py-2.5">
@@ -411,9 +411,9 @@ export function SettingsView() {
               <div className="flex items-center justify-between py-2.5">
                 
                 <dt className="text-muted-foreground">{tr("슬로건")}</dt>
-                <dd className="font-mono text-[11px] uppercase tracking-wider">
+                <dd className="font-mono text-[11px] tracking-wide">
                   
-                  Less paperwork, more life.
+                  Do it. On the go.
                 </dd>
               </div>
             </dl>

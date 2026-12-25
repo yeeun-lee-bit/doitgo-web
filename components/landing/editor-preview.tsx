@@ -132,7 +132,7 @@ export function EditorPreview({ locale }: { locale: Locale }) {
                 {t('근로계약서')}
               </p>
               <p className="mt-3 text-[8px] leading-[1.75] text-muted-foreground sm:text-[9.5px]">
-                {t("PAPERLY 주식회사(이하 '회사')와 근로자(이하 '근로자')는 다음과 같이 근로계약을 체결한다.")}
+                {t("DOITGO 주식회사(이하 '회사')와 근로자(이하 '근로자')는 다음과 같이 근로계약을 체결한다.")}
               </p>
 
               <div className="mt-4 space-y-[7px] text-[8px] leading-[1.7] sm:text-[9.5px]">

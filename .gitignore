@@ -30,3 +30,7 @@ yarn-error.log*
 next-env.d.ts
 *.tsbuildinfo
 out/
+
+# 빌드할 때 scripts/copy-engines.mjs가 만듭니다
+/public/engines/
+/tests/output/

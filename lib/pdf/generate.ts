@@ -1,5 +1,5 @@
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
-import { embedKoreanFont } from './fonts'
+import { PDFDocument, rgb, type PDFPage, type RGB } from 'pdf-lib'
+import { embedTextFont, findMissingCharacters, missingCharactersError, type TextFont } from './fonts'
 import { wrapText } from './text'
 import { tr } from '@/lib/i18n'
 import { getPaper, PAPER } from '@/lib/paper'
@@ -66,13 +66,17 @@ export async function generatePdf(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
   const [pageWidth, pageHeight] = options.pageSize ?? [PAPER[getPaper()].width, PAPER[getPaper()].height]
-  const regular = await embedKoreanFont(doc, 'regular')
-  const bold = await embedKoreanFont(doc, 'bold')
+  // 문서에 들어갈 모든 글자를 먼저 확인합니다. 그릴 수 없는 글자는 빈칸으로 두지 않고 알립니다.
+  const everyText = `${JSON.stringify([blocks, options], (key, value) => (key === 'imagePng' ? undefined : value))}${tr("안내")}${tr("(서명)")}${tr("위 기재 내용은 사실과 다름이 없습니다.")}`
+  const missing = await findMissingCharacters(everyText)
+  if (missing.length > 0) throw missingCharactersError(missing)
+  const regular = await embedTextFont(doc, everyText, 'sans', 'regular')
+  const bold = await embedTextFont(doc, everyText, 'sans', 'bold')
 
-  doc.setTitle(options.title ?? tr("PAPERLY 문서"))
-  doc.setAuthor('PAPERLY')
-  doc.setCreator('PAPERLY')
-  doc.setProducer('PAPERLY')
+  doc.setTitle(options.title ?? tr("DOITGO 문서"))
+  doc.setAuthor('DOITGO')
+  doc.setCreator('DOITGO')
+  doc.setProducer('DOITGO')
   doc.setCreationDate(new Date())
 
   const marginTop = options.margins?.top ?? 58
@@ -96,7 +100,7 @@ export async function generatePdf(
     if (y - height < contentBottom) addPage()
   }
 
-  const measure = (font: PDFFont, size: number) => (value: string) =>
+  const measure = (font: TextFont, size: number) => (value: string) =>
     font.widthOfTextAtSize(value, size)
 
   /** yTop is the top of the line box; baseline is derived from the font size. */
@@ -104,17 +108,17 @@ export async function generatePdf(
     text: string,
     x: number,
     yTop: number,
-    font: PDFFont,
+    font: TextFont,
     size: number,
     color: RGB = COLORS.body,
   ) => {
-    page.drawText(text, { x, y: yTop - size * 0.9, size, font, color })
+    font.draw(page, text, { x, y: yTop - size * 0.9, size, color })
   }
 
   const drawCentered = (
     text: string,
     yTop: number,
-    font: PDFFont,
+    font: TextFont,
     size: number,
     color: RGB = COLORS.body,
   ) => {
@@ -333,31 +337,42 @@ export async function generatePdf(
             const value = cell?.trim() ? cell : ''
             const innerWidth = Math.max(10, widths[index] - padX * 2)
             if (!value) return ['']
-            return wrapText(value, innerWidth, measure(regular, size))
+            return wrapText(value, innerWidth, measure(block.firstColumnBold && index === 0 ? bold : regular, size))
           })
+          // 한 쪽보다 긴 칸은 여러 쪽으로 나눠 그립니다. 잘리거나 바닥글과 겹치지 않습니다.
           const lineCount = Math.max(1, ...cellLines.map((lines) => lines.length))
-          const rowHeight = lineCount * lh + padY * 2
-          if (y - rowHeight < contentBottom) {
-            addPage()
-            drawHeader()
-          }
-          const rowTop = y
-          row.forEach((_, index) => {
-            const font = block.firstColumnBold && index === 0 ? bold : regular
-            cellLines[index].forEach((line, lineIndex) => {
-              if (!line) return
-              drawLine(
-                line,
-                colX[index] + padX,
-                rowTop - padY - lineIndex * lh,
-                font,
-                size,
-                block.firstColumnBold && index === 0 ? COLORS.ink : COLORS.body,
-              )
+          const pageCapacity = Math.max(
+            1,
+            Math.floor((pageHeight - marginTop - headerHeight - contentBottom - padY * 2) / lh),
+          )
+          for (let from = 0; from < lineCount; ) {
+            const remaining = lineCount - from
+            const fits = Math.floor((y - contentBottom - padY * 2) / lh)
+            if (remaining > fits && (remaining <= pageCapacity || fits < 3)) {
+              addPage()
+              drawHeader()
+            }
+            const count = Math.min(remaining, Math.max(1, Math.floor((y - contentBottom - padY * 2) / lh)))
+            const rowHeight = count * lh + padY * 2
+            const rowTop = y
+            row.forEach((_, index) => {
+              const font = block.firstColumnBold && index === 0 ? bold : regular
+              cellLines[index].slice(from, from + count).forEach((line, lineIndex) => {
+                if (!line) return
+                drawLine(
+                  line,
+                  colX[index] + padX,
+                  rowTop - padY - lineIndex * lh,
+                  font,
+                  size,
+                  block.firstColumnBold && index === 0 ? COLORS.ink : COLORS.body,
+                )
+              })
             })
-          })
-          y -= rowHeight
-          strokeRow(rowTop, rowHeight)
+            y -= rowHeight
+            strokeRow(rowTop, rowHeight)
+            from += count
+          }
         }
         y -= 14
         break
@@ -462,11 +477,10 @@ export async function generatePdf(
         } else {
           const hint = tr("서명")
           const hintWidth = regular.widthOfTextAtSize(hint, 9)
-          page.drawText(hint, {
+          regular.draw(page, hint, {
             x: boxX + (boxWidth - hintWidth) / 2,
             y: y - boxHeight / 2 - 3,
             size: 9,
-            font: regular,
             color: COLORS.faint,
           })
         }
@@ -494,21 +508,19 @@ export async function generatePdf(
       color: COLORS.line,
     })
     if (options.footerLeft) {
-      currentPage.drawText(options.footerLeft, {
+      regular.draw(currentPage, options.footerLeft, {
         x: marginLeft,
         y: 34,
         size: 8,
-        font: regular,
         color: COLORS.muted,
       })
     }
     const rightText = `${options.footerRight ? `${options.footerRight}  ·  ` : ''}${index + 1} / ${pages.length}`
     const rightWidth = regular.widthOfTextAtSize(rightText, 8)
-    currentPage.drawText(rightText, {
+    regular.draw(currentPage, rightText, {
       x: pageWidth - marginRight - rightWidth,
       y: 34,
       size: 8,
-      font: regular,
       color: COLORS.muted,
     })
   })

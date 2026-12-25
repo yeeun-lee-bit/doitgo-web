@@ -84,7 +84,7 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
         data={{
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: `PAPERLY — ${t('기능별 안내')}`,
+          name: `DOITGO — ${t('기능별 안내')}`,
           url: SITE_URL + localized('/features', locale),
           inLanguage: locale,
           hasPart: FEATURES.map((f) => ({
@@ -97,7 +97,7 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
       <p className={eyebrowClass}>Features</p>
       <h1 className={h1}>{t('기능별 안내')}</h1>
       <p className={lead}>
-        {t('PAPERLY가 실제로 지원하는 작업과 지원하지 않는 범위를 기능별로 정리했습니다. 각 문서에서 사용 방법과 한계를 확인하세요.')}
+        {t('DOITGO가 실제로 지원하는 작업과 지원하지 않는 범위를 기능별로 정리했습니다. 각 문서에서 사용 방법과 한계를 확인하세요.')}
       </p>
 
       <ul className="mt-12 border-t border-foreground">
@@ -149,7 +149,7 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
         data={{
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
-          name: `PAPERLY — ${feature.name[locale]}`,
+          name: `DOITGO — ${feature.name[locale]}`,
           description: feature.description[locale],
           url: SITE_URL + localized(path, locale),
           inLanguage: locale,
@@ -250,7 +250,7 @@ export function FaqPage({ locale }: { locale: Locale }) {
       <p className={eyebrowClass}>FAQ</p>
       <h1 className={h1}>{UI.faq[locale]}</h1>
       <p className={lead}>
-        {t('PAPERLY의 저장 방식, 지원 기능과 한계를 정리했습니다. 더 궁금한 점은 문의에서 알려 주세요.')}
+        {t('DOITGO의 저장 방식, 지원 기능과 한계를 정리했습니다. 더 궁금한 점은 문의에서 알려 주세요.')}
       </p>
       <Faq items={GENERAL_FAQ} locale={locale} />
       <div className="mt-10 flex flex-wrap items-center gap-4">
@@ -270,7 +270,7 @@ export function GuidePage({ locale }: { locale: Locale }) {
   return (
     <MarketingShell locale={locale} path="/guide">
       <p className={eyebrowClass}>Guide</p>
-      <h1 className={h1}>{locale === 'ko' ? 'PAPERLY 사용 가이드' : 'PAPERLY guides'}</h1>
+      <h1 className={h1}>{locale === 'ko' ? 'DOITGO 사용 가이드' : 'DOITGO guides'}</h1>
       <p className={lead}>
         {locale === 'ko'
           ? '작업별 순서와 지원하지 않는 범위를 정리했습니다. 문서는 브라우저에 저장되므로 중요한 파일은 내려받아 보관하세요.'
@@ -319,7 +319,7 @@ export function BetaPage({ locale }: { locale: Locale }) {
   return (
     <MarketingShell locale={locale} path="/beta">
       <p className={eyebrowClass}>Beta</p>
-      <h1 className={h1}>{locale === 'ko' ? 'PAPERLY 베타 테스터 모집' : 'Help test PAPERLY'}</h1>
+      <h1 className={h1}>{locale === 'ko' ? 'DOITGO 베타 테스터 모집' : 'Help test DOITGO'}</h1>
       <p className={lead}>
         {locale === 'ko'
           ? '평소 쓰는 PDF로 편집·서명·병합을 해 보고 막힌 점을 알려 주세요. 문서 파일이나 개인정보는 보내지 마세요.'
@@ -363,7 +363,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
         data={{
           '@context': 'https://schema.org',
           '@type': 'ContactPage',
-          name: `PAPERLY — ${t('문의')}`,
+          name: `DOITGO — ${t('문의')}`,
           url: SITE_URL + localized('/contact', locale),
           inLanguage: locale,
         }}
@@ -371,7 +371,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
       <p className={eyebrowClass}>Contact</p>
       <h1 className={h1}>{t('문의')}</h1>
       <p className={lead}>
-        {t('PAPERLY 사용 중 막힌 점이나 개선 의견을 알려 주세요. 문서 내용은 보내지 마시고, 상황만 간단히 적어 주세요.')}
+        {t('DOITGO 사용 중 막힌 점이나 개선 의견을 알려 주세요. 문서 내용은 보내지 마시고, 상황만 간단히 적어 주세요.')}
       </p>
 
       <div className="mt-12 grid gap-12 border-t border-foreground pt-8 lg:grid-cols-12 lg:gap-14">

@@ -270,7 +270,7 @@ export function ApplyView() {
         tone: 'success',
       })
     } catch (error) {
-      console.error('[PAPERLY] application generation failed', error)
+      console.error('[DOITGO] application generation failed', error)
       toast({
         title: tr("지원서를 생성하지 못했습니다"),
         description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
@@ -408,7 +408,7 @@ export function ApplyView() {
                     label={tr("지원 회사")}
                     value={data.company}
                     onChange={(value) => update('company', value)}
-                    placeholder={tr("예: PAPERLY 주식회사")}
+                    placeholder={tr("예: DOITGO 주식회사")}
                   />
                   <Field
                     label={tr("지원 직무")}
