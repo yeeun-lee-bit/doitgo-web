@@ -14,6 +14,7 @@ writeFileSync(`${out}/app/index.html`, '<!doctype html><meta charset="utf-8"><st
 const server = await serve([`${out}/app`, 'public'])
 const browser = await playwright[process.env.BROWSER ?? 'chromium'].launch({ channel: process.env.CHANNEL })
 const page = await browser.newPage({ locale: 'ko-KR' })
+if (process.env.VERBOSE) page.on('console', (message) => /preserving/.test(message.text()) && console.log('     ', message.text().slice(0, 300)))
 await page.goto(`http://127.0.0.1:${server.port}/`)
 await page.waitForFunction(() => window.T)
 
@@ -21,7 +22,7 @@ let failed = 0
 for (const file of files) {
   const result = await page.evaluate(async ({ name, data }) => {
     const source = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
-    const stats = { cells: 0, body: 0, checks: 0, stamps: 0 }
+    const stats = { cells: 0, body: 0, checks: 0, stamps: 0, lines: 0 }
     try {
       const s = await T.session.HwpSession.open(name, source)
       const pages = s.pageCount
@@ -45,6 +46,10 @@ for (const file of files) {
             } else if (target.path && target.text.trim() === '' && stats.cells < 12) {
               const value = `시험${stats.cells + 1}`
               try { s.write(target, target.text + value); stats.cells += 1; written.push(value) } catch {}
+            } else if (target.path && target.text.includes('\n') && stats.lines < 3) {
+              // 줄바꿈이 있는 칸: 첫 줄을 바꾸고 줄을 더해도 나머지 줄바꿈이 그대로여야 합니다.
+              const value = target.text.replace(/^[^\n]*/, '첫 줄 바꿈\n둘째 줄 추가')
+              try { s.write(target, value); stats.lines += 1; written.push('둘째 줄 추가'); const now = s.pick(p, x, y); if (now.path && JSON.stringify(now.path) === JSON.stringify(target.path) && now.text !== value) throw 0 } catch (error) { if (error === 0) return { ok: false, error: '줄바꿈이 달라짐', stats } }
             } else if (!target.path && target.text.trim().length > 4 && stats.body < 2) {
               const value = target.text.replace(/(\S)\s*$/, '$1 확인')
               try { s.write(target, value); stats.body += 1; written.push(value.trim()) } catch {}

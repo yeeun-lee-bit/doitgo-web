@@ -312,7 +312,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                       <div className="absolute z-10 w-72 max-w-[85vw] rounded-[3px] border border-foreground bg-background p-2 shadow-lg" style={{ left: Math.max(0, Math.min(target.x * scale - 8, 9999)), top: target.y * scale + 22 }}>
                         <textarea
                           autoFocus
-                          rows={3}
+                          rows={Math.min(12, Math.max(3, value.split('\n').length + 1))}
                           aria-label={target.path ? tr("표 칸 내용") : tr("문단 내용")}
                           value={value}
                           onChange={(event) => setValue(event.target.value)}
@@ -339,7 +339,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                           </div>
                         ) : null}
                         <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <span className="text-[10.5px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Esc 취소")}</span>
+                          <span className="text-[10.5px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소")}</span>
                           <Button type="button" size="sm" onClick={() => commit()}>{tr("적용")}</Button>
                         </div>
                       </div>

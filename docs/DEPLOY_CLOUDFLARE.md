@@ -127,6 +127,7 @@ curl -sI https://doitgo.pages.dev/pdf-tools.html | head -1   # 301 → /app/orga
 
 - Cloudflare Pages → **Deployments**에서 이전 성공 배포의 **Rollback**을 선택합니다.
 - 정적 자산은 `/_next/static/*`에 해시 파일명으로 올라가므로 롤백 후에도 캐시 충돌이 없습니다.
+- 롤백해도 이용자 문서함은 열립니다. 폴더·버전 기록은 이전 배포에서 보이지 않다가 다시 새 배포로 바꾸면 나타납니다(`pnpm test:migrate`로 확인).
 - 도메인을 옮기면 `NEXT_PUBLIC_SITE_URL`을 새 주소로 바꾸고 재배포합니다.
 
 ## 10. 문제 해결

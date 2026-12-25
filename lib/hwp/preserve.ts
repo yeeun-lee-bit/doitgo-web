@@ -145,9 +145,11 @@ export function preserveHwpx(input: { original: Uint8Array; baseline: Uint8Array
         const parts: (string | Element)[] = []
         for (const token of change.inserted) {
           if (token.text) {
-            if (typeof parts[parts.length - 1] === 'string') parts[parts.length - 1] += token.key
+            const last = parts[parts.length - 1]
+            if (typeof last === 'string' && last !== '\n') parts[parts.length - 1] = last + token.key
             else parts.push(token.key)
-          } else if (token.key === '<pic>') parts.push(clonePicture(token.node as Element))
+          } else if (token.key === '\n') parts.push('\n')
+          else if (token.key === '<pic>') parts.push(clonePicture(token.node as Element))
           else throw new CannotPreserve(`insert ${token.key}`)
         }
         if (parts.length === 0) return
@@ -161,6 +163,29 @@ export function preserveHwpx(input: { original: Uint8Array; baseline: Uint8Array
             return
           }
         }
+        if (parts.every((part) => typeof part === 'string')) {
+          // 줄바꿈이 섞인 글자는 글자 묶음 안에서 정확한 자리에 끼웁니다.
+          const inText = (token: Token | undefined) => (token && !token.text && (token.node.parentNode as Element | null)?.localName === 't' ? token.node : null)
+          const target = anchor ?? (before?.text ? before : after?.text ? after : null)
+          let place: { parent: Node; next: Node | null } | null = null
+          if (target?.text) {
+            const whole = target.text
+            const at = target === before ? target.offset! + target.key.length : target.offset!
+            const rest = whole.splitText(at)
+            for (const token of list) {
+              if (token.text !== whole || token.offset! < at) continue
+              token.text = rest
+              token.node = rest
+              token.offset! -= at
+            }
+            place = { parent: rest.parentNode!, next: rest }
+          } else if (inText(before)) place = { parent: before.node.parentNode!, next: before.node.nextSibling }
+          else if (inText(after)) place = { parent: after!.node.parentNode!, next: after!.node }
+          if (place) {
+            for (const node of inline(parts as string[], place.parent as Element)) place.parent.insertBefore(node, place.next)
+            return
+          }
+        }
         const run = before?.run ?? after?.run ?? Array.from(paragraph.children).find((child) => child.localName === 'run')
         if (!run) throw new CannotPreserve('no run')
         // 글자 한가운데에 그림을 넣는 경우는 없도록, 개체는 이어진 글자 앞이나 뒤에 놓습니다.
@@ -171,14 +196,19 @@ export function preserveHwpx(input: { original: Uint8Array; baseline: Uint8Array
         let point: Node | null = previous ? previous.nextSibling : (following ?? null)
         if (previous && before?.text && after?.text === before.text) point = previous
         const prefixName = run.prefix ? `${run.prefix}:t` : 't'
+        let open: Element | null = null
         for (const part of parts) {
-          let node: Element
-          if (typeof part === 'string') {
-            node = doc.createElementNS(run.namespaceURI ?? HP, prefixName)
-            node.appendChild(doc.createTextNode(part))
-          } else node = part
-          run.insertBefore(node, point)
+          if (typeof part !== 'string') {
+            run.insertBefore(part, point)
+            open = null
+            continue
+          }
+          if (!open) run.insertBefore((open = doc.createElementNS(run.namespaceURI ?? HP, prefixName)), point)
+          for (const node of inline([part], open)) open.appendChild(node)
         }
+      }
+      function inline(items: string[], parent: Element): Node[] {
+        return items.map((item) => (item === '\n' ? doc.createElementNS(parent.namespaceURI ?? HP, parent.prefix ? `${parent.prefix}:lineBreak` : 'lineBreak') : doc.createTextNode(item)))
       }
       function remove() {
         for (const token of [...doomed].reverse()) {
@@ -257,5 +287,8 @@ function copyFormValues(source: Element, base: Element, next: Element): boolean 
 function serialize(doc: Document, source: Uint8Array): string {
   const text = new XMLSerializer().serializeToString(doc)
   const declaration = strFromU8(source.subarray(0, 200)).match(/^\uFEFF?<\?xml[^>]*\?>\s*/)?.[0] ?? ''
-  return declaration + text.replace(/^<\?xml[^>]*\?>\s*/, '')
+  const body = text.replace(/^<\?xml[^>]*\?>\s*/, '')
+  // 빈 문단을 <hp:p/>로 줄여 쓰면 건너뛰는 프로그램이 있어, 원본이 그렇게 쓰지 않았다면 풀어서 씁니다.
+  const short = /<((?:\w+:)?p)(\s[^<>]*?)?\/>/g
+  return declaration + (short.test(strFromU8(source)) ? body : body.replace(short, '<$1$2></$1>'))
 }

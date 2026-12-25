@@ -155,7 +155,7 @@ export class HwpSession {
 
   /** 달라진 글자만 바꿔 나머지 글자의 모양을 유지합니다. */
   write(target: Target, next: string): void {
-    const value = next.replace(/\r?\n/g, ' ')
+    const value = next.replace(/\r\n?/g, '\n')
     if (value === target.text) return
     const [before, after] = [[...target.text], [...value]]
     let head = 0

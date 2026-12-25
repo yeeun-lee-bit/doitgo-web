@@ -47,8 +47,9 @@ function scopeRows(t: (text: string) => string): { task: string; detail: string;
     { task: t('PDF · 이미지 · 텍스트 변환'), detail: t('이미지 ↔ PDF, PDF → 텍스트'), status: 'support' },
     { task: t('문서 서식 · 입사지원서'), detail: t('규칙 기반 서식과 입력 정보로 새 PDF 문서를 만듭니다.'), status: 'support' },
     { task: t('문자 인식(OCR) · 압축 · 비밀번호'), detail: t('한국어 · 영어 스캔 문서를 검색되는 PDF로, 이미지 재압축, 암호 설정과 해제'), status: 'support' },
-    { task: t('한글 문서 (HWP · HWPX)'), detail: t('문단과 표 칸의 글자 수정, HWP · HWPX · PDF로 저장. 글꼴과 표 모양 편집은 없습니다.'), status: 'partial' },
-    { task: t('Word · Excel · PowerPoint'), detail: t('내용과 표 구조를 옮기는 변환. 디자인과 쪽 배치는 달라질 수 있습니다.'), status: 'partial' },
+    { task: t('한글 문서 (HWP · HWPX)'), detail: t('문단과 표 칸의 글자 수정, 확인란 · 서명 · 도장, HWP · HWPX · PDF로 저장. 글꼴과 표 모양 편집은 없습니다.'), status: 'partial' },
+    { task: t('Excel (XLSX)'), detail: t('원본 서식을 지키는 셀 · 수식 · 시트 편집, 정렬 · 필터 · 자료 합치기. 차트와 피벗은 보존만 됩니다.'), status: 'partial' },
+    { task: t('Word · Excel · PowerPoint 변환'), detail: t('내용과 표 구조를 옮기는 변환. 디자인과 쪽 배치는 달라질 수 있습니다.'), status: 'partial' },
     { task: t('인증서 전자서명 · DRM 문서'), detail: t('신원을 확인하는 전자서명과 보호된 배포용 문서는 다루지 않습니다.'), status: 'unsupported' },
     { task: t('클라우드 동기화 · 공동 편집'), detail: t('문서는 이 기기에만 저장됩니다. 계정과 동기화 기능은 없습니다.'), status: 'unsupported' },
   ]

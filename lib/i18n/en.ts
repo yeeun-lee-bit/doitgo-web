@@ -1920,4 +1920,9 @@ export const en: Record<string, string> = {
   "다른 시트({0})의 수식이 이 시트를 쓰고 있어 지울 수 없습니다.": "Formulas on other sheets ({0}) use this sheet, so it cannot be deleted.",
   "Excel에 정해 둔 인쇄 영역만 옮겼습니다.": "Only the print area set in Excel was converted.",
   "칸이 좁아 ###으로 표시된 숫자나 날짜가 있습니다. Excel에서 열 너비를 넓힌 뒤 다시 만들어 주세요.": "Some numbers or dates are shown as ### because the column is too narrow. Widen the column in Excel and convert again.",
+  "문단과 표 칸의 글자 수정, 확인란 · 서명 · 도장, HWP · HWPX · PDF로 저장. 글꼴과 표 모양 편집은 없습니다.": "Edit text in paragraphs and table cells, checkboxes, signatures and stamps; save as HWP, HWPX or PDF. No font or table style editing.",
+  "Excel (XLSX)": "Excel (XLSX)",
+  "원본 서식을 지키는 셀 · 수식 · 시트 편집, 정렬 · 필터 · 자료 합치기. 차트와 피벗은 보존만 됩니다.": "Edit cells, formulas and sheets while keeping the original formatting; sort, filter and combine data. Charts and pivots are only preserved.",
+  "Word · Excel · PowerPoint 변환": "Word · Excel · PowerPoint conversion",
+  "Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소": "Enter to apply · Shift+Enter for a new line · Esc to cancel",
 }
