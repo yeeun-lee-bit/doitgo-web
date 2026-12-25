@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { EnglishHint } from '@/components/marketing/client-locale'
+import { InAppNotice } from '@/components/doitgo/in-app-notice'
+import { IN_APP_SCRIPT } from '@/lib/site/in-app'
 import { SITE_URL } from '@/lib/site/config'
 import '../../globals.css'
 
@@ -20,9 +22,13 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 export default function EnglishLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="bg-background">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
+      </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         {children}
         <EnglishHint />
+        <InAppNotice />
       </body>
     </html>
   )

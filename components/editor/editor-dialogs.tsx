@@ -162,7 +162,7 @@ export function PreviewDialog({
                 <button type="button" aria-label={tr("이전 페이지")} disabled={index === 0} onClick={() => setIndex(index - 1)} className="inline-flex size-7 items-center justify-center rounded-[2px] border border-border disabled:opacity-30">
                   <ChevronLeft aria-hidden="true" className="size-3.5" />
                 </button>
-                <span className="min-w-14 text-center font-mono text-[11px]">{index + 1} / {output.pageCount}</span>
+                <span className="min-w-14 text-center font-mono text-[12px]">{index + 1} / {output.pageCount}</span>
                 <button type="button" aria-label={tr("다음 페이지")} disabled={index >= output.pageCount - 1} onClick={() => setIndex(index + 1)} className="inline-flex size-7 items-center justify-center rounded-[2px] border border-border disabled:opacity-30">
                   <ChevronRight aria-hidden="true" className="size-3.5" />
                 </button>
@@ -179,14 +179,14 @@ export function PreviewDialog({
                 <li key={item.id} className="flex items-start gap-2.5 border-b border-border py-2.5" data-check={item.id} data-status={item.status}>
                   <StatusMark status={item.status === 'skip' ? 'info' : item.status} showLabel={false} className="mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold">{item.label}</p>
-                    <p className="mt-0.5 break-words text-[11.5px] leading-relaxed text-muted-foreground">{item.detail}</p>
+                    <p className="text-[14px] font-semibold">{item.label}</p>
+                    <p className="mt-0.5 break-words text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{item.detail}</p>
                   </div>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 font-mono text-[10px] text-muted-foreground">{formatBytes(output.bytes.length)}</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 font-mono text-[12px] text-muted-foreground">{formatBytes(output.bytes.length)}</p>
+            <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("자동 검사는 놓치는 부분이 있을 수 있습니다. 중요한 문서는 저장한 파일을 직접 열어 확인해 주세요.")}
             </p>
           </div>
@@ -343,9 +343,9 @@ export function FindDialog({
           <p className="text-xs text-muted-foreground" role="status">{matches.length > 0 ? tr("{0}줄에서 찾았습니다.", [matches.length]) : tr("찾는 글자가 없습니다.")}</p>
           <ul className="scroll-slim mt-2 max-h-64 divide-y divide-border overflow-y-auto border-y border-border">
             {matches.slice(0, 200).map((match, index) => (
-              <li key={index} className="flex items-center gap-3 py-2 text-[13px]">
+              <li key={index} className="flex items-center gap-3 py-2 text-[14px]">
                 <button type="button" onClick={() => onJump(match.page.id)} className="min-w-0 flex-1 truncate text-left hover:underline">
-                  <span className="mr-2 font-mono text-[10px] text-muted-foreground">{match.pageNumber}p</span>{match.segment.text}
+                  <span className="mr-2 font-mono text-[12px] text-muted-foreground">{match.pageNumber}p</span>{match.segment.text}
                 </button>
                 <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void replace([match])}>{tr("바꾸기")}</Button>
               </li>

@@ -297,9 +297,9 @@ await test('한글 문서: 확인란 체크, 도장 넣기, 저장 후 다시 �
   await popup.getByRole('button', { name: /동의함/ }).first().click()
   await page.keyboard.press('Escape')
   await page.setInputFiles('input[data-stamp]', 'public/icons/icon-192.png')
-  await page.getByText('문서에서 놓을 자리를 누르세요.').waitFor()
+  await page.getByRole('complementary', { name: '문서 도구' }).getByText('문서에서 놓을 자리를 누르세요.').waitFor()
   await canvas.click({ position: { x: box.width * 0.7, y: box.height * 0.6 } })
-  await page.getByText('문서에서 놓을 자리를 누르세요.').waitFor({ state: 'detached' })
+  await page.getByRole('complementary', { name: '문서 도구' }).getByText('문서에서 놓을 자리를 누르세요.').waitFor({ state: 'detached' })
   await page.waitForTimeout(400)
   await page.screenshot({ path: `${out}/hwp-stamp.png` })
   const before = (await stored(page)).length
@@ -560,6 +560,50 @@ await test('휴대전화 화면(390×844): 가로 넘침 없음, 편집기 열�
   await page.context().close()
   page = desktop
   expect(pages === 2, `쪽수 ${pages}`)
+})
+
+if (engine === 'chromium') await test('카카오톡 안: 자동 전환은 한 번, 막히면 직접 여는 단추', async () => {
+  for (const [name, agent, scheme] of [
+    ['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK/25.9.0 (INAPP)', 'kakaotalk://web/openExternal?url='],
+    ['Android', 'Mozilla/5.0 (Linux; Android 15; SM-S931N; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/138.0.0.0 Mobile Safari/537.36;KAKAOTALK 2510900', 'intent://'],
+  ]) {
+    const inApp = await open({ viewport: { width: 390, height: 780 }, userAgent: agent, hasTouch: true, isMobile: true })
+    const jumps = []
+    const cdp = await inApp.context().newCDPSession(inApp)
+    await cdp.send('Page.enable')
+    cdp.on('Page.frameRequestedNavigation', (event) => { if (!event.url.startsWith('http')) jumps.push(event.url) })
+    await inApp.goto(`${base}/app/?from=kakao`)
+    const button = inApp.getByRole('button', { name: '외부 브라우저로 열기' })
+    await button.waitFor()
+    expect(jumps.length === 1 && jumps[0] === `kakaotalk://web/openExternal?url=${encodeURIComponent(`${base}/app/?from=kakao`)}`, `${name} 자동 전환 ${jumps}`)
+    await inApp.reload()
+    await button.waitFor()
+    await inApp.goto(`${base}/app/documents/`)
+    await button.waitFor()
+    expect(jumps.length === 1, `${name}: 새로고침하거나 옮겨도 다시 전환하면 안 됨 (${jumps.length}번)`)
+    await inApp.screenshot({ path: `${out}/kakao-${name}.png` })
+    await button.click()
+    await inApp.waitForTimeout(200)
+    expect(jumps.length === 2 && jumps[1].startsWith(scheme), `${name} 단추 ${jumps[1]}`)
+    await inApp.getByRole('button', { name: '안내 닫고 계속 보기' }).click()
+    expect((await button.count()) === 0, '안내가 닫히지 않음')
+    // 이 기기에 저장한 문서 주소는 자동으로 넘기지 않습니다.
+    const direct = await open({ viewport: { width: 390, height: 780 }, userAgent: agent })
+    const other = await direct.context().newCDPSession(direct)
+    await other.send('Page.enable')
+    let moved = 0
+    other.on('Page.frameRequestedNavigation', (event) => { if (!event.url.startsWith('http')) moved += 1 })
+    await direct.goto(`${base}/app/hwp/?doc=x`)
+    await direct.waitForTimeout(500)
+    expect(moved === 0, '저장한 문서 주소를 넘김')
+    await inApp.context().close()
+    await direct.context().close()
+  }
+  const normal = await open()
+  await normal.goto(`${base}/app/`)
+  await normal.waitForTimeout(1200)
+  expect((await normal.getByRole('button', { name: '외부 브라우저로 열기' }).count()) === 0, '일반 브라우저에도 안내가 보임')
+  await normal.context().close()
 })
 
 await test('영어 화면: 한글이 남지 않음', async () => {

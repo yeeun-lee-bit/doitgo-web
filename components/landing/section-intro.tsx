@@ -15,7 +15,7 @@ export function SectionIntro({
     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
       <div className="min-w-0">
         <p
-          className={`font-mono text-[11px] uppercase tracking-[0.16em] ${
+          className={`font-mono text-[12px] uppercase tracking-[0.16em] ${
             tone === 'dark' ? 'text-background/50' : 'text-muted-foreground'
           }`}
         >

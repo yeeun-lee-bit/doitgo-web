@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowUpRight, Languages } from 'lucide-react'
+import { SiteMenu } from '@/components/marketing/site-menu'
 import { Wordmark } from '@/components/doitgo/wordmark'
 import { toolNav } from '@/lib/nav'
 import { tr, type Locale } from '@/lib/i18n'
@@ -35,7 +36,7 @@ export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: stri
             <Link
               key={link.label}
               href={link.href}
-              className={`text-[13px] text-muted-foreground transition-colors hover:text-foreground ${focusRing}`}
+              className={`text-[14px] text-muted-foreground transition-colors hover:text-foreground ${focusRing}`}
             >
               {link.label}
             </Link>
@@ -47,39 +48,22 @@ export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: stri
             href={localized(path, other)}
             hrefLang={other}
             lang={other}
-            aria-label={other === 'en' ? 'Switch to English' : '한국어로 전환'}
-            className={`inline-flex h-9 items-center gap-1.5 border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground ${focusRing}`}
+            aria-label={other === 'en' ? 'EN — Switch to English' : '한국어 — 한국어로 바꾸기'}
+            className={`inline-flex h-9 items-center gap-1.5 border border-border px-2.5 max-lg:h-11 max-lg:px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground ${focusRing}`}
           >
             <Languages aria-hidden="true" className="size-3.5" />
             {other === 'en' ? 'EN' : '한국어'}
           </a>
           <Link
             href="/app"
-            className={`hidden h-9 items-center gap-1.5 bg-foreground px-3.5 text-[13px] font-semibold text-background transition-opacity hover:opacity-85 sm:inline-flex ${focusRing}`}
+            className={`hidden h-9 items-center gap-1.5 bg-foreground px-3.5 max-lg:h-11 text-[14px] font-semibold text-background transition-opacity hover:opacity-85 sm:inline-flex ${focusRing}`}
           >
             {t('도구 열기')}
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </Link>
+          <SiteMenu links={[...links, { href: '/app', label: t('도구 열기') }]} label={t('메뉴')} />
         </div>
       </div>
-
-      <nav
-        aria-label={t('섹션 메뉴')}
-        className="scroll-slim page-shell flex items-center gap-6 overflow-x-auto border-t border-border/70 py-2.5 lg:hidden"
-      >
-        {links.map((link) => (
-          <a
-            key={link.label}
-            href={link.href}
-            className="shrink-0 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            {link.label}
-          </a>
-        ))}
-        <Link href="/app" className="shrink-0 text-xs font-semibold text-foreground">
-          {t('도구 열기')}
-        </Link>
-      </nav>
     </header>
   )
 }
@@ -87,13 +71,13 @@ export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: stri
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-background/45">{title}</h3>
-      <ul className="mt-4 grid gap-2.5">
+      <h2 className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/60">{title}</h2>
+      <ul className="mt-4 grid gap-2.5 max-lg:gap-0">
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
-              className="rounded-[2px] text-[13px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
+              className="tap rounded-[2px] text-[14px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
             >
               {link.label}
             </Link>
@@ -112,15 +96,15 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         <div className="grid gap-12 pb-14 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
             <Wordmark className="text-[24px] text-background" href={localized('/', locale)} />
-            <p className="mt-4 font-mono text-[11px] tracking-[0.06em] text-background/45">
+            <p className="mt-4 font-mono text-[12px] tracking-[0.06em] text-background/60">
               Do it. On the go.
             </p>
-            <p className="mt-5 max-w-xs text-pretty text-[13.5px] leading-relaxed text-background/65">
+            <p className="mt-5 max-w-xs text-pretty text-[14px] leading-relaxed text-background/65">
               {t('PDF 편집, 서명, 변환, 제출 전 검증을 브라우저 안에서 끝내는 문서 작업 도구입니다.')}
             </p>
             <Link
               href="/app"
-              className="mt-7 inline-flex h-10 items-center gap-2 bg-background px-4 text-[13px] font-semibold text-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
+              className="mt-7 inline-flex h-11 items-center gap-2 bg-background px-4 text-[14px] font-semibold text-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
             >
               {t('작업 공간 열기')}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -128,15 +112,15 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </div>
 
           <nav aria-label={t('도구')} className="lg:col-span-4">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.16em] text-background/45">
+            <h2 className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/60">
               {t('도구')}
-            </h3>
-            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5">
+            </h2>
+            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 max-lg:gap-y-0">
               {toolNav.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="rounded-[2px] text-[13px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
+                    className="tap rounded-[2px] text-[14px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
                   >
                     {t(item.label)}
                   </Link>
@@ -172,7 +156,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
 
         <div className="flex flex-col gap-3 border-t border-background/15 py-6 text-xs text-background/50 sm:flex-row sm:items-center sm:justify-between">
           <p>{t('© {0} LY STUDIO · DOITGO. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
-          <p className="font-mono text-[11px] tracking-[0.04em]">
+          <p className="font-mono text-[12px] tracking-[0.04em]">
             doitgo.pages.dev
           </p>
         </div>

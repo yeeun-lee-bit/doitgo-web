@@ -384,14 +384,15 @@ export function ApplyView() {
                 )}
               >
                 
-                <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                   
                   {done ? <Check aria-hidden="true" className="size-3" /> : `0${index + 1}`}
                 </span>
                 <span
                   className={cn(
-                    'truncate text-[13px] font-medium sm:text-sm',
+                    'break-keep text-sm font-medium leading-snug',
                     active ? 'text-foreground' : 'text-muted-foreground',
+                    'max-sm:sr-only',
                   )}
                 >
                   
@@ -402,6 +403,8 @@ export function ApplyView() {
           )
         })}
       </ol>
+      {/* 좁은 화면에서는 네 이름이 서로 겹치므로 지금 단계의 이름만 아래에 보여 줍니다. */}
+      <p aria-hidden="true" className="mt-2 text-sm font-semibold sm:hidden">{step + 1}/{STEPS.length} · {STEPS[step].label}</p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         
@@ -415,7 +418,7 @@ export function ApplyView() {
                 <div>
                   
                   <h2 className="text-[15px] font-semibold">{tr("지원 정보")}</h2>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                     {tr("지원하는 회사와 직무를 적어 주세요. 지원서 첫 페이지 상단에 표시됩니다.")}</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -529,7 +532,7 @@ export function ApplyView() {
                     {data.education.map((entry, index) => (
                       <fieldset key={index} className="rounded-[3px] border border-border p-3">
                         
-                        <legend className="px-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{tr("학력 {0}", [index + 1])}</legend>
+                        <legend className="px-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">{tr("학력 {0}", [index + 1])}</legend>
                         <div className="grid gap-3 sm:grid-cols-2">
                           
                           <Field
@@ -606,7 +609,7 @@ export function ApplyView() {
                       <Plus aria-hidden="true" className="size-3.5" />{tr("경력 추가")}</Button>
                   </div>
                   {data.careers.length === 0 ? (
-                    <p className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[12px] leading-relaxed text-muted-foreground">
+                    <p className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr("입력된 경력이 없습니다. 신입 지원이라면 비워 두어도 됩니다.")}</p>
                   ) : (
                     <div className="mt-3 space-y-3">
@@ -614,7 +617,7 @@ export function ApplyView() {
                       {data.careers.map((entry, index) => (
                         <fieldset key={index} className="rounded-[3px] border border-border p-3">
                           
-                          <legend className="px-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{tr("경력 {0}", [index + 1])}</legend>
+                          <legend className="px-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">{tr("경력 {0}", [index + 1])}</legend>
                           <div className="grid gap-3 sm:grid-cols-2">
                             
                             <Field
@@ -678,7 +681,7 @@ export function ApplyView() {
                   <label htmlFor={fromId} className="block">
                     
                     <span className="text-[15px] font-semibold">{tr("자격 및 어학")}</span>
-                    <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
+                    <span className="mt-1 block text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr("한 줄에 하나씩 입력하세요. 목록으로 정리됩니다.")}</span>
                   </label>
                   <textarea
@@ -699,7 +702,7 @@ export function ApplyView() {
                 <div>
                   
                   <h2 className="text-[15px] font-semibold">{tr("자기소개서")}</h2>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                     {tr("입력한 내용은 작성한 순서 그대로 지원서에 조판됩니다. 각 항목은 200자 이상 작성을 권장합니다.")}</p>
                 </div>
                 {ESSAY_FIELDS.map((field) => {
@@ -713,7 +716,7 @@ export function ApplyView() {
                         <span className="text-[14px] font-semibold">{field.label}</span>
                         <span
                           className={cn(
-                            'font-mono text-[10px]',
+                            'font-mono text-[12px]',
                             length === 0
                               ? 'text-muted-foreground'
                               : length < 150
@@ -722,7 +725,7 @@ export function ApplyView() {
                           )}
                         >{tr("{0}자{1}", [length, length > 0 && length < 150 ? tr(" · 200자 이상 권장") : ''])}</span>
                       </span>
-                      <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
+                      <span className="mt-1 block text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                         
                         {field.hint}
                       </span>
@@ -745,7 +748,7 @@ export function ApplyView() {
                 <div>
                   
                   <h2 className="text-[15px] font-semibold">{tr("서명 · 날짜 · 확인")}</h2>
-                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                     {tr("저장해 둔 서명을 선택하면 지원서 마지막 서명란에 PNG 이미지로 포함됩니다. 서명은 선택 사항입니다.")}</p>
                 </div>
 
@@ -761,10 +764,10 @@ export function ApplyView() {
                       
                       <FilePenLine aria-hidden="true" className="size-3" />{tr("서명 만들기")}</Link>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                     {tr("서명 화면에 다녀와도 작성 중인 내용은 이 기기에 임시 저장되어 유지됩니다.")}</p>
                   {signatures.length === 0 ? (
-                    <div className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[12px] leading-relaxed text-muted-foreground">
+                    <div className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr("저장된 서명이 없습니다. 서명 없이도 지원서를 만들 수 있으며, 서명을 추가하려면 ‘서명 만들기’를 눌러 주세요.")}</div>
                   ) : (
                     <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -784,7 +787,7 @@ export function ApplyView() {
                         >
                           
                           <span className="text-xs font-medium">{tr("서명 없이 저장")}</span>
-                          <span className="text-[10.5px] text-muted-foreground">
+                          <span className="text-[12px] text-muted-foreground">
                             {tr("서명란이 빈 상태로 표시됩니다")}</span>
                         </button>
                       </li>
@@ -815,7 +818,7 @@ export function ApplyView() {
                               </span>
                               <span className="mt-1.5 flex items-center justify-between gap-1">
                                 
-                                <span className="truncate text-[11.5px] font-medium">
+                                <span className="truncate text-[12px] font-medium">
                                   
                                   {signature.name}
                                 </span>
@@ -855,9 +858,9 @@ export function ApplyView() {
                   />
                   <span className="min-w-0">
                     
-                    <span className="block text-[13px] font-medium">
+                    <span className="block text-[14px] font-medium">
                       {tr("위 기재 내용이 사실과 다름없으며, 개인정보 수집·이용에 동의합니다.")}</span>
-                    <span className="mt-1 block text-[11.5px] leading-relaxed text-muted-foreground">
+                    <span className="mt-1 block text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr("입력한 정보는 이 브라우저에만 저장되며, PDF를 만들 때 문서에 포함됩니다. 서버로 전송되지 않습니다.")}</span>
                   </span>
                 </label>
@@ -908,7 +911,7 @@ export function ApplyView() {
               >
                 
                 <ArrowLeft aria-hidden="true" className="size-4" />{tr("이전")}</Button>
-              <span className="font-mono text-[10px] text-muted-foreground">
+              <span className="font-mono text-[12px] text-muted-foreground">
                 
                 {step + 1} / {STEPS.length} · {STEPS[step].hint}
               </span>
@@ -953,7 +956,7 @@ export function ApplyView() {
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               
               <p className="eyebrow">{tr("미리보기 · 실제 PDF")}</p>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
                 
                 {generating ? (
                   <>
@@ -966,7 +969,7 @@ export function ApplyView() {
             </div>
             {previewPanel}
           </div>
-          <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 px-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("입력하는 대로 실제 PDF가 다시 만들어집니다. 생성되는 지원서와 동일한 파일입니다.")}</p>
         </aside>
       </div>

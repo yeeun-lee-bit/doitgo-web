@@ -74,7 +74,7 @@ export function SheetDataDialog({ session, tool, onTool, area, onClose, run }: {
       }
     >
       <Segmented<DataTool> ariaLabel={tr("자료 정리")} value={tool} onChange={onTool} options={[{ value: 'sort', label: tr("정렬") }, { value: 'filter', label: tr("필터") }, { value: 'unique', label: tr("중복 제거") }, { value: 'combine', label: tr("자료 합치기") }]} />
-      <div className="mt-4 space-y-3 text-[13px]">
+      <div className="mt-4 space-y-3 text-[14px]">
         {count < 1 ? <p className="text-muted-foreground">{tr("자료가 있는 칸을 고른 뒤 다시 열어 주세요.")}</p> : null}
         {tool === 'sort' ? (
           <>

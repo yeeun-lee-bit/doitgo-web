@@ -300,15 +300,15 @@ export function ValidateView() {
               
               <span className="flex flex-wrap items-center gap-2">
                 
-                <span className="truncate text-[13px] font-medium">{target.name}</span>
+                <span className="truncate text-[14px] font-medium">{target.name}</span>
                 {target.kind ? (
-                  <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                  <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                     
                     {DOCUMENT_KIND_LABEL[target.kind]}
                   </span>
                 ) : null}
               </span>
-              <span className="block font-mono text-[10px] text-muted-foreground">
+              <span className="block font-mono text-[12px] text-muted-foreground">
                 
                 {formatBytes(target.size)}
                 {target.id ? tr(" · 내 문서에서 불러옴") : tr(" · 기기에서 선택한 파일")}
@@ -344,7 +344,7 @@ export function ValidateView() {
               <div className="rounded-[4px] border border-border p-5">
                 
                 <p className="text-[15px] font-semibold">{tr("문서를 찾을 수 없습니다")}</p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">
                   {tr("이 브라우저에 저장된 문서 중에서 찾지 못했습니다. 다른 문서를 선택해 검사할 수 있습니다.")}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   
@@ -368,7 +368,7 @@ export function ValidateView() {
                 hint={tr("PDF · 최대 50MB · 파일은 서버로 전송되지 않습니다")}
               />
             )}
-            <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("입사지원서 자동 작성에서 만든 지원서는 입력 데이터까지 함께 검사합니다.")}{' '}
               <Link href="/app/apply" className="text-foreground underline underline-offset-2">
                 {tr("지원서 만들기")}</Link>
@@ -378,7 +378,7 @@ export function ValidateView() {
             
             <p className="eyebrow">{tr("내 문서에서 선택")}</p>
             {checkableDocuments.length === 0 ? (
-              <p className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[12px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                 {tr("저장된 PDF가 없습니다. 위에서 PDF 파일을 선택하거나, 먼저 문서를 만들고 저장하세요.")}</p>
             ) : (
               <ul className="mt-3 divide-y divide-border border-y border-border">
@@ -394,8 +394,8 @@ export function ValidateView() {
                       
                       <span className="min-w-0">
                         
-                        <span className="block truncate text-[13px] font-medium">{document.name}</span>
-                        <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
+                        <span className="block truncate text-[14px] font-medium">{document.name}</span>
+                        <span className="mt-0.5 block font-mono text-[12px] text-muted-foreground">
                           
                           {DOCUMENT_KIND_LABEL[document.kind]}
                           {document.pageCount ? tr(" · {0}페이지", [document.pageCount]) : ''} ·{' '}
@@ -433,7 +433,7 @@ export function ValidateView() {
           <p className="eyebrow">{tr("검사할 수 없음")}</p>
           <h2 className="mt-2 text-[18px] font-semibold tracking-[-0.02em]">
             {tr("이 문서를 검사하지 못했습니다")}</h2>
-          <p className="mt-2 max-w-2xl text-pretty text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-pretty text-[14px] leading-relaxed text-muted-foreground">
             
             {error}
           </p>
@@ -477,7 +477,7 @@ export function ValidateView() {
                 
                 <div>
                   
-                  <dt className="text-[11px] text-muted-foreground">{tr("통과")}</dt>
+                  <dt className="text-[12px] text-muted-foreground">{tr("통과")}</dt>
                   <dd className="mt-1 font-mono text-[22px] font-semibold tabular-nums">
                     
                     {result.counts.pass}
@@ -485,7 +485,7 @@ export function ValidateView() {
                 </div>
                 <div>
                   
-                  <dt className="text-[11px] text-muted-foreground">{tr("확인 필요")}</dt>
+                  <dt className="text-[12px] text-muted-foreground">{tr("확인 필요")}</dt>
                   <dd className="mt-1 font-mono text-[22px] font-semibold tabular-nums">
                     
                     {result.counts.warn}
@@ -493,7 +493,7 @@ export function ValidateView() {
                 </div>
                 <div>
                   
-                  <dt className="text-[11px] text-muted-foreground">{tr("수정 필요")}</dt>
+                  <dt className="text-[12px] text-muted-foreground">{tr("수정 필요")}</dt>
                   <dd
                     className={cn(
                       'mt-1 font-mono text-[22px] font-semibold tabular-nums',
@@ -527,12 +527,12 @@ export function ValidateView() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             
                             <p className="text-[14px] font-semibold">{item.label}</p>
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                            <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                               
                               {statusLabel(item.status)}
                             </span>
                           </div>
-                          <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                          <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                             
                             {item.detail}
                           </p>
@@ -556,12 +556,12 @@ export function ValidateView() {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         
                         <p className="text-[14px] font-semibold">{item.label}</p>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                           
                           {statusLabel(item.status)}
                         </span>
                       </div>
-                      <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                      <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                         
                         {item.detail}
                       </p>
@@ -578,12 +578,12 @@ export function ValidateView() {
                 <div className="flex items-center justify-between gap-3">
                   
                   <p className="eyebrow">{tr("직접 확인 항목")}</p>
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="font-mono text-[12px] text-muted-foreground">
                     
                     {manualChecked.size} / {MANUAL_CHECKS.length}
                   </span>
                 </div>
-                <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                <p className="mt-2.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                   {tr("자동 검사가 판단할 수 없는 항목입니다. 직접 확인한 뒤 체크하면 최종 판정에 반영됩니다.")}</p>
                 <ul className="mt-3 divide-y divide-border border-y border-border">
                   
@@ -602,7 +602,7 @@ export function ValidateView() {
                           />
                           <span
                             className={cn(
-                              'text-[13px] leading-relaxed',
+                              'text-[14px] leading-relaxed',
                               checked ? 'text-muted-foreground line-through' : 'text-foreground',
                             )}
                           >
@@ -617,7 +617,7 @@ export function ValidateView() {
 
                 <div className="mt-4 rounded-[3px] bg-muted/60 p-3">
                   
-                  <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-muted-foreground">
+                  <p className="flex items-start gap-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                     
                     <ShieldCheck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                     <span>
@@ -639,7 +639,7 @@ export function ValidateView() {
                   )}
                   {reportSaved ? tr("검증 리포트 다시 저장") : tr("검증 리포트 PDF 저장")}
                 </Button>
-                <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                <p className="mt-2 text-center text-[12px] text-muted-foreground">
                   {tr("리포트는 내 문서에 저장되며, 설정에 따라 자동으로 내려받습니다.")}</p>
               </div>
             </aside>

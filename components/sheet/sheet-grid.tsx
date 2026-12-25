@@ -170,7 +170,7 @@ export function SheetGrid({ session, version, selection, cursor, editing, onSele
   }
 
   return (
-    <div className="relative h-full overflow-hidden bg-white text-black">
+    <div data-compact className="relative h-full overflow-hidden bg-white text-black">
       <div
         ref={scroller}
         data-grid
@@ -235,7 +235,7 @@ export function SheetGrid({ session, version, selection, cursor, editing, onSele
       </div>
       <div className="pointer-events-none absolute left-0 right-0 top-0 z-[4] overflow-hidden bg-[#f5f5f3]" style={{ height: HEAD.height }}>
         {lineColumns.map((column) => (
-          <button key={column} type="button" tabIndex={-1} onClick={() => onSelect({ top: 0, bottom: Math.max(used.bottom, 0), left: column, right: column }, { row: 0, column })} className={cn('pointer-events-auto absolute top-0 h-full border-b border-r border-black/15 text-[11px]', column >= selection.left && column <= selection.right ? 'bg-black/15 font-semibold' : 'text-black/60')} style={{ left: lefts[column] + HEAD.width - view.left, width: lefts[column + 1] - lefts[column] }}>
+          <button key={column} type="button" tabIndex={-1} onClick={() => onSelect({ top: 0, bottom: Math.max(used.bottom, 0), left: column, right: column }, { row: 0, column })} className={cn('pointer-events-auto absolute top-0 h-full border-b border-r border-black/15 text-[12px]', column >= selection.left && column <= selection.right ? 'bg-black/15 font-semibold' : 'text-black/60')} style={{ left: lefts[column] + HEAD.width - view.left, width: lefts[column + 1] - lefts[column] }}>
             {columnName(column)}
             <span role="presentation" onPointerDown={(event) => resize(event, column)} className="absolute -right-1 top-0 h-full w-2 cursor-col-resize" />
           </button>
@@ -243,7 +243,7 @@ export function SheetGrid({ session, version, selection, cursor, editing, onSele
       </div>
       <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-[5] overflow-hidden bg-[#f5f5f3]" style={{ width: HEAD.width }}>
         {lineRows.map((row) => (
-          <button key={row} type="button" tabIndex={-1} onClick={() => onSelect({ top: row, bottom: row, left: 0, right: Math.max(used.right, 0) }, { row, column: 0 })} className={cn('pointer-events-auto absolute left-0 w-full border-b border-r border-black/15 text-[11px]', row >= selection.top && row <= selection.bottom ? 'bg-black/15 font-semibold' : 'text-black/60')} style={{ top: tops[row] + HEAD.height - view.top, height: tops[row + 1] - tops[row] }}>{row + 1}</button>
+          <button key={row} type="button" tabIndex={-1} onClick={() => onSelect({ top: row, bottom: row, left: 0, right: Math.max(used.right, 0) }, { row, column: 0 })} className={cn('pointer-events-auto absolute left-0 w-full border-b border-r border-black/15 text-[12px]', row >= selection.top && row <= selection.bottom ? 'bg-black/15 font-semibold' : 'text-black/60')} style={{ top: tops[row] + HEAD.height - view.top, height: tops[row + 1] - tops[row] }}>{row + 1}</button>
         ))}
         <div className="absolute left-0 top-0 w-full border-b border-r border-black/15 bg-[#f5f5f3]" style={{ height: HEAD.height }} />
       </div>

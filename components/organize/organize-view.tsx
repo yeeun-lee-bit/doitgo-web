@@ -122,7 +122,7 @@ function PageTile({
       </div>
       <div className="mt-2 flex w-full items-center justify-between gap-2 px-0.5">
         
-        <span className="font-mono text-[10px] text-muted-foreground">
+        <span className="font-mono text-[12px] text-muted-foreground">
           
           p. {index + 1}
           {onRotate && rotation !== source.baseRotations[index]
@@ -638,8 +638,8 @@ export function OrganizeView() {
           </span>
           <span className="min-w-0 flex-1">
             
-            <span className="block truncate text-[13px] font-medium">{source.name}</span>
-            <span className="block font-mono text-[10px] text-muted-foreground">{tr("{0}페이지 · {1}{2}", [source.pageCount, formatBytes(source.bytes.byteLength), sourceLoadedFromDoc ? tr(" · 내 문서에서 불러옴") : ''])}</span>
+            <span className="block truncate text-[14px] font-medium">{source.name}</span>
+            <span className="block font-mono text-[12px] text-muted-foreground">{tr("{0}페이지 · {1}{2}", [source.pageCount, formatBytes(source.bytes.byteLength), sourceLoadedFromDoc ? tr(" · 내 문서에서 불러옴") : ''])}</span>
           </span>
           <button
             type="button"
@@ -665,7 +665,7 @@ export function OrganizeView() {
           hint={tr("PDF · 최대 50MB")}
         />
         {sourceError ? (
-          <p role="alert" className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+          <p role="alert" className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             
             {sourceError}
           </p>
@@ -697,7 +697,7 @@ export function OrganizeView() {
             { value: 'rotate', label: tr("회전") },
           ]}
         />
-        <p className="mt-3 text-[13px] text-muted-foreground">{modeDescription[mode]}</p>
+        <p className="mt-3 text-[14px] text-muted-foreground">{modeDescription[mode]}</p>
       </div>
 
       <div className="mt-5 rounded-[4px] border border-border">
@@ -708,7 +708,7 @@ export function OrganizeView() {
             <div className="flex items-baseline justify-between gap-3">
               
               <h2 className="text-[15px] font-semibold">{tr("PDF 병합")}</h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                 
                 {mergeFiles.length} files
               </span>
@@ -733,15 +733,15 @@ export function OrganizeView() {
                   {mergeFiles.map((item, index) => (
                     <li key={item.id} className="flex items-center gap-3 px-3 py-2.5">
                       
-                      <span className="font-mono text-[10px] text-muted-foreground">
+                      <span className="font-mono text-[12px] text-muted-foreground">
                         
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <FileText aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1">
                         
-                        <span className="block truncate text-[13px] font-medium">{item.file.name}</span>
-                        <span className="block font-mono text-[10px] text-muted-foreground">
+                        <span className="block truncate text-[14px] font-medium">{item.file.name}</span>
+                        <span className="block font-mono text-[12px] text-muted-foreground">
                           
                           {formatBytes(item.file.size)}
                         </span>
@@ -781,7 +781,7 @@ export function OrganizeView() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-[12px] text-muted-foreground">
                   {tr("맨 위 파일이 새 PDF의 첫 페이지가 됩니다.")}</p>
               </>
             ) : null}
@@ -815,7 +815,7 @@ export function OrganizeView() {
                 
                 {mode === 'split' ? tr("PDF 분할") : mode === 'extract' ? tr("페이지 추출") : tr("페이지 회전")}
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                 
                 {source ? `${source.pageCount} pages` : 'PDF'}
               </span>
@@ -850,13 +850,13 @@ export function OrganizeView() {
                       value={splitRanges}
                       onChange={(event) => setSplitRanges(event.target.value)}
                       placeholder={tr("예: 1-3, 4-8")}
-                      className="field mt-1.5 font-mono text-[13px]"
+                      className="field mt-1.5 font-mono text-[14px]"
                     />
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="mt-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr("입력한 각 범위가 별도의 PDF가 됩니다. 예를 들어 1-3, 4-8은 2개의 PDF가 만들어집니다.")}</p>
                   </div>
                 ) : (
-                  <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">{tr("{0}개의 PDF 파일로 나눈 뒤 ZIP으로 묶어 내려받습니다.", [source.pageCount])}</p>
+                  <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("{0}개의 PDF 파일로 나눈 뒤 ZIP으로 묶어 내려받습니다.", [source.pageCount])}</p>
                 )}
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   
@@ -884,7 +884,7 @@ export function OrganizeView() {
                       value={extractRange}
                       onChange={(event) => setExtractRange(event.target.value)}
                       placeholder={tr("예: 1-3, 5")}
-                      className="field mt-1.5 max-w-xs font-mono text-[13px]"
+                      className="field mt-1.5 max-w-xs font-mono text-[14px]"
                     />
                   </div>
                   <Button type="button" variant="outline" size="sm" className="h-9 w-fit" onClick={applyExtractRange}>

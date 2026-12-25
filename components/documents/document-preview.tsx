@@ -94,7 +94,7 @@ export function DocumentPreview({ document: item }: { document: StoredDocument }
 
   return (
     <div ref={rootRef} className="scroll-slim max-h-[65dvh] overflow-auto rounded-[3px] bg-[var(--desk)] p-4">
-      {error ? <p role="alert" className="py-10 text-center text-[13px] text-muted-foreground">{error}</p> : null}
+      {error ? <p role="alert" className="py-10 text-center text-[14px] text-muted-foreground">{error}</p> : null}
       {!content && !error ? <p role="status" className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />{tr("문서를 불러오는 중…")}</p> : null}
       <div className="flex flex-col items-center gap-4">
         {content?.type === 'pdf' && width > 0 ? Array.from({ length: content.doc.numPages }, (_, index) => <PdfThumbnail key={index} document={content.doc} pageNumber={index + 1} width={width} className="sheet-shadow" />) : null}
@@ -105,8 +105,8 @@ export function DocumentPreview({ document: item }: { document: StoredDocument }
       </div>
       {content?.type === 'text' ? (
         <>
-          <p className="mb-2 text-[11px] text-muted-foreground">{content.note}</p>
-          <pre className="whitespace-pre-wrap break-words bg-background p-4 font-sans text-[13px] leading-relaxed">{content.text || tr("글자가 없습니다.")}</pre>
+          <p className="mb-2 text-[12px] text-muted-foreground">{content.note}</p>
+          <pre className="whitespace-pre-wrap break-words bg-background p-4 font-sans text-[14px] leading-relaxed">{content.text || tr("글자가 없습니다.")}</pre>
         </>
       ) : null}
     </div>

@@ -86,13 +86,13 @@ export function FileDrop({
         <span
           className={cn(
             'block font-medium text-foreground',
-            compact ? 'text-[13px]' : 'text-[15px]',
+            compact ? 'text-[14px]' : 'text-[15px]',
           )}
         >
           {title}
         </span>
         {hint ? (
-          <span className="mt-1 block text-pretty text-xs leading-relaxed text-muted-foreground">
+          <span className="mt-1 block text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {hint}
           </span>
         ) : null}

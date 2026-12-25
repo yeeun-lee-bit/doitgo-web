@@ -246,7 +246,7 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
               hint={tr("고친 셀만 바꾸고 나머지 서식은 원본 그대로 둡니다 · 최대 50MB")}
             />
           </div>
-          <div className="text-[13px] leading-relaxed text-muted-foreground lg:col-span-5">
+          <div className="text-[14px] leading-relaxed text-muted-foreground lg:col-span-5">
             <p className="eyebrow">{tr("할 수 있는 것")}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-4">
               <li>{tr("셀·수식 입력, 글자·칸 서식, 병합, 줄·칸·시트 넣기와 지우기")}</li>
@@ -278,14 +278,14 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
   })()
 
   return (
-    <div onClickCapture={settle} className="mt-4 overflow-hidden rounded-[4px] border border-border">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-3 py-2">
-        <span className="mr-auto min-w-0 truncate text-[13px] font-medium">{opened.name}{dirty ? <span className="ml-2 font-mono text-[10px] text-muted-foreground">{tr("저장되지 않은 변경")}</span> : null}</span>
-        {busy ? <span role="status" className="text-[12px] text-muted-foreground">{busy}</span> : null}
-        <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('csv')}><FileDown aria-hidden="true" className="size-3.5" />CSV</Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('pdf')}><FileDown aria-hidden="true" className="size-3.5" />PDF</Button>
-        <Button type="button" size="sm" disabled={busy !== null} onClick={() => void save('xlsx')}>{busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}{tr("{0}로 저장", ['XLSX'])}</Button>
-        <Button type="button" variant="outline" size="sm" aria-label={tr("문서 닫기")} onClick={() => { if ((!dirty && !typing) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); sessionRef.current = null; setOpened(null); setDirty(false) } }}><X aria-hidden="true" className="size-3.5" /></Button>
+    <div onClickCapture={settle} className="workbench lg:mt-4">
+      <div className="flex items-center gap-1.5 border-b border-border px-3 py-2 max-lg:px-2 max-lg:py-1.5 lg:flex-wrap">
+        <span className="mr-auto min-w-0 truncate text-[14px] font-medium">{opened.name}{dirty ? <span className="ml-2 font-mono text-[12px] text-muted-foreground max-sm:hidden">{tr("저장되지 않은 변경")}</span> : null}</span>
+        {busy ? <span role="status" className="text-[12px] text-muted-foreground max-sm:sr-only">{busy}</span> : null}
+        <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('csv')}><FileDown aria-hidden="true" className="size-3.5 max-sm:hidden" />CSV</Button>
+        <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('pdf')}><FileDown aria-hidden="true" className="size-3.5 max-sm:hidden" />PDF</Button>
+        <Button type="button" size="sm" aria-label={tr("{0}로 저장", ['XLSX'])} disabled={busy !== null} onClick={() => void save('xlsx')}>{busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}<span className="max-sm:hidden">{tr("{0}로 저장", ['XLSX'])}</span><span aria-hidden="true" className="sm:hidden">{tr("저장")}</span></Button>
+        <Button type="button" variant="outline" size="sm" className="max-lg:order-first max-lg:border-0" aria-label={tr("문서 닫기")} onClick={() => { if ((!dirty && !typing) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); sessionRef.current = null; setOpened(null); setDirty(false) } }}><X aria-hidden="true" className="size-3.5" /></Button>
       </div>
       <div role="toolbar" aria-label={tr("서식 도구")} className="scroll-slim flex items-center gap-0.5 overflow-x-auto border-b border-border px-2 py-1">
         <button type="button" className={tool} aria-label={tr("실행 취소")} title={tr("실행 취소")} disabled={!active.canUndo} onClick={() => history('undo')}><Undo2 className="size-4" /></button>
@@ -320,21 +320,21 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
       </div>
       <div className="flex items-center gap-2 border-b border-border px-2 py-1">
         <span className="w-20 shrink-0 text-center font-mono text-[12px]">{rangeName(selection)}</span>
-        <input data-formula aria-label={tr("셀 내용")} value={shown} onChange={(event) => setEditing(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value, 'down') } if (event.key === 'Escape') setEditing(null) }} className="h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-background px-2 text-[13px] outline-none focus:border-foreground" />
+        <input data-formula aria-label={tr("셀 내용")} value={shown} onChange={(event) => setEditing(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value, 'down') } if (event.key === 'Escape') setEditing(null) }} className="h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-background px-2 text-[14px] outline-none focus:border-foreground" />
         {editing !== null ? <Button type="button" size="sm" onClick={() => commit(editing, null)}>{tr("적용")}</Button> : null}
       </div>
-      <div className="h-[62dvh] min-h-80">
+      <div className="h-[62dvh] min-h-80 max-lg:h-auto max-lg:min-h-0 max-lg:flex-1">
         <SheetGrid session={active} version={version} selection={selection} cursor={cursor} editing={editing} onSelect={select} onEditing={setEditing} onCommit={commit} onKey={onKey} onSave={() => void save('xlsx')} onCopy={copy} onPaste={(text) => { if (text) act((session) => { const range = session.paste(cursor.row, cursor.column, text); setSelection(range) }) }} onWidth={(column, width) => act((session) => session.apply((sheet) => sheet.setColumnWidth(column, width)))} />
       </div>
       <div className="flex items-center gap-1 border-t border-border px-2 py-1.5">
-        <div role="tablist" aria-label={tr("시트")} className="scroll-slim flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        <div role="tablist" aria-label={tr("시트")} className="scroll-slim flex min-w-0 items-center gap-1 overflow-x-auto">
           {active.book.sheets.map((sheet, index) => sheet.hidden ? null : (
             <button key={sheet.path} type="button" role="tab" aria-selected={index === active.active} onClick={() => { active.active = index; setEditing(null); moveTo(0, 0); setVersion((value) => value + 1) }} onDoubleClick={() => setNaming({ index, value: sheet.name })} className={cn('h-7 max-w-44 shrink-0 truncate rounded-[3px] px-3 text-[12px]', index === active.active ? 'bg-foreground text-background' : 'hover:bg-muted')}>{sheet.name}</button>
           ))}
-          <button type="button" aria-label={tr("시트 추가")} title={tr("시트 추가")} onClick={() => setNaming({ index: null, value: '' })} className={tool}><Plus className="size-4" /></button>
         </div>
-        {numbers ? <span className="hidden shrink-0 text-[11.5px] text-muted-foreground sm:inline">{numbers}</span> : null}
-        <button type="button" className="shrink-0 px-2 text-[12px] underline underline-offset-2" onClick={() => setNaming({ index: active.active, value: active.sheet.name })}>{tr("시트 이름·삭제")}</button>
+        <button type="button" aria-label={tr("시트 추가")} title={tr("시트 추가")} onClick={() => setNaming({ index: null, value: '' })} className={tool}><Plus className="size-4" /></button>
+        {numbers ? <span className="ml-auto hidden shrink-0 text-[12px] text-muted-foreground sm:inline">{numbers}</span> : null}
+        <button type="button" className={cn('shrink-0 px-2 text-[12px] underline underline-offset-2', !numbers && 'ml-auto')} onClick={() => setNaming({ index: active.active, value: active.sheet.name })}>{tr("시트 이름·삭제")}</button>
       </div>
 
       {data ? <SheetDataDialog key={`${active.active}-${rangeName(selection)}`} session={active} tool={data} onTool={setData} area={active.region(selection)} onClose={() => setData(null)} run={runData} /> : null}
@@ -352,8 +352,8 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
           </>
         }
       >
-        <label className="block text-[13px]">{tr("시트 이름")}<input className="field mt-1.5" maxLength={31} value={naming?.value ?? ''} onChange={(event) => setNaming((current) => (current ? { ...current, value: event.target.value } : current))} /></label>
-        <p className="mt-2 text-[11.5px] text-muted-foreground">{tr("이름을 바꾸면 이 시트를 쓰는 수식과 차트도 함께 바뀝니다.")}</p>
+        <label className="block text-[14px]">{tr("시트 이름")}<input className="field mt-1.5" maxLength={31} value={naming?.value ?? ''} onChange={(event) => setNaming((current) => (current ? { ...current, value: event.target.value } : current))} /></label>
+        <p className="mt-2 text-[12px] text-muted-foreground">{tr("이름을 바꾸면 이 시트를 쓰는 수식과 차트도 함께 바뀝니다.")}</p>
       </Modal>
     </div>
   )
@@ -368,7 +368,7 @@ function PrintDialog({ session, selection, onClose, onApply }: { session: SheetS
   const [paper, setPaper] = useState(start.paper)
   return (
     <Modal open onClose={onClose} title={tr("인쇄 설정")} description={tr("Excel에서 인쇄할 때와 PDF로 내보낼 때 함께 적용됩니다.")} size="sm" footer={<><Button type="button" variant="outline" size="sm" onClick={onClose}>{tr("취소")}</Button><Button type="button" size="sm" onClick={() => onApply({ area, landscape, fitWidth, titleRows, paper })}>{tr("적용")}</Button></>}>
-      <div className="space-y-3 text-[13px]">
+      <div className="space-y-3 text-[14px]">
         <label className="block">{tr("인쇄 영역 (비우면 전체)")}<input className="field mt-1" value={area} placeholder="A1:F40" onChange={(event) => setArea(event.target.value.toUpperCase())} /></label>
         <Button type="button" variant="outline" size="sm" onClick={() => setArea(rangeName(selection))}>{tr("지금 고른 범위로 ({0})", [rangeName(selection)])}</Button>
         <label className="block">{tr("쪽마다 반복할 줄")}<input className="field mt-1" value={titleRows} placeholder="1:1" onChange={(event) => setTitleRows(event.target.value)} /></label>

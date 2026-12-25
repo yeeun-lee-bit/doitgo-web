@@ -78,22 +78,22 @@ function IntakeScreen() {
       
       <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-5 sm:px-8">
         <Wordmark className="text-[19px]" />
-        <nav aria-label={tr("주요 메뉴")} className="flex items-center gap-5 text-[13px]">
+        <nav aria-label={tr("주요 메뉴")} className="flex items-center gap-5 text-[14px]">
           <Link
             href="/app"
-            className="rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="tap rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             {tr("작업 공간")}
           </Link>
           <Link
             href="/app/documents"
-            className="rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="tap rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             {tr("내 문서")}
           </Link>
           <Link
             href="/app/settings"
-            className="hidden rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inline"
+            className="hidden min-h-11 items-center rounded-[3px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inline-flex"
           >
             {tr("설정 및 개인정보")}
           </Link>
@@ -123,7 +123,7 @@ function IntakeScreen() {
             />
           </div>
 
-          <p className="mt-6 max-w-xl text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-6 max-w-xl text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             <Link
               href="/app"
               className="rounded-[2px] text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
@@ -146,7 +146,7 @@ function IntakeScreen() {
                       className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <span className="min-w-0 truncate text-sm font-medium">{item.name}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-[12px] text-muted-foreground">
                         {item.pageCount ? tr("{0}페이지 · ", [item.pageCount]) : ''}
                         {formatRelative(item.updatedAt)}
                       </span>
@@ -157,12 +157,12 @@ function IntakeScreen() {
             ) : (
               <div className="mt-3 border-t border-border pt-5">
                 <p className="text-sm font-medium">{tr("아직 저장된 PDF가 없습니다")}</p>
-                <p className="mt-1.5 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                   {tr("PDF를 열고 저장하면 여기에 표시되어 다음에 바로 이어서 편집할 수 있습니다.")}
                 </p>
               </div>
             )}
-            <dl className="mt-6 grid gap-2 border-t border-border pt-4 font-mono text-[10px] text-muted-foreground">
+            <dl className="mt-6 grid gap-2 border-t border-border pt-4 font-mono text-[12px] text-muted-foreground">
               <div className="flex items-center justify-between gap-3">
                 <dt>{tr("처리 위치")}</dt>
                 <dd className="text-foreground">{tr("이 브라우저")}</dd>

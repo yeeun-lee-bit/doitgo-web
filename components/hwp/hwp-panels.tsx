@@ -59,7 +59,7 @@ export function StampPanel({ placing, onPlace }: { placing: Placing | null; onPl
       {placing ? (
         <p role="status" className="mt-2 rounded-[3px] bg-foreground p-2 text-[12px] text-background">{tr("문서에서 놓을 자리를 누르세요.")}<button type="button" onClick={() => onPlace(null)} className="ml-2 underline underline-offset-2">{tr("취소")}</button></p>
       ) : (
-        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">{tr("글자 위에 겹쳐 놓이며 글은 밀리지 않습니다. 이미지 도장·서명이며 인증서 전자서명이 아닙니다.")} {(signatures ?? []).length === 0 ? <Link className="underline underline-offset-2" href="/app/signature">{tr("서명 만들기")}</Link> : null}</p>
+        <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("글자 위에 겹쳐 놓이며 글은 밀리지 않습니다. 이미지 도장·서명이며 인증서 전자서명이 아닙니다.")} {(signatures ?? []).length === 0 ? <Link className="underline underline-offset-2" href="/app/signature">{tr("서명 만들기")}</Link> : null}</p>
       )}
     </div>
   )
@@ -87,10 +87,10 @@ export function FontPanel({ fonts, onChanged }: { fonts: FontUse[]; onChanged: (
       <p className="eyebrow">{tr("글꼴")}</p>
       {missing.length === 0 ? <p className="mt-2 text-[12px] text-muted-foreground">{tr("문서에 쓰인 글꼴이 모두 있습니다.")}</p> : (
         <>
-          <p className="mt-2 text-[12px] leading-relaxed">{tr("이 기기에 없는 글꼴 {0}개를 비슷한 글꼴로 표시합니다.", [missing.length])}</p>
+          <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px]">{tr("이 기기에 없는 글꼴 {0}개를 비슷한 글꼴로 표시합니다.", [missing.length])}</p>
           <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto text-[12px]">
             {missing.map((font) => (
-              <li key={font.name} className="flex items-baseline justify-between gap-2"><span className="truncate">{font.name}</span><span className={cn('shrink-0 text-[10.5px]', font.measured ? 'text-muted-foreground' : 'font-semibold')}>{font.measured ? tr("줄바꿈 유지") : tr("줄바꿈 달라질 수 있음")}</span></li>
+              <li key={font.name} className="flex items-baseline justify-between gap-2"><span className="truncate">{font.name}</span><span className={cn('shrink-0 text-[12px]', font.measured ? 'text-muted-foreground' : 'font-semibold')}>{font.measured ? tr("줄바꿈 유지") : tr("줄바꿈 달라질 수 있음")}</span></li>
             ))}
           </ul>
         </>
@@ -117,11 +117,11 @@ export function FontPanel({ fonts, onChanged }: { fonts: FontUse[]; onChanged: (
       {mine.length > 0 ? (
         <ul className="mt-2 space-y-1 text-[12px]">
           {mine.map((font) => (
-            <li key={font.id} className="flex items-center justify-between gap-2"><span className="truncate">{font.family}{font.embeddable ? '' : ` · ${tr("표시 전용")}`}</span><button type="button" aria-label={tr("{0} 글꼴 빼기", [font.family])} onClick={() => void run(async () => { await removeUserFont(font); return tr("글꼴을 뺐습니다") })} className="text-[11px] text-muted-foreground underline underline-offset-2">{tr("빼기")}</button></li>
+            <li key={font.id} className="flex items-center justify-between gap-2"><span className="truncate">{font.family}{font.embeddable ? '' : ` · ${tr("표시 전용")}`}</span><button type="button" aria-label={tr("{0} 글꼴 빼기", [font.family])} onClick={() => void run(async () => { await removeUserFont(font); return tr("글꼴을 뺐습니다") })} className="text-[12px] text-muted-foreground underline underline-offset-2">{tr("빼기")}</button></li>
           ))}
         </ul>
       ) : null}
-      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{tr("직접 사용권을 가진 글꼴만 불러오세요. 글꼴은 이 브라우저에만 저장되고 전송되거나 백업 파일에 들어가지 않습니다.")}</p>
+      <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("직접 사용권을 가진 글꼴만 불러오세요. 글꼴은 이 브라우저에만 저장되고 전송되거나 백업 파일에 들어가지 않습니다.")}</p>
     </div>
   )
 }

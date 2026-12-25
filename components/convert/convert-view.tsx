@@ -326,7 +326,7 @@ export function ConvertView() {
                 <div className="flex items-baseline justify-between gap-3">
                   
                   <h2 className="text-[15px] font-semibold">{tr("이미지를 PDF로")}</h2>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                     
                     PNG · JPG · WEBP
                   </span>
@@ -350,7 +350,7 @@ export function ConvertView() {
                     {images.map((item, index) => (
                       <li key={item.id} className="flex items-center gap-3 bg-background px-3 py-2.5">
                         
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono text-[12px] text-muted-foreground">
                           
                           {String(index + 1).padStart(2, '0')}
                         </span>
@@ -364,8 +364,8 @@ export function ConvertView() {
                         </span>
                         <span className="min-w-0 flex-1">
                           
-                          <span className="block truncate text-[13px] font-medium">{item.file.name}</span>
-                          <span className="block font-mono text-[10px] text-muted-foreground">
+                          <span className="block truncate text-[14px] font-medium">{item.file.name}</span>
+                          <span className="block font-mono text-[12px] text-muted-foreground">
                             
                             {formatBytes(item.file.size)}
                           </span>
@@ -466,7 +466,7 @@ export function ConvertView() {
                     
                     {tr("PDF를 이미지로")}
                   </h2>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                     
                     PNG ZIP
                   </span>
@@ -483,8 +483,8 @@ export function ConvertView() {
                       </span>
                       <span className="min-w-0 flex-1">
                         
-                        <span className="block truncate text-[13px] font-medium">{pdfSourceLabel}</span>
-                        <span className="block font-mono text-[10px] text-muted-foreground">
+                        <span className="block truncate text-[14px] font-medium">{pdfSourceLabel}</span>
+                        <span className="block font-mono text-[12px] text-muted-foreground">
                           
                           {sourceDoc ? tr("내 문서에서 불러옴") : tr("기기에서 선택한 파일")}
                         </span>
@@ -543,7 +543,7 @@ export function ConvertView() {
                         onChange={(event) => setPageRange(event.target.value)}
                         placeholder={tr("예: 1-3, 5")}
                         inputMode="numeric"
-                        className="field mt-1.5 font-mono text-[13px]"
+                        className="field mt-1.5 font-mono text-[14px]"
                       />
                     </div>
                     <div>
@@ -587,7 +587,7 @@ export function ConvertView() {
               
               <p className="eyebrow">{tr("변환 완료")}</p>
               <p className="mt-2 break-all text-[15px] font-semibold">{result.name}</p>
-              <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 
                 {result.summary}
               </p>
@@ -604,7 +604,7 @@ export function ConvertView() {
                     {tr("내 문서에서 보기")}</Link>
                 ) : null}
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                 
                 {result.savedDocId
                   ? tr("결과는 내 문서에 저장되었습니다.")
@@ -615,7 +615,7 @@ export function ConvertView() {
           ) : null}
         </section>
 
-        <aside aria-label={tr("지원 현황")} className="lg:col-span-4">
+        <aside aria-label={tr("지원 현황")} className="min-w-0 lg:col-span-4">
           
           <ConversionMatrix />
         </aside>

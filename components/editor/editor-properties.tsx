@@ -117,7 +117,7 @@ function TextProperties({
           className="field-area mt-1.5 min-h-[92px] resize-y"
         />
         {overlay.replaces ? (
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("저장하면 원본 글자 「{0}」를 파일에서 지우고 이 내용을 넣습니다. 비워 두면 지우기만 합니다. 글꼴은 비슷한 무료 글꼴로 바뀝니다.", [overlay.replaces.text.slice(0, 24)])}
           </p>
         ) : null}
@@ -253,7 +253,7 @@ function TextProperties({
         <div className="flex items-center justify-between">
           
           <FieldLabel htmlFor="overlay-width-text">{tr("박스 너비")}</FieldLabel>
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-[12px] tabular-nums text-muted-foreground">
             
             {Math.round(overlay.widthPt)} pt
           </span>
@@ -326,7 +326,7 @@ function SignatureProperties({
             className="max-h-16 max-w-[80%] bg-background object-contain p-1"
           />
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{tr("{0}투명 PNG로 문서에 포함됩니다.", [overlay.name ? `${overlay.name} · ` : ''])}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("{0}투명 PNG로 문서에 포함됩니다.", [overlay.name ? `${overlay.name} · ` : ''])}</p>
       </div>
 
       <div>
@@ -334,7 +334,7 @@ function SignatureProperties({
         <div className="flex items-center justify-between">
           
           <FieldLabel htmlFor={sliderId}>{tr("크기")}</FieldLabel>
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-[12px] tabular-nums text-muted-foreground">
             
             {Math.round(overlay.widthPt)} pt
           </span>
@@ -357,7 +357,7 @@ function SignatureProperties({
         />
       </div>
 
-      <div className="rounded-[3px] bg-muted/60 p-3 text-[11.5px] leading-relaxed text-muted-foreground">
+      <div className="rounded-[3px] bg-muted/60 p-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
         {tr("서명은 끌어서 위치를 옮기고, 선택한 뒤 모서리를 끌어 크기를 바꿀 수 있습니다.")}</div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
@@ -424,7 +424,7 @@ function ShapeProperties({
         </>
       ) : null}
       {overlay.type === 'redact' ? (
-        <p className="rounded-[3px] bg-muted/60 p-3 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="rounded-[3px] bg-muted/60 p-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
           {tr("저장하면 이 페이지 전체를 이미지로 다시 만들어 가린 내용을 파일에서 완전히 없앱니다. 되돌릴 수 없고, 이 페이지의 글자는 검색·복사되지 않습니다. 원본 문서는 그대로 남습니다.")}
         </p>
       ) : null}
@@ -445,7 +445,7 @@ function ShapeProperties({
             }}
             className="field mt-1.5"
           />
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("저장한 PDF를 받은 사람이 이 칸에 직접 입력할 수 있습니다.")}
           </p>
         </div>
@@ -479,7 +479,7 @@ function PropertiesBody({
     return (
       <div className="space-y-5">
         
-        <p className="text-pretty text-[13px] leading-relaxed text-muted-foreground">
+        <p className="text-pretty text-[14px] leading-relaxed text-muted-foreground">
           {tr("요소를 선택하면 여기에서 내용과 크기, 색상을 조정할 수 있습니다.")}</p>
         <div className="grid gap-2">
           
@@ -508,9 +508,9 @@ function PropertiesBody({
         </dl>
         <div className="rounded-[3px] bg-muted/60 p-3">
           
-          <p className="text-pretty text-[11.5px] leading-relaxed text-muted-foreground">
+          <p className="text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("텍스트나 서명 도구를 고른 뒤 문서를 누르면 그 위치에 요소가 배치됩니다. 배치한 요소는 끌어서 옮기고 모서리를 끌어 크기를 바꿉니다.")}</p>
-          <p className="mt-2 font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-muted-foreground">
+          <p className="mt-2 font-mono text-[12px] uppercase leading-relaxed tracking-[0.08em] text-muted-foreground">
             {tr("Delete 삭제 · Esc 선택 해제 · 방향키 미세 조정")}</p>
         </div>
       </div>
@@ -523,7 +523,7 @@ function PropertiesBody({
       <div className="flex items-center justify-between">
         
         <p className="text-sm font-semibold">{overlay.type === 'text' ? (overlay.replaces ? tr("본문 수정") : tr("텍스트")) : overlay.type === 'signature' ? tr("서명") : overlay.type === 'mark' ? tr("표시") : overlay.type === 'redact' ? tr("개인정보 가림") : tr("입력 칸")}</p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-muted-foreground">
           
           {overlay.pageId === activePageId || !activePageId
             ? tr("페이지 {0}", [Math.max(activeIndex, 0) + 1])

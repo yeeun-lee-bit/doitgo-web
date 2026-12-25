@@ -24,7 +24,7 @@ export function HomeLocale() {
   }, [])
 
   return suggest ? (
-    <p lang="en" className="border-b border-border px-5 py-2 text-center text-[13px]">
+    <p lang="en" className="border-b border-border px-5 py-2 text-center text-[14px]">
       <a href="/en/" hrefLang="en" className="underline underline-offset-4">View this page in English</a>
     </p>
   ) : null

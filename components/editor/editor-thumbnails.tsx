@@ -38,7 +38,7 @@ function ControlButton({
       disabled={disabled}
       className={cn(
         'inline-flex h-7 items-center justify-center gap-1 whitespace-nowrap rounded-[2px] border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-35',
-        wide ? 'px-1 text-[10.5px] sm:px-2 sm:text-[11px]' : 'w-full',
+        wide ? 'px-1 text-[12px] sm:px-2 sm:text-[12px]' : 'w-full',
       )}
     >
       
@@ -118,11 +118,11 @@ export function EditorThumbnails({
                 <p className="text-sm font-medium">
                   {tr("페이지")}{' '}{index + 1}
                   {activePageId === page.id ? (
-                    <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="ml-2 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                       {tr("현재")}</span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{page.blank ? tr("새 빈 페이지") : tr("원본 {0} · 회전 {1}°", [page.sourceIndex + 1, rotation])}</p>
+                <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">{page.blank ? tr("새 빈 페이지") : tr("원본 {0} · 회전 {1}°", [page.sourceIndex + 1, rotation])}</p>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   
                   <ControlButton
@@ -175,7 +175,7 @@ export function EditorThumbnails({
       <div className="flex items-center justify-between px-3 pb-2 pt-3.5">
         
         <p className="eyebrow">{tr("페이지")}</p>
-        <span className="font-mono text-[10px] text-muted-foreground">{pages.length}</span>
+        <span className="font-mono text-[12px] text-muted-foreground">{pages.length}</span>
       </div>
       <ol className="scroll-slim flex-1 space-y-3 overflow-y-auto px-3 pb-5">
         
@@ -217,7 +217,7 @@ export function EditorThumbnails({
                 }}
                 onClick={() => navigate(page.id)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={tr("페이지 {0}로 이동. 위아래로 끌어 순서를 바꿀 수 있습니다.", [index + 1])}
+                aria-label={tr("{0} — 페이지로 이동. 위아래로 끌어 순서를 바꿀 수 있습니다.", [index + 1])}
                 className={cn(
                   'flex w-full cursor-grab flex-col items-center rounded-[2px] border p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing',
                   active
@@ -240,7 +240,7 @@ export function EditorThumbnails({
                     />
                   ) : null}
                 </span>
-                <span className="mt-1.5 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                <span className="mt-1.5 flex items-center gap-1 font-mono text-[12px] text-muted-foreground">
                   
                   {index + 1}
                   {rotation !== 0 ? <RotateCw aria-hidden="true" className="size-2.5" /> : null}

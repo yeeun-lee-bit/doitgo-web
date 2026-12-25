@@ -25,7 +25,7 @@ export function EmptyState({
       </span>
       <p className="mt-4 text-balance text-[15px] font-semibold text-foreground">{title}</p>
       {description ? (
-        <p className="mt-1.5 max-w-sm text-pretty text-[13px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 max-w-sm text-pretty text-[14px] leading-relaxed text-muted-foreground">
           {description}
         </p>
       ) : null}

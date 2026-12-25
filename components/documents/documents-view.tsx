@@ -269,7 +269,7 @@ export function DocumentsView() {
             )}
           >
             <span className="truncate">{item.label}</span>
-            <span className="font-mono text-[10px] opacity-60">{item.count}</span>
+            <span className="font-mono text-[12px] opacity-60">{item.count}</span>
           </button>
         ))}
         {currentFolder ? (
@@ -402,18 +402,18 @@ export function DocumentsView() {
                         type="button"
                         title={document.name}
                         onClick={() => setPreviewTarget(document)}
-                        className="block max-w-full truncate rounded-[2px] text-left text-[13.5px] font-medium hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                        className="block max-w-full truncate rounded-[2px] text-left text-[14px] font-medium hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                       >
                         {document.name}
                       </button>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 font-mono text-[10px] text-muted-foreground md:hidden">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 font-mono text-[12px] text-muted-foreground md:hidden">
                         
                         <span>{DOCUMENT_KIND_LABEL[document.kind]}</span>
                         {document.pageCount ? <span>{tr("· {0}페이지", [document.pageCount])}</span> : null}
                         <span>· {formatBytes(document.size)}</span>
                         <span>· {formatRelative(document.updatedAt)}</span>
                       </span>
-                      <span className="mt-0.5 hidden font-mono text-[10px] text-muted-foreground md:block">
+                      <span className="mt-0.5 hidden font-mono text-[12px] text-muted-foreground md:block">
                         
                         {formatRelative(document.updatedAt)}
                       </span>
@@ -422,16 +422,16 @@ export function DocumentsView() {
 
                   <span className="hidden md:block">
                     
-                    <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                    <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                       
                       {DOCUMENT_KIND_LABEL[document.kind]}
                     </span>
                   </span>
-                  <span className="hidden font-mono text-[11px] text-muted-foreground md:block">
+                  <span className="hidden font-mono text-[12px] text-muted-foreground md:block">
                     
                     {document.pageCount ? `${document.pageCount}p` : '—'}
                   </span>
-                  <span className="hidden font-mono text-[11px] text-muted-foreground md:block">
+                  <span className="hidden font-mono text-[12px] text-muted-foreground md:block">
                     
                     {formatBytes(document.size)}
                   </span>
@@ -463,7 +463,7 @@ export function DocumentsView() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[11px] text-muted-foreground">
+            <p className="mt-3 text-[12px] text-muted-foreground">
               
               {hasActiveFilter
                 ? tr("{0}개 중 {1}개 표시", [allDocuments.length, visibleDocuments.length])
@@ -480,7 +480,7 @@ export function DocumentsView() {
           <p className="eyebrow">Activity</p>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("최근 작업")}</h2>
           {activity.length === 0 ? (
-            <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[12px] leading-relaxed text-muted-foreground">
+            <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("아직 작업 기록이 없습니다.")}</p>
           ) : (
             <ol className="mt-4 border-t border-border">
@@ -488,21 +488,21 @@ export function DocumentsView() {
               {activity.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 border-b border-border py-3">
                   
-                  <span className="mt-0.5 w-[4.5rem] shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 w-[4.5rem] shrink-0 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                     
                     {ACTIVITY_LABEL[entry.type]}
                   </span>
                   <span className="min-w-0 flex-1">
                     
-                    <span className="block truncate text-[13px] font-medium">{entry.title}</span>
+                    <span className="block truncate text-[14px] font-medium">{entry.title}</span>
                     {entry.detail ? (
-                      <span className="mt-0.5 block text-pretty text-[11.5px] leading-relaxed text-muted-foreground">
+                      <span className="mt-0.5 block text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                         
                         {entry.detail}
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-0.5 shrink-0 font-mono text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 shrink-0 font-mono text-[12px] text-muted-foreground">
                     
                     {formatRelative(entry.at)}
                   </span>
@@ -516,7 +516,7 @@ export function DocumentsView() {
           
           <p className="eyebrow">Storage</p>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("저장 공간")}</h2>
-          <dl className="mt-4 divide-y divide-border border-y border-border text-[13px]">
+          <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">
             
             <div className="flex items-center justify-between py-2.5">
               
@@ -536,7 +536,7 @@ export function DocumentsView() {
           </dl>
           <div
             className={cn(
-              'mt-4 rounded-[3px] bg-muted/60 p-3 text-[12px] leading-relaxed text-muted-foreground',
+              'mt-4 rounded-[3px] bg-muted/60 p-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground',
             )}
           >
             {tr("저장된 문서는 이 브라우저에만 남습니다. 브라우저의 사이트 데이터를 지우면 함께 삭제됩니다.")}<Link
@@ -586,7 +586,7 @@ export function DocumentsView() {
             className="field mt-1.5"
           />
         </label>
-        <p className="mt-2 text-[11px] text-muted-foreground">{tr("확장자는 바뀌지 않습니다.")}</p>
+        <p className="mt-2 text-[12px] text-muted-foreground">{tr("확장자는 바뀌지 않습니다.")}</p>
       </Modal>
 
       <Modal
@@ -610,7 +610,7 @@ export function DocumentsView() {
         }
       >
         
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {tr("버전 기록도 함께 지워집니다. 필요한 파일이라면 먼저 복원해 내려받으세요.")}</p>
       </Modal>
 
@@ -640,12 +640,12 @@ export function DocumentsView() {
         size="md"
       >
         {versions.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">{tr("아직 이전 버전이 없습니다.")}</p>
+          <p className="text-[14px] text-muted-foreground">{tr("아직 이전 버전이 없습니다.")}</p>
         ) : (
           <ul className="divide-y divide-border border-y border-border">
             {versions.map((version) => (
-              <li key={version.id} className="flex items-center gap-2 py-2.5 text-[13px]">
-                <span className="min-w-0 flex-1">{formatDateTime(version.createdAt)}<span className="ml-2 font-mono text-[10px] text-muted-foreground">{version.pageCount ? `${version.pageCount}p · ` : ''}{formatBytes(version.size)}</span></span>
+              <li key={version.id} className="flex items-center gap-2 py-2.5 text-[14px]">
+                <span className="min-w-0 flex-1">{formatDateTime(version.createdAt)}<span className="ml-2 font-mono text-[12px] text-muted-foreground">{version.pageCount ? `${version.pageCount}p · ` : ''}{formatBytes(version.size)}</span></span>
                 <Button type="button" variant="outline" size="sm" onClick={() => versionTarget && downloadBlob(version.blob, `${baseName(versionTarget.name)} ${formatDateTime(version.createdAt).replace(/[:/\\]/g, '-')}.${fileExtension(versionTarget.name)}`)}>{tr("내려받기")}</Button>
                 <Button type="button" size="sm" disabled={working} onClick={() => void restoreVersion(version)}>{tr("되돌리기")}</Button>
               </li>
@@ -700,7 +700,7 @@ export function DocumentsView() {
           </>
         }
       >
-        <p className="text-[13px] leading-relaxed text-muted-foreground">{tr("폴더만 지웁니다. 안에 있던 문서는 전체 문서에 그대로 남습니다.")}</p>
+        <p className="text-[14px] leading-relaxed text-muted-foreground">{tr("폴더만 지웁니다. 안에 있던 문서는 전체 문서에 그대로 남습니다.")}</p>
       </Modal>
 
       <Modal
@@ -725,7 +725,7 @@ export function DocumentsView() {
           </>
         }
       >
-        <p className="text-[13px] leading-relaxed text-muted-foreground">{tr("문서 {0}개와 버전 기록을 이 브라우저에서 완전히 지웁니다. 되돌릴 수 없습니다.", [trashed.length])}</p>
+        <p className="text-[14px] leading-relaxed text-muted-foreground">{tr("문서 {0}개와 버전 기록을 이 브라우저에서 완전히 지웁니다. 되돌릴 수 없습니다.", [trashed.length])}</p>
       </Modal>
     </div>
   )
@@ -770,7 +770,7 @@ function RowActions({ document, folders, onPreview, onVersions, onRename, onDupl
           aria-label={tr("{0} 폴더", [document.name])}
           value={document.folderId ?? ''}
           onChange={(event) => onMove(event.target.value || undefined)}
-          className="h-7 w-full max-w-40 rounded-[3px] border border-border bg-background px-1.5 text-[11px] text-muted-foreground"
+          className="h-7 w-full max-w-40 rounded-[3px] border border-border bg-background px-1.5 text-[12px] text-muted-foreground"
         >
           <option value="">{tr("폴더 없음")}</option>
           {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { ToastProvider } from '@/components/doitgo/toast'
+import { InAppNotice } from '@/components/doitgo/in-app-notice'
 import { RegisterServiceWorker } from '@/components/doitgo/register-sw'
+import { IN_APP_SCRIPT } from '@/lib/site/in-app'
 import { SITE_URL } from '@/lib/site/config'
 import '../globals.css'
 
@@ -69,9 +71,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className="bg-background">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
+      </head>
       {/* 보안 헤더는 Cloudflare Pages의 public/_headers에서 보냅니다. */}
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ToastProvider>{children}</ToastProvider>
+        <InAppNotice />
         <RegisterServiceWorker />
       </body>
     </html>

@@ -266,7 +266,7 @@ function OverlayItem({
       ) : overlay.type === 'redact' ? (
         <div className="h-full w-full bg-black" />
       ) : (
-        <div className="flex h-full w-full items-center overflow-hidden border border-foreground/60 bg-muted/70 px-1 text-[10px] text-muted-foreground">
+        <div className="flex h-full w-full items-center overflow-hidden border border-foreground/60 bg-muted/70 px-1 text-[12px] text-muted-foreground">
           {overlay.kind === 'text' ? overlay.name : null}
         </div>
       )}
@@ -283,7 +283,7 @@ function OverlayItem({
           <Corner className="-bottom-[6px] -left-[6px]" />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-[24px] left-[-4px] whitespace-nowrap rounded-[2px] bg-foreground px-1.5 py-[3px] font-mono text-[9px] uppercase leading-none tracking-[0.08em] text-background"
+            className="pointer-events-none absolute -top-[24px] left-[-4px] whitespace-nowrap rounded-[2px] bg-foreground px-1.5 py-[3px] font-mono text-[12px] uppercase leading-none tracking-[0.08em] text-background"
           >
             
             {overlay.type === 'text'
@@ -490,6 +490,8 @@ function EditorPageView({
       ref={pageRef}
       id={`editor-page-${page.id}`}
       data-page-id={page.id}
+      data-compact
+      role="group"
       data-width-pt={size.width}
       aria-label={tr("페이지 {0}", [position])}
       className={cn(
@@ -581,7 +583,7 @@ export function EditorCanvas({
   const displayWidth = Math.round(baseWidth * zoom)
 
   return (
-    <div id="editor-canvas-viewport" className="scroll-slim min-h-0 flex-1 overflow-auto scroll-pt-6 bg-[var(--desk)]">
+    <div id="editor-canvas-viewport" tabIndex={0} role="region" aria-label={tr("문서 화면")} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scroll-slim min-h-0 flex-1 overflow-auto scroll-pt-6 bg-[var(--desk)]">
       
       <div className="flex min-h-full w-full flex-col items-center px-3 py-5 sm:px-8 sm:py-8">
         

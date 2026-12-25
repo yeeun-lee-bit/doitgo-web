@@ -136,7 +136,7 @@ export function BatchView() {
           ) : job === 'decor' ? (
             <DecorFields value={decor} onChange={(next) => { setDecor(next); reset() }} />
           ) : (
-            <p className="text-xs leading-relaxed text-muted-foreground">{tr("글자가 없는 쪽만 한국어와 영어로 인식합니다. 쪽마다 몇 초씩 걸립니다.")}</p>
+            <p className="text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("글자가 없는 쪽만 한국어와 영어로 인식합니다. 쪽마다 몇 초씩 걸립니다.")}</p>
           )}
           <FileDrop compact multiple className="mt-5" accept="application/pdf,.pdf" disabled={busy} onFiles={addFiles} title={tr("PDF를 여러 개 선택하거나 끌어다 놓으세요")} hint={tr("한 번에 50개까지 · 파일당 최대 50MB")} />
           {items.length > 0 ? (
@@ -144,10 +144,10 @@ export function BatchView() {
               {items.map((item) => (
                 <li key={item.id} className="flex items-center gap-3 py-2.5" data-state={item.state}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{item.file.name}</span>
-                    <span className="block text-[11.5px] text-muted-foreground" role={item.state === 'error' ? 'alert' : undefined}>{item.note ?? formatBytes(item.file.size)}</span>
+                    <span className="block truncate text-[14px] font-medium">{item.file.name}</span>
+                    <span className="block text-[12px] text-muted-foreground" role={item.state === 'error' ? 'alert' : undefined}>{item.note ?? formatBytes(item.file.size)}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] font-medium">{item.state === 'working' ? <LoaderCircle aria-label={tr("처리 중")} className="size-3.5 animate-spin" /> : item.state === 'done' ? tr("완료") : item.state === 'error' ? tr("실패") : ''}</span>
+                  <span className="shrink-0 text-[12px] font-medium">{item.state === 'working' ? <LoaderCircle aria-label={tr("처리 중")} className="size-3.5 animate-spin" /> : item.state === 'done' ? tr("완료") : item.state === 'error' ? tr("실패") : ''}</span>
                   <button type="button" disabled={busy} aria-label={tr("{0} 목록에서 빼기", [item.file.name])} onClick={() => setItems((previous) => previous.filter((entry) => entry.id !== item.id))} className="inline-flex size-7 items-center justify-center rounded-[2px] border border-border text-muted-foreground hover:bg-muted disabled:opacity-30">
                     <Trash2 aria-hidden="true" className="size-3.5" />
                   </button>

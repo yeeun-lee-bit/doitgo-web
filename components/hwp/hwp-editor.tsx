@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { HwpDocument } from '@rhwp/core'
-import { FileDown, LoaderCircle, Minus, Plus, Redo2, Save, Undo2 } from 'lucide-react'
+import { ArrowLeft, FileDown, LoaderCircle, Minus, Plus, Redo2, Save, SlidersHorizontal, Undo2, X } from 'lucide-react'
 import { FileDrop } from '@/components/doitgo/file-drop'
 import { useToast } from '@/components/doitgo/toast'
 import { DraftList } from '@/components/hwp/draft-list'
@@ -64,6 +64,8 @@ function HwpPage({ doc, index, scale, version, placing, onPick }: { doc: HwpDocu
 
 type Opened = { key: string; name: string; format: 'hwp' | 'hwpx'; pageCount: number; startPages: number }
 
+const bar = 'inline-flex size-11 shrink-0 items-center justify-center rounded-[3px] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-30'
+
 export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8Array } | null }) {
   const { toast } = useToast()
   const { element: passwordPrompt, withPassword } = usePasswordPrompt()
@@ -85,6 +87,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
   const viewRef = useRef<HTMLDivElement>(null)
   const loadedRef = useRef<unknown>(null)
   // 형식별로 처음 저장한 문서. 다시 저장하면 같은 문서에 새 버전으로 쌓입니다.
+  const [toolsOpen, setToolsOpen] = useState(false)
   const savedRef = useRef<Partial<Record<'hwp' | 'hwpx' | 'pdf', string>>>({})
 
   useEffect(
@@ -151,7 +154,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
   useEffect(() => {
     const session = sessionRef.current
     if (!session || !openedKey || !viewRef.current) return
-    setScale(Math.max(0.4, Math.min(1.2, Math.floor(((viewRef.current.clientWidth - 40) / session.pageSize(0).width) * 100) / 100)))
+    setScale(Math.max(0.3, Math.min(1.2, Math.floor(((viewRef.current.clientWidth - (window.innerWidth < 1024 ? 16 : 40)) / session.pageSize(0).width) * 100) / 100)))
   }, [openedKey])
 
   const changed = () => {
@@ -215,6 +218,11 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
     changed()
   }
 
+  const leave = () => {
+    if ((!dirty && !unwritten) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { if (opened) void discard(opened.key).then(refreshDrafts); setOpened(null); setTarget(null); setPlacing(null); setDirty(false) }
+    setToolsOpen(false)
+  }
+
   const save = async (format: 'hwp' | 'hwpx' | 'pdf') => {
     const session = sessionRef.current
     if (!session || !opened || busy) return
@@ -273,7 +281,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
               hint={tr("지원서 표의 칸을 눌러 바로 입력할 수 있습니다 · 최대 50MB")}
             />
           </div>
-          <div className="text-[13px] leading-relaxed text-muted-foreground lg:col-span-5">
+          <div className="text-[14px] leading-relaxed text-muted-foreground lg:col-span-5">
             <p className="eyebrow">{tr("할 수 있는 것")}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-4">
               <li>{tr("문단과 표 칸의 글자 수정, 확인란 체크, 서명·도장 넣기, 찾아 바꾸기, 누름틀 채우기")}</li>
@@ -289,27 +297,34 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
         </div>
         </>
       ) : (
-        <div className="overflow-hidden rounded-[4px] border border-border">
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-background px-3 py-2">
-            <span className="mr-auto min-w-0 truncate text-[13px] font-medium">{opened.name}<span className="ml-2 font-mono text-[10px] text-muted-foreground">{opened.format.toUpperCase()} · {tr("{0}쪽", [opened.pageCount])}{opened.pageCount !== opened.startPages ? ` (${tr("처음 {0}쪽", [opened.startPages])})` : ''}{dirty ? ` · ${tr("저장되지 않은 변경")}` : ''}</span></span>
+        <div className="workbench">
+          <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5 lg:hidden">
+            <button type="button" aria-label={tr("다른 문서 열기")} onClick={leave} className={bar}><ArrowLeft aria-hidden="true" className="size-5" /></button>
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{opened.name}</span><span className="block truncate text-[12px] text-muted-foreground">{busy ?? `${tr("{0}쪽", [opened.pageCount])}${dirty ? ` · ${tr("저장되지 않은 변경")}` : ''}`}</span></span>
+            <button type="button" aria-label={tr("실행 취소")} disabled={!session?.canUndo} onClick={() => step((current) => current.undo())} className={bar}><Undo2 aria-hidden="true" className="size-5" /></button>
+            <button type="button" aria-label={tr("다시 실행")} disabled={!session?.canRedo} onClick={() => step((current) => current.redo())} className={bar}><Redo2 aria-hidden="true" className="size-5" /></button>
+            <Button type="button" size="sm" aria-label={tr("{0}로 저장", [opened.format.toUpperCase()])} disabled={busy !== null} onClick={() => void save(opened.format)}>{busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}{tr("저장")}</Button>
+          </div>
+          <div className="hidden flex-wrap items-center gap-1.5 border-b border-border bg-background px-3 py-2 lg:flex">
+            <span className="mr-auto min-w-0 truncate text-[14px] font-medium">{opened.name}<span className="ml-2 font-mono text-[12px] text-muted-foreground">{opened.format.toUpperCase()} · {tr("{0}쪽", [opened.pageCount])}{opened.pageCount !== opened.startPages ? ` (${tr("처음 {0}쪽", [opened.startPages])})` : ''}{dirty ? ` · ${tr("저장되지 않은 변경")}` : ''}</span></span>
             <Button type="button" variant="outline" size="sm" aria-label={tr("실행 취소")} disabled={!session?.canUndo} onClick={() => step((current) => current.undo())}><Undo2 aria-hidden="true" className="size-3.5" /></Button>
             <Button type="button" variant="outline" size="sm" aria-label={tr("다시 실행")} disabled={!session?.canRedo} onClick={() => step((current) => current.redo())}><Redo2 aria-hidden="true" className="size-3.5" /></Button>
             <Button type="button" variant="outline" size="sm" aria-label={tr("축소")} disabled={scale <= 0.4} onClick={() => setScale((current) => Math.max(0.4, Math.round((current - 0.1) * 10) / 10))}><Minus aria-hidden="true" className="size-3.5" /></Button>
-            <span className="w-10 text-center font-mono text-[11px]">{Math.round(scale * 100)}%</span>
+            <span className="w-10 text-center font-mono text-[12px]">{Math.round(scale * 100)}%</span>
             <Button type="button" variant="outline" size="sm" aria-label={tr("확대")} disabled={scale >= 2} onClick={() => setScale((current) => Math.min(2, Math.round((current + 0.1) * 10) / 10))}><Plus aria-hidden="true" className="size-3.5" /></Button>
             <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('pdf')}><FileDown aria-hidden="true" className="size-3.5" />PDF</Button>
             <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save(opened.format === 'hwpx' ? 'hwp' : 'hwpx')}>{opened.format === 'hwpx' ? 'HWP' : 'HWPX'}</Button>
             <Button type="button" size="sm" disabled={busy !== null} onClick={() => void save(opened.format)}>
               {busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}{tr("{0}로 저장", [opened.format.toUpperCase()])}</Button>
           </div>
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_17rem]">
-            <div ref={viewRef} className="scroll-slim h-[70dvh] overflow-auto bg-[var(--desk)] p-4">
+          <div className="grid max-lg:min-h-0 max-lg:flex-1 max-lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_17rem]">
+            <div ref={viewRef} tabIndex={0} role="region" aria-label={tr("문서 화면")} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scroll-slim h-[70dvh] overflow-auto overscroll-contain bg-[var(--desk)] p-4 max-lg:h-auto max-lg:min-h-0 max-lg:p-2">
               <div className="mx-auto flex w-max flex-col gap-5">
                 {session ? Array.from({ length: opened.pageCount }, (_, index) => (
                   <div key={index} className="relative">
                     <HwpPage doc={session.doc} index={index} scale={scale} version={version} placing={placing !== null} onPick={pick} />
                     {target?.page === index ? (
-                      <div className="absolute z-10 w-72 max-w-[85vw] rounded-[3px] border border-foreground bg-background p-2 shadow-lg" style={{ left: Math.max(0, Math.min(target.x * scale - 8, 9999)), top: target.y * scale + 22 }}>
+                      <div className="absolute z-10 w-72 max-w-[85vw] rounded-[3px] border border-foreground bg-background p-2 shadow-lg max-lg:fixed max-lg:inset-x-2 max-lg:top-[calc(env(safe-area-inset-top)+4rem)] max-lg:z-20 max-lg:w-auto max-lg:max-w-none lg:left-[var(--left)] lg:top-[var(--top)]" style={{ '--left': `${Math.max(0, target.x * scale - 8)}px`, '--top': `${target.y * scale + 22}px` } as React.CSSProperties}>
                         <textarea
                           autoFocus
                           rows={Math.min(12, Math.max(3, value.split('\n').length + 1))}
@@ -324,7 +339,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                             }
                             if (event.key === 'Escape') setTarget(null)
                           }}
-                          className="field min-h-16 w-full resize-y py-1.5 text-[13px]"
+                          className="field min-h-16 w-full resize-y py-1.5 text-[14px]"
                         />
                         {checks.length > 0 ? (
                           <div className="mt-1.5 flex flex-wrap items-center gap-1" role="group" aria-label={tr("확인란")}>
@@ -339,7 +354,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                           </div>
                         ) : null}
                         <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <span className="text-[10.5px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소")}</span>
+                          <span className="text-[12px] text-muted-foreground">{target.path ? tr("표 칸") : tr("문단")} · {tr("Enter 적용 · Shift+Enter 줄바꿈 · Esc 취소")}</span>
                           <Button type="button" size="sm" onClick={() => commit()}>{tr("적용")}</Button>
                         </div>
                       </div>
@@ -348,8 +363,9 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                 )) : null}
               </div>
             </div>
-            <aside className="scroll-slim space-y-6 overflow-y-auto border-t border-border p-4 lg:h-[70dvh] lg:border-l lg:border-t-0">
-              <StampPanel placing={placing} onPlace={setPlacing} />
+            <aside aria-label={tr("문서 도구")} className={cn('scroll-slim space-y-6 overflow-y-auto border-t border-border bg-background p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[75dvh] max-lg:overscroll-contain max-lg:border-foreground max-lg:pb-[calc(env(safe-area-inset-bottom)+1rem)] max-lg:shadow-2xl lg:h-[70dvh] lg:border-l lg:border-t-0', !toolsOpen && 'max-lg:hidden')}>
+              <div className="flex items-center justify-between lg:hidden"><h2 className="text-base font-semibold">{tr("문서 도구")}</h2><button type="button" aria-label={tr("닫기")} onClick={() => setToolsOpen(false)} className={bar}><X aria-hidden="true" className="size-5" /></button></div>
+              <StampPanel placing={placing} onPlace={(next) => { setPlacing(next); if (next && window.innerWidth < 1024) setToolsOpen(false) }} />
               <form onSubmit={(event) => { event.preventDefault(); let count = 0; if (query && commit() && act((current) => { count = current.replaceAll(query, replacement) })) toast({ title: tr("{0}곳을 바꿨습니다", [count]), tone: 'success' }) }}>
                 <p className="eyebrow">{tr("찾아 바꾸기")}</p>
                 <input aria-label={tr("찾을 글자")} placeholder={tr("찾을 글자")} className="field mt-2" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -362,7 +378,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                   <div className="scroll-slim mt-2 max-h-72 space-y-2 overflow-y-auto">
                     {fields.map((field) => (
                       <label key={`${field.fieldId}-${version}`} className="block">
-                        <span className="text-[11px] text-muted-foreground">{field.name || field.guide || tr("이름 없는 칸")}</span>
+                        <span className="text-[12px] text-muted-foreground">{field.name || field.guide || tr("이름 없는 칸")}</span>
                         <input
                           className="field mt-0.5"
                           defaultValue={field.value === field.guide ? '' : field.value}
@@ -378,10 +394,22 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                 </div>
               ) : null}
               <FontPanel fonts={fonts} onChanged={() => { const current = sessionRef.current; if (current) { setFonts(current.fonts()); setVersion((value) => value + 1) } }} />
-              <p className="text-[11.5px] leading-relaxed text-muted-foreground">{tr("문서의 글자나 표 칸을 누르면 고칠 수 있습니다. 원본 파일은 바뀌지 않고, 저장하면 새 문서가 만들어집니다.")}</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => { if ((!dirty && !unwritten) || window.confirm(tr("저장하지 않은 변경이 사라집니다. 다른 문서를 열까요?"))) { void discard(opened.key).then(refreshDrafts); setOpened(null); setTarget(null); setPlacing(null); setDirty(false) } }}>{tr("다른 문서 열기")}</Button>
+              <p className="text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("문서의 글자나 표 칸을 누르면 고칠 수 있습니다. 원본 파일은 바뀌지 않고, 저장하면 새 문서가 만들어집니다.")}</p>
+              <Button type="button" variant="outline" size="sm" className="max-lg:hidden" onClick={leave}>{tr("다른 문서 열기")}</Button>
               {busy ? <p role="status" className="text-xs">{busy}</p> : null}
             </aside>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 border-t border-border px-2 py-1.5 lg:hidden">
+            {placing ? <p role="status" className="mr-auto flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0">{tr("문서에서 놓을 자리를 누르세요.")}</span><button type="button" onClick={() => setPlacing(null)} className="shrink-0 underline underline-offset-2">{tr("취소")}</button></p> : (
+              <>
+                <button type="button" aria-label={tr("축소")} disabled={scale <= 0.3} onClick={() => setScale((current) => Math.max(0.3, Math.round((current - 0.15) * 100) / 100))} className={bar}><Minus aria-hidden="true" className="size-5" /></button>
+                <span className="w-11 text-center font-mono text-[12px]">{Math.round(scale * 100)}%</span>
+                <button type="button" aria-label={tr("확대")} disabled={scale >= 2} onClick={() => setScale((current) => Math.min(2, Math.round((current + 0.15) * 100) / 100))} className={cn(bar, 'mr-auto')}><Plus aria-hidden="true" className="size-5" /></button>
+                <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save('pdf')}>PDF</Button>
+                <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void save(opened.format === 'hwpx' ? 'hwp' : 'hwpx')}>{opened.format === 'hwpx' ? 'HWP' : 'HWPX'}</Button>
+                <Button type="button" variant="outline" size="sm" aria-haspopup="true" aria-expanded={toolsOpen} onClick={() => setToolsOpen(true)}><SlidersHorizontal aria-hidden="true" className="size-4" />{tr("도구")}</Button>
+              </>
+            )}
           </div>
         </div>
       )}

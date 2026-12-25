@@ -133,7 +133,7 @@ export function FormatView() {
             <div className="flex items-baseline justify-between gap-3">
               
               <h2 className="text-[15px] font-semibold">{tr("서식 설정")}</h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                 
                 Style
               </span>
@@ -153,7 +153,7 @@ export function FormatView() {
                   { value: 'plain', label: tr("일반 문서") },
                 ]}
               />
-              <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                 
                 {options.template === 'public'
                   ? tr("맨 앞의 큰 제목은 문서 제목이 됩니다. 다음 큰 제목은 1., 2., 소제목은 가., 나. 순서로 번호를 붙입니다. 직접 적은 번호는 규칙에 맞게 바뀝니다.")
@@ -251,7 +251,7 @@ export function FormatView() {
                 <RotateCcw aria-hidden="true" className="size-3" />{tr("예시 원고 넣기")}</button>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 rounded-[3px] bg-muted/60 px-3 py-2.5 font-mono text-[10.5px] text-muted-foreground">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 rounded-[3px] bg-muted/60 px-3 py-2.5 font-mono text-[12px] text-muted-foreground">
               
               <span>{tr("# 큰 제목")}</span>
               <span>{tr("## 소제목")}</span>
@@ -268,10 +268,10 @@ export function FormatView() {
               readOnly={!ready}
               onChange={(event) => setSource(event.target.value)}
               spellCheck={false}
-              className="field-area scroll-slim mt-3 min-h-[300px] resize-y text-[13px] leading-[1.7]"
+              className="field-area scroll-slim mt-3 min-h-[300px] resize-y text-[14px] leading-[1.7]"
               placeholder={tr("# 문서 제목\n\n## 소제목\n본문을 입력하세요.\n\n- 목록 항목")}
             />
-            <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="mt-2 flex items-center justify-between text-[12px] text-muted-foreground">
               
               <span>{tr("입력한 원고는 이 브라우저에 임시 저장되어 새로고침해도 유지됩니다.")}</span>
               <span className="shrink-0 font-mono">{tr("{0}자", [source.length.toLocaleString('ko-KR')])}</span>
@@ -307,7 +307,7 @@ export function FormatView() {
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               
               <p className="eyebrow">{tr("미리보기 · 실제 PDF")}</p>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted-foreground">
                 
                 {generating ? (
                   <>
@@ -333,7 +333,7 @@ export function FormatView() {
               )}
             </div>
           </div>
-          <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 px-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("미리보기는 실제로 생성된 PDF를 렌더링한 화면입니다. 저장되는 PDF와 동일합니다.")}</p>
         </section>
       </div>

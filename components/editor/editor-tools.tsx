@@ -218,13 +218,13 @@ function JobDialog({ job, docName, exportBytes, onClose }: { job: Job | null; do
       {job === 'ocr' ? (
         <>
           <Segmented<OcrLanguage> ariaLabel={tr("인식할 언어")} value={language} onChange={setLanguage} options={[{ value: 'kor+eng', label: tr("한국어 + 영어") }, { value: 'eng', label: tr("영어") }]} />
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("처음 한 번 인식 엔진(약 9MB)을 내려받습니다. 쪽마다 몇 초씩 걸리며, 손글씨·흐린 스캔·기울어진 문서는 정확도가 크게 떨어집니다.")}</p>
+          <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("처음 한 번 인식 엔진(약 9MB)을 내려받습니다. 쪽마다 몇 초씩 걸리며, 손글씨·흐린 스캔·기울어진 문서는 정확도가 크게 떨어집니다.")}</p>
         </>
       ) : null}
       {job === 'compress' ? (
         <>
           <Segmented<CompressLevel> ariaLabel={tr("압축 정도")} value={level} onChange={setLevel} options={[{ value: 'light', label: tr("화질 우선") }, { value: 'normal', label: tr("보통") }, { value: 'strong', label: tr("용량 우선") }]} />
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("사진 화질이 낮아지며 되돌릴 수 없습니다. 글자로만 된 문서는 거의 줄지 않습니다.")}</p>
+          <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("사진 화질이 낮아지며 되돌릴 수 없습니다. 글자로만 된 문서는 거의 줄지 않습니다.")}</p>
         </>
       ) : null}
       {job === 'lock' ? (

@@ -127,7 +127,7 @@ function Hero({ locale }: { locale: Locale }) {
       <div className="page-shell pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
         <div className="flex items-center justify-between gap-4">
           <p className="eyebrow">DOITGO — PDF &amp; document workspace</p>
-          <p className="hidden font-mono text-[11px] text-muted-foreground md:block">
+          <p className="hidden font-mono text-[12px] text-muted-foreground md:block">
             {t('무료 · 회원가입 없음 · 설치 없음')}
           </p>
         </div>
@@ -162,10 +162,10 @@ function Hero({ locale }: { locale: Locale }) {
         <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-foreground pt-4 lg:mt-12">
           {facts.map((fact) => (
             <div key={fact.label}>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <dt className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
                 {fact.label}
               </dt>
-              <dd className="mt-1.5 text-[13px] font-semibold sm:text-sm">{fact.value}</dd>
+              <dd className="mt-1.5 text-[14px] font-semibold sm:text-sm">{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -206,7 +206,7 @@ function Tools({ locale }: { locale: Locale }) {
                   className="group flex h-full min-h-[188px] flex-col p-5 transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none lg:p-6"
                 >
                   <span className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground group-hover:text-background/50">
+                    <span className="font-mono text-[12px] tracking-[0.16em] text-muted-foreground group-hover:text-background/50">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <ArrowUpRight
@@ -222,7 +222,7 @@ function Tools({ locale }: { locale: Locale }) {
                       />
                       {t(tool.label)}
                     </span>
-                    <span className="mt-2 block text-pretty text-[13px] leading-relaxed text-muted-foreground group-hover:text-background/65">
+                    <span className="mt-2 block text-pretty text-[14px] leading-relaxed text-muted-foreground group-hover:text-background/65">
                       {t(tool.description)}
                     </span>
                   </span>
@@ -232,7 +232,7 @@ function Tools({ locale }: { locale: Locale }) {
           })}
         </ul>
 
-        <p className="mt-4 text-pretty text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
           {t('변환할 때마다 무엇이 유지되고 무엇이 달라지는지 먼저 알려 드립니다.')}{' '}
           <a
             href="#scope"
@@ -259,7 +259,7 @@ function UploadSection({ locale }: { locale: Locale }) {
       <div className="page-shell py-20 lg:py-24">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
           <div className="lg:col-span-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">02 / Start</p>
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">02 / Start</p>
             <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.04em] sm:text-[44px]">
               {t('파일을 놓으면,')}
               <br />
@@ -274,13 +274,13 @@ function UploadSection({ locale }: { locale: Locale }) {
                   <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                     <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
                   </span>
-                  <span className="text-pretty text-[13.5px] leading-relaxed">{point}</span>
+                  <span className="text-pretty text-[14px] leading-relaxed">{point}</span>
                 </li>
               ))}
             </ul>
             <Link
               href="/app"
-              className="mt-6 inline-flex items-center gap-1.5 rounded-[3px] text-[13px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="mt-6 inline-flex items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               {t('작업 공간 둘러보기')}
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -331,15 +331,15 @@ function EditorSection({ locale }: { locale: Locale }) {
                   <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                     <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
                   </span>
-                  <span className="text-pretty text-[14.5px] leading-relaxed">{capability}</span>
+                  <span className="text-pretty text-[15px] leading-relaxed">{capability}</span>
                 </li>
               ))}
             </ul>
             <div className="mt-6 border-l-2 border-foreground pl-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
                 {t('지원하지 않음')}
               </p>
-              <p className="mt-2 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 {t('인증서 기반 전자서명, DRM·배포용 문서 열기, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
               </p>
             </div>
@@ -390,14 +390,14 @@ function How({ locale }: { locale: Locale }) {
         <ol className="mt-12 grid gap-x-8 gap-y-10 border-t-2 border-foreground pt-2 md:grid-cols-3">
           {steps.map((step) => (
             <li key={step.index} className="flex flex-col pt-6">
-              <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">{step.index}</span>
+              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">{step.index}</span>
               <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.03em]">{step.title}</h3>
               <p className="mt-2.5 flex-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 {step.description}
               </p>
               <Link
                 href={step.href}
-                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[3px] text-[13px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 {step.linkLabel}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -468,7 +468,7 @@ function Privacy({ locale }: { locale: Locale }) {
           </div>
 
           <div className="lg:col-span-7">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-background/45">
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/45">
               {t('DOITGO의 원칙')}
             </p>
             <div className="mt-5 grid gap-8 sm:grid-cols-3">
@@ -509,7 +509,7 @@ function Scope({ locale }: { locale: Locale }) {
           description={t('문서 도구는 무엇을 하지 않는지가 무엇을 하는지만큼 중요합니다. DOITGO의 지원 범위를 그대로 적었습니다.')}
         />
 
-        <div className="mt-12 overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label={t('지원 범위')} className="mt-12 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
           <table className="w-full min-w-[640px] border-collapse text-left">
             <caption className="sr-only">{t('DOITGO 기능별 지원 범위')}</caption>
             <thead>
@@ -523,7 +523,7 @@ function Scope({ locale }: { locale: Locale }) {
               {rows.map((row) => (
                 <tr key={row.task} className="border-b border-border align-top">
                   <th scope="row" className="py-4 pr-6 text-[14px] font-semibold">{row.task}</th>
-                  <td className="py-4 pr-6 text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
+                  <td className="py-4 pr-6 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                     {row.detail}
                   </td>
                   <td className="py-4">
@@ -550,7 +550,7 @@ function Faq({ locale }: { locale: Locale }) {
           <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.1] tracking-[-0.035em] sm:text-[42px]">
             {t('자주 묻는 것들.')}
           </h2>
-          <p className="mt-4 text-pretty text-[14.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 text-pretty text-[15px] leading-relaxed text-muted-foreground">
             {t('그 밖의 질문은')}{' '}
             <Link
               href={localized('/guide', locale)}

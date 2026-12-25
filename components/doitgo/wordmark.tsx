@@ -32,7 +32,7 @@ export function Wordmark({
       href={href}
       aria-label="DOITGO"
       className={cn(
-        'inline-block rounded-[3px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+        'inline-block rounded-[3px] select-none max-lg:inline-flex max-lg:min-h-11 max-lg:flex-col max-lg:justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
         className,
       )}
     >

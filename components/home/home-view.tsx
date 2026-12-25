@@ -156,7 +156,7 @@ export function HomeView() {
                 <span className="min-w-0">
                   
                   <span className="block truncate text-[15px] font-semibold">{intake.doc.name}</span>
-                  <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">{tr("PDF · {0}페이지 · {1} · 내 문서에 저장됨", [intake.doc.pageCount ?? '?', formatBytes(intake.doc.size)])}</span>
+                  <span className="mt-0.5 block font-mono text-[12px] text-muted-foreground">{tr("PDF · {0}페이지 · {1} · 내 문서에 저장됨", [intake.doc.pageCount ?? '?', formatBytes(intake.doc.size)])}</span>
                 </span>
               </div>
               <button
@@ -183,8 +183,8 @@ export function HomeView() {
                       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
                       <span className="min-w-0 flex-1">
                         
-                        <span className="block text-[13.5px] font-semibold">{tr(action.label)}</span>
-                        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">
+                        <span className="block text-[14px] font-semibold">{tr(action.label)}</span>
+                        <span className="mt-0.5 block text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                           
                           {tr(action.description)}
                         </span>
@@ -219,7 +219,7 @@ export function HomeView() {
           </div>
           <Link
             href="/#scope"
-            className="hidden rounded-[2px] text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground sm:block"
+            className="hidden min-h-11 items-center rounded-[2px] text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground sm:block"
           >
             {tr("지원 범위 보기")}</Link>
         </div>
@@ -249,7 +249,7 @@ export function HomeView() {
                   <span>
                     
                     <span className="block text-[14px] font-semibold">{tr(tool.label)}</span>
-                    <span className="mt-1 block text-pretty text-[12px] leading-relaxed text-muted-foreground">
+                    <span className="mt-1 block text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       
                       {tr(tool.description)}
                     </span>
@@ -306,18 +306,18 @@ export function HomeView() {
                       </span>
                       <span className="min-w-0 flex-1">
                         
-                        <span className="block truncate text-[13.5px] font-medium">
+                        <span className="block truncate text-[14px] font-medium">
                           
                           {document.name}
                         </span>
-                        <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
+                        <span className="mt-0.5 block font-mono text-[12px] text-muted-foreground">
                           
                           {DOCUMENT_KIND_LABEL[document.kind]}
                           {document.pageCount ? tr(" · {0}페이지", [document.pageCount]) : ''} ·{' '}
                           {formatRelative(document.updatedAt)}
                         </span>
                       </span>
-                      <span className="hidden shrink-0 text-[11px] text-muted-foreground group-hover:text-foreground sm:inline">
+                      <span className="hidden shrink-0 text-[12px] text-muted-foreground group-hover:text-foreground sm:inline">
                         
                         {target?.label ?? tr("내 문서")}
                       </span>
@@ -338,7 +338,7 @@ export function HomeView() {
           <p className="eyebrow">Activity</p>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("최근 작업")}</h2>
           {activity.length === 0 ? (
-            <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[12px] leading-relaxed text-muted-foreground">
+            <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("아직 작업 기록이 없습니다. 문서를 편집하거나 변환하면 여기에 기록됩니다. 기록은 설정에서 끌 수 있습니다.")}</p>
           ) : (
             <ol className="mt-4 border-t border-border">
@@ -346,21 +346,21 @@ export function HomeView() {
               {activity.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 border-b border-border py-3">
                   
-                  <span className="mt-0.5 w-16 shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 w-16 shrink-0 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                     
                     {ACTIVITY_LABEL[entry.type]}
                   </span>
                   <span className="min-w-0 flex-1">
                     
-                    <span className="block truncate text-[13px] font-medium">{entry.title}</span>
+                    <span className="block truncate text-[14px] font-medium">{entry.title}</span>
                     {entry.detail ? (
-                      <span className="mt-0.5 block text-pretty text-[11.5px] leading-relaxed text-muted-foreground">
+                      <span className="mt-0.5 block text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                         
                         {entry.detail}
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-0.5 shrink-0 font-mono text-[10px] text-muted-foreground">
+                  <span className="mt-0.5 shrink-0 font-mono text-[12px] text-muted-foreground">
                     
                     {formatRelative(entry.at)}
                   </span>

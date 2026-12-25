@@ -103,9 +103,9 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
   return (
     <div className="p-4 sm:p-5">
       {passwordPrompt}
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-[15px] font-semibold">{tr("문서 형식 바꾸기")}</h2>
-        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">PDF · HWP · HWPX · DOCX · XLSX · PPTX · TXT · CSV</span>
+        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">PDF · HWP · HWPX · DOCX · XLSX · PPTX · TXT · CSV</span>
       </div>
       <FileDrop compact multiple className="mt-3" accept={CONVERT_ACCEPT} disabled={busy} onFiles={(files) => void addFiles(files)} title={tr("변환할 문서를 선택하거나 끌어다 놓으세요")} hint={tr("여러 개를 한 번에 바꿀 수 있습니다 · 파일당 최대 50MB")} />
 
@@ -117,8 +117,8 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
               <li key={item.id} className="py-3" data-convert={item.name} data-state={item.state}>
                 <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
                   <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                    <span className="block truncate text-[13px] font-medium" title={item.name}>{item.name}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">{item.source.toUpperCase()} · {formatBytes(item.bytes.length)}</span>
+                    <span className="block truncate text-[14px] font-medium" title={item.name}>{item.name}</span>
+                    <span className="font-mono text-[12px] text-muted-foreground">{item.source.toUpperCase()} · {formatBytes(item.bytes.length)}</span>
                   </span>
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span aria-hidden="true">→</span>
@@ -134,14 +134,14 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
                       ))}
                     </select>
                   </label>
-                  <span className={cn('shrink-0 rounded-[2px] border px-1.5 py-0.5 text-[10px]', CONVERSIONS[item.source][item.target] === 'high' ? 'border-foreground' : 'border-dashed border-foreground/50 text-muted-foreground')}>{fidelity.label}</span>
+                  <span className={cn('shrink-0 rounded-[2px] border px-1.5 py-0.5 text-[12px]', CONVERSIONS[item.source][item.target] === 'high' ? 'border-foreground' : 'border-dashed border-foreground/50 text-muted-foreground')}>{fidelity.label}</span>
                   <button type="button" aria-label={tr("{0} 목록에서 빼기", [item.name])} disabled={busy} onClick={() => setItems((previous) => previous.filter((entry) => entry.id !== item.id))} className="inline-flex size-7 shrink-0 items-center justify-center rounded-[2px] border border-border text-muted-foreground hover:bg-muted disabled:opacity-30">
                     <Trash2 aria-hidden="true" className="size-3.5" />
                   </button>
                 </div>
-                {item.state === 'ready' ? <p className="mt-1.5 text-[11.5px] text-muted-foreground">{fidelity.text}</p> : null}
+                {item.state === 'ready' ? <p className="mt-1.5 text-[12px] text-muted-foreground">{fidelity.text}</p> : null}
                 {item.state === 'working' ? (
-                  <p role="status" className="mt-1.5 flex items-center gap-1.5 text-[11.5px]"><LoaderCircle aria-hidden="true" className="size-3 animate-spin" />{item.progress}</p>
+                  <p role="status" className="mt-1.5 flex items-center gap-1.5 text-[12px]"><LoaderCircle aria-hidden="true" className="size-3 animate-spin" />{item.progress}</p>
                 ) : null}
                 {item.state === 'error' ? <p role="alert" className="mt-1.5 text-[12px] font-medium">{tr("변환하지 못했습니다")}: {item.error}</p> : null}
                 {item.result ? (
@@ -150,7 +150,7 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
                       {tr("다시 열어 확인: 원본 글자의 {0}%가 결과에 있습니다.", [(Math.floor(item.result.kept.ratio * 1000) / 10).toFixed(1)])}
                     </p>
                     {item.result.warnings.length > 0 ? (
-                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11.5px] leading-relaxed text-muted-foreground">
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                         {item.result.warnings.map((warning) => <li key={warning}>{warning}</li>)}
                       </ul>
                     ) : null}
@@ -196,8 +196,8 @@ export function ConversionMatrix() {
   return (
     <div>
       <p className="eyebrow">{tr("변환 범위")}</p>
-      <div className="scroll-slim mt-3 overflow-x-auto">
-        <table className="w-full min-w-[320px] border-collapse text-center font-mono text-[11px]">
+      <div tabIndex={0} role="region" aria-label={tr("변환 범위")} className="scroll-slim relative mt-3 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
+        <table className="w-full min-w-[320px] border-collapse text-center font-mono text-[12px]">
           <thead>
             <tr className="border-b border-foreground">
               <th scope="col" className="py-1.5 text-left font-medium">{tr("원본")}</th>
@@ -217,10 +217,10 @@ export function ConversionMatrix() {
           </tbody>
         </table>
       </div>
-      <ul className="mt-3 space-y-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
+      <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
         {(['high', 'medium', 'low'] as const).map((level) => <li key={level}>{mark[level]} <span className="font-medium text-foreground">{FIDELITY[level].label}</span> — {FIDELITY[level].text}</li>)}
       </ul>
-      <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
         {tr("예전 형식(DOC, XLS, PPT)과 배포용·DRM 문서는 지원하지 않습니다. 어떤 형식도 원본과 완전히 같다고 보장하지 않으므로 제출 전에 결과를 직접 확인해 주세요.")}
       </p>
     </div>

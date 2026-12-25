@@ -74,7 +74,7 @@ export function usePasswordPrompt() {
           <span className="text-xs font-medium text-muted-foreground">{tr("문서 비밀번호")}</span>
           <input type="password" autoFocus autoComplete="off" className="field mt-1.5" value={password} onChange={(event) => setPassword(event.target.value)} />
         </label>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">{tr("비밀번호는 이 기기 안에서만 쓰고 저장하지 않습니다. 보호를 우회하지 않으므로 올바른 비밀번호가 필요합니다.")}</p>
+        <p className="mt-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("비밀번호는 이 기기 안에서만 쓰고 저장하지 않습니다. 보호를 우회하지 않으므로 올바른 비밀번호가 필요합니다.")}</p>
       </form>
     </Modal>
   )

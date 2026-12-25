@@ -365,7 +365,7 @@ export function SignatureView() {
     <div>
       {passwordPrompt}
       
-      <p className="mb-4 rounded-[4px] border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+      <p className="mb-4 rounded-[4px] border border-border bg-muted/40 px-3 py-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
         {tr("여기서 만드는 서명은")}{' '}<strong className="text-foreground">{tr("이미지 서명")}</strong>{tr("입니다. 인증서 기반 전자서명이 아니므로 신원 확인이나 위·변조 방지 효력은 없습니다.")}</p>
       <PageHeader
         eyebrow="Signature"
@@ -413,7 +413,7 @@ export function SignatureView() {
                   
                   <DrawPad ref={padRef} penSize={penSize} onCountChange={setStrokeCount} />
                   {strokeCount === 0 ? (
-                    <p className="pointer-events-none absolute inset-0 flex items-center justify-center pb-4 text-[13px] text-muted-foreground">
+                    <p className="pointer-events-none absolute inset-0 flex items-center justify-center pb-4 text-[14px] text-muted-foreground">
                       {tr("여기에 서명을 그려 주세요")}</p>
                   ) : null}
                 </div>
@@ -474,7 +474,7 @@ export function SignatureView() {
                     <div className="min-w-0 flex-1">
                       
                       <p className="truncate text-sm font-medium">{uploaded.fileName}</p>
-                      <p className="mt-1 font-mono text-[10px] text-muted-foreground">{tr("{0}×{1}px · PNG로 저장됩니다", [uploaded.width, uploaded.height])}</p>
+                      <p className="mt-1 font-mono text-[12px] text-muted-foreground">{tr("{0}×{1}px · PNG로 저장됩니다", [uploaded.width, uploaded.height])}</p>
                       <button
                         type="button"
                         onClick={() => {
@@ -499,7 +499,7 @@ export function SignatureView() {
                     hint={tr("PNG · JPG · WEBP · 최대 50MB")}
                   />
                 )}
-                <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+                <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-[14px] text-muted-foreground">
                   
                   <input
                     type="checkbox"
@@ -537,7 +537,7 @@ export function SignatureView() {
                     <Check aria-hidden="true" className="size-3.5" />
                   )}{tr("서명 저장")}</Button>
               </div>
-              <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                 {tr("저장한 서명은 이 브라우저의 로컬 저장소에만 보관되고, PDF에 배치할 때 PNG 이미지로 문서에 포함됩니다.")}</p>
             </div>
           </div>
@@ -584,7 +584,7 @@ export function SignatureView() {
                     <div className="min-w-0 flex-1">
                       
                       <p className="truncate text-sm font-medium">{signature.name}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                      <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">
                         
                         {formatRelative(signature.createdAt)} · {signature.width}×{signature.height}
                       </p>
@@ -625,7 +625,7 @@ export function SignatureView() {
           <div className="mt-5 rounded-[3px] bg-muted/60 p-4">
             
             <p className="text-[12px] font-semibold">{tr("PDF에 서명하는 방법")}</p>
-            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[12px] leading-relaxed text-muted-foreground">
+            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               
               <li>{tr("저장한 서명에서 ‘PDF에 서명’을 누릅니다.")}</li>
               <li>{tr("문서를 선택하면 PDF 편집기가 열리고 서명 배치 도구가 활성화됩니다.")}</li>
@@ -650,7 +650,7 @@ export function SignatureView() {
         
         <p className="eyebrow">{tr("내 문서")}</p>
         {pdfDocuments.length === 0 ? (
-          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
             {tr("저장된 PDF가 없습니다. 아래에서 기기에 있는 PDF를 선택하세요.")}</p>
         ) : (
           <ul className="mt-2 divide-y divide-border border-y border-border">
@@ -670,7 +670,7 @@ export function SignatureView() {
                   <span className="min-w-0">
                     
                     <span className="block truncate text-sm font-medium">{document.name}</span>
-                    <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
+                    <span className="mt-0.5 block font-mono text-[12px] text-muted-foreground">
                       
                       {document.pageCount ? tr("{0}페이지 · ", [document.pageCount]) : ''}
                       {formatRelative(document.updatedAt)}
@@ -720,7 +720,7 @@ export function SignatureView() {
         }
       >
         
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {tr("삭제한 서명은 되돌릴 수 없습니다.")}</p>
       </Modal>
     </div>

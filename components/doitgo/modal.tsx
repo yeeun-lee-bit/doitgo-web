@@ -94,7 +94,7 @@ export function Modal({
               
               <h2 className="text-pretty text-base font-semibold tracking-[-0.01em]">{title}</h2>
               {description ? (
-                <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                   
                   {description}
                 </p>

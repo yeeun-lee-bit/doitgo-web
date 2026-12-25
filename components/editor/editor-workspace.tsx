@@ -102,7 +102,7 @@ function SignatureCard({
       <span className="mt-2 flex items-center justify-between gap-2">
         
         <span className="truncate text-xs font-medium">{signature.name}</span>
-        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+        <span className="shrink-0 font-mono text-[12px] text-muted-foreground">
           
           {formatRelative(signature.createdAt)}
         </span>
@@ -119,11 +119,11 @@ export function LoadingShell({ message }: { message: string }) {
         
         <Link
           href="/app/documents"
-          className="inline-flex items-center gap-1.5 rounded-[3px] text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex items-center gap-1.5 rounded-[3px] text-[14px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
           
           DOITGO Editor
         </span>
@@ -153,11 +153,11 @@ export function ErrorShell({
         
         <Link
           href="/app/documents"
-          className="inline-flex items-center gap-1.5 rounded-[3px] text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex items-center gap-1.5 rounded-[3px] text-[14px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
           
           DOITGO Editor
         </span>
@@ -687,7 +687,8 @@ export function EditorWorkspace({
     )
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+    <main className="flex h-dvh flex-col overflow-hidden bg-background">
+      <h1 className="sr-only">{tr("PDF 편집")} — {doc.name}</h1>
       
       {/* Desktop top bar */}
       <header className="hidden h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3.5 lg:flex">
@@ -705,10 +706,10 @@ export function EditorWorkspace({
           <span className="flex size-7 shrink-0 items-center justify-center rounded-[3px] border border-border bg-background">
             <FilePenLine aria-hidden="true" className="size-3.5" />
           </span>
-          <span className="truncate text-[13px] font-medium" title={doc.name}>
+          <span className="truncate text-[14px] font-medium" title={doc.name}>
             {doc.name}
           </span>
-          <span className="hidden shrink-0 rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground 2xl:inline">
+          <span className="hidden shrink-0 rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-[0.1em] text-muted-foreground 2xl:inline">
             {tr("PDF 편집")}
           </span>
         </div>
@@ -801,7 +802,7 @@ export function EditorWorkspace({
             title={tr("100%로 맞추기")}
             aria-label={tr("현재 확대 {0}%, 100%로 맞추기", [zoomPercent])}
             onClick={() => setZoom(1)}
-            className="min-w-[46px] rounded-[2px] px-1 py-1 font-mono text-[11px] tabular-nums text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="min-w-[46px] rounded-[2px] px-1 py-1 font-mono text-[12px] tabular-nums text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             
             {zoomPercent}%
@@ -839,7 +840,7 @@ export function EditorWorkspace({
 
         <div className="ml-auto flex items-center gap-2">
           {dirty ? (
-            <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:inline-flex">
+            <span className="hidden items-center gap-1.5 text-[12px] text-muted-foreground sm:inline-flex">
               
               <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />{tr("저장되지 않은 변경")}</span>
           ) : null}
@@ -858,7 +859,7 @@ export function EditorWorkspace({
             >
               <ChevronUp aria-hidden="true" className="size-3.5" />
             </button>
-            <span className="min-w-[58px] px-1 text-center font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="min-w-[58px] px-1 text-center font-mono text-[12px] tabular-nums text-muted-foreground">
               {tr("{0} / {1} 페이지", [activeIndex >= 0 ? activeIndex + 1 : 1, pages.length])}
             </span>
             <button
@@ -920,7 +921,7 @@ export function EditorWorkspace({
           
           <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>
-        <span className="min-w-0 flex-1 truncate px-1 text-[13px] font-medium" title={doc.name}>
+        <span className="min-w-0 flex-1 truncate px-1 text-[14px] font-medium" title={doc.name}>
           
           {doc.name}
         </span>
@@ -1095,7 +1096,7 @@ export function EditorWorkspace({
                   aria-pressed={item.key === 'select' || item.key === 'text' ? item.active : undefined}
                   aria-haspopup={'haspopup' in item ? 'dialog' : undefined}
                   className={cn(
-                    'flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40',
+                    'flex h-full w-full flex-col items-center justify-center gap-1 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40',
                     item.active ? 'font-semibold text-foreground' : 'text-muted-foreground',
                   )}
                 >
@@ -1164,7 +1165,7 @@ export function EditorWorkspace({
           <div className="rounded-[3px] border border-dashed border-border bg-muted/30 px-5 py-8 text-center">
             
             <p className="text-sm font-medium">{tr("저장된 서명이 없습니다")}</p>
-            <p className="mt-1.5 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-1.5 text-pretty text-[14px] leading-relaxed text-muted-foreground">
               {tr("서명 화면에서 직접 그리거나 이미지로 저장한 뒤, 여기에서 문서에 배치할 수 있습니다.")}</p>
             <Link
               href="/app/signature"
@@ -1309,6 +1310,6 @@ export function EditorWorkspace({
           }}
         />
       </Modal>
-    </div>
+    </main>
   )
 }

@@ -143,9 +143,9 @@
 
 @utility eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1;
-  letter-spacing: 0.16em;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
@@ -178,4 +178,72 @@
 
 @utility field-area {
   @apply w-full rounded-[3px] border border-input bg-background px-3 py-2 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/* 이미 쓰는 글자보다 넓은 누름 영역이 필요할 때 */
+@utility tap {
+  @apply max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center;
+}
+
+/* 문서를 고치는 동안 휴대전화·태블릿에서는 화면 전체를 씁니다. */
+@utility workbench {
+  @apply overflow-hidden rounded-[4px] border border-border bg-background max-lg:fixed max-lg:inset-0 max-lg:z-[45] max-lg:flex max-lg:flex-col max-lg:rounded-none max-lg:border-0;
+  @media (width < 64rem) {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/*
+ * 휴대전화·태블릿 공통 기준.
+ * 입력 칸은 16px보다 작으면 iPhone이 화면을 멋대로 확대하고, 누르는 곳은 44px보다 작으면 잘못 누르기 쉽습니다.
+ * 문서 위에 겹쳐 그리는 요소(data-compact)는 원본 크기를 따라야 하므로 뺍니다.
+ */
+@media (width < 64rem) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  :is(button, select, summary, input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'])):not([data-compact] *, [data-compact]) {
+    min-height: 44px;
+  }
+  button:not([data-compact] *, [data-compact]) {
+    min-width: 44px;
+  }
+  label:has(> input:is([type='checkbox'], [type='radio'])):not([data-compact] *) {
+    min-height: 44px;
+  }
+  a:is([class*='inline-flex'], [class*='size-9']) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  /* 전체 화면으로 편집하는 동안 뒤에 가려진 메뉴에 초점이 가지 않게 합니다. */
+  body:has(.workbench) [data-chrome] {
+    display: none;
+  }
+  body:has(.workbench) {
+    overflow: hidden;
+  }
+  input:is([type='checkbox'], [type='radio']) {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+button,
+a,
+select,
+summary {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

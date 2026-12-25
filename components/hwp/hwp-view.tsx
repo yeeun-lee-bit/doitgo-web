@@ -140,7 +140,7 @@ export function HwpInspector() {
               title={busy ? tr("파일 구조를 검사하는 중…") : tr("HWP 또는 HWPX 파일을 선택하세요")}
               hint={tr("파일을 서버에 업로드하지 않고 이 브라우저에서만 검사합니다 · 최대 100MB")}
             />
-            <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("확장자가 .hwp·.hwpx가 아니어도 PDF·Office ZIP·PNG·JPEG 파일을 놓으면 실제 형식을 판별해 결과를 보여 드립니다.")}</p>
           </div>
           <aside className="lg:col-span-5">
@@ -150,7 +150,7 @@ export function HwpInspector() {
               <div>
                 
                 <p className="eyebrow">{tr("검사하는 것")}</p>
-                <ul className="mt-3 space-y-2 text-[13px] leading-relaxed">
+                <ul className="mt-3 space-y-2 text-[14px] leading-relaxed">
                   
                   {[
                     tr("파일 서명과 실제 형식(확장자 일치 여부)"),
@@ -170,7 +170,7 @@ export function HwpInspector() {
               <div>
                 
                 <p className="eyebrow">{tr("검사하지 않는 것")}</p>
-                <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-muted-foreground">
+                <ul className="mt-3 space-y-2 text-[14px] leading-relaxed text-muted-foreground">
                   
                   {[
                     tr("문서 내용의 정확성·사실 관계"),
@@ -201,7 +201,7 @@ export function HwpInspector() {
               <div className="flex items-center gap-2">
                 
                 <StatusMark status={result.verdict} showLabel />
-                <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                   
                   Compatibility Report
                 </span>
@@ -239,16 +239,16 @@ export function HwpInspector() {
             
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-4 py-3 sm:px-5">
               
-              <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
+              <span className="flex min-w-0 items-center gap-2 text-[14px] font-semibold">
                 
                 <FileSearch aria-hidden="true" className="size-4 shrink-0" />
                 <span className="truncate">{result.fileName}</span>
               </span>
-              <span className="font-mono text-[10px] text-muted-foreground">
+              <span className="font-mono text-[12px] text-muted-foreground">
                 
                 {formatBytes(result.size)}
               </span>
-              <span className="ml-auto rounded-[2px] border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="ml-auto rounded-[2px] border border-border px-2 py-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                 
                 {result.detectedLabel}
               </span>
@@ -258,8 +258,8 @@ export function HwpInspector() {
               {result.meta.map((entry) => (
                 <div key={entry.label} className="min-w-0">
                   
-                  <dt className="text-[11px] text-muted-foreground">{entry.label}</dt>
-                  <dd className="mt-0.5 break-words text-[13px] font-medium">{entry.value}</dd>
+                  <dt className="text-[12px] text-muted-foreground">{entry.label}</dt>
+                  <dd className="mt-0.5 break-words text-[14px] font-medium">{entry.value}</dd>
                 </div>
               ))}
             </dl>
@@ -281,7 +281,7 @@ export function HwpInspector() {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         
                         <p className="text-[14px] font-semibold">{check.label}</p>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                           
                           {check.status === 'pass'
                             ? tr("통과")
@@ -294,7 +294,7 @@ export function HwpInspector() {
                                   : tr("안내")}
                         </span>
                       </div>
-                      <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                      <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                         
                         {check.detail}
                       </p>
@@ -310,21 +310,21 @@ export function HwpInspector() {
                 <div>
                   
                   <p className="eyebrow">{result.previewLabel ?? tr("미리보기")}</p>
-                  <pre className="scroll-slim mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-[3px] border border-border bg-muted/30 p-3 font-sans text-[12px] leading-relaxed">
+                  <pre className="scroll-slim mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-[3px] border border-border bg-muted/30 p-3 font-sans text-[13px] leading-relaxed max-lg:text-[14px]">
                     
                     {result.previewText}
                     {result.previewText.length >= 1200 ? '\n…' : ''}
                   </pre>
                 </div>
               ) : (
-                <div className="rounded-[3px] border border-dashed border-border p-4 text-[13px] leading-relaxed text-muted-foreground">
+                <div className="rounded-[3px] border border-dashed border-border p-4 text-[14px] leading-relaxed text-muted-foreground">
                   {tr("이 형식에서는 본문 미리보기를 제공하지 않습니다. 추출할 수 있는 텍스트가 없거나, 바이너리 구조 검사만 가능한 파일입니다.")}</div>
               )}
 
               <div className="mt-5 rounded-[3px] bg-muted/60 p-4">
                 
                 <p className="text-[12px] font-semibold">{tr("DOITGO의 HWP 지원 범위")}</p>
-                <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                   
                   <li>{tr("· HWPX·HWP 5.0: 글자와 표 칸 편집, HWP·HWPX·PDF 저장, Word 변환")}</li>
                   <li>{tr("· 암호·배포용·DRM 문서: 보호를 우회하지 않으며 검사가 제한됩니다")}</li>
@@ -368,7 +368,7 @@ export function HwpView() {
         onChange={setMode}
         options={[{ value: 'edit', label: tr("열어서 고치기") }, { value: 'inspect', label: tr("호환성 검사") }]}
       />
-      {docId && !isLoading && !stored ? <p role="alert" className="mt-4 text-[13px] text-muted-foreground">{tr("이 브라우저에서 문서를 찾지 못했습니다. 파일을 직접 선택해 주세요.")}</p> : null}
+      {docId && !isLoading && !stored ? <p role="alert" className="mt-4 text-[14px] text-muted-foreground">{tr("이 브라우저에서 문서를 찾지 못했습니다. 파일을 직접 선택해 주세요.")}</p> : null}
       {/* 탭을 오가도 편집 중인 문서가 사라지지 않도록 숨기기만 합니다. */}
       <div hidden={mode !== 'edit'}><HwpEditor initial={initial} /></div>
       {mode === 'inspect' ? <HwpInspector /> : null}

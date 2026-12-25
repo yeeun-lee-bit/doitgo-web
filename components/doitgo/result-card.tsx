@@ -26,7 +26,7 @@ export function ResultCard({
       
       <p className="eyebrow">{tr("완료")}</p>
       <p className="mt-2 break-all text-[15px] font-semibold">{result.name}</p>
-      <p className="mt-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
         
         {result.summary}
       </p>
@@ -45,7 +45,7 @@ export function ResultCard({
         {extra}
       </div>
       {note ? (
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{note}</p>
+        <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{note}</p>
       ) : null}
     </div>
   )

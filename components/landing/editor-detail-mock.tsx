@@ -12,7 +12,7 @@ export function EditorDetailMock({ locale }: { locale: Locale }) {
       aria-hidden="true"
       className="frame-shadow overflow-hidden rounded-[6px] border border-border bg-background"
     >
-      <div className="flex h-9 items-center justify-between border-b border-border px-3.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+      <div className="flex h-9 items-center justify-between border-b border-border px-3.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
         <span>{t('편집 캔버스')}</span>
         <span className="hidden sm:inline">{t('페이지 2 / 3')}</span>
       </div>
@@ -33,9 +33,9 @@ export function EditorDetailMock({ locale }: { locale: Locale }) {
             </div>
 
             <div className="mt-8">
-              <p className="text-[8px] text-muted-foreground">{t('근로자 서명')}</p>
+              <p className="text-[10px] text-muted-foreground">{t('근로자 서명')}</p>
               <div className="relative mt-2 h-[58px] w-[158px] max-w-full border border-dashed border-foreground bg-background">
-                <span className="absolute -top-[15px] left-[-1px] bg-foreground px-1.5 py-[2px] font-mono text-[6.5px] uppercase tracking-wider text-background">
+                <span className="absolute -top-[15px] left-[-1px] bg-foreground px-1.5 py-[2px] font-mono text-[10px] uppercase tracking-wider text-background">
                   {t('서명 · 132pt')}
                 </span>
                 <svg viewBox="0 0 150 50" className="h-full w-full p-2 text-foreground" fill="none">
@@ -52,7 +52,7 @@ export function EditorDetailMock({ locale }: { locale: Locale }) {
                 <span className="absolute -bottom-[3px] -right-[3px] size-[7px] border border-foreground bg-background" />
                 <span className="absolute -left-[3px] -top-[3px] size-[7px] border border-foreground bg-background" />
               </div>
-              <p className="mt-2 text-[8px] text-muted-foreground">{t('이하은 (서명)')}</p>
+              <p className="mt-2 text-[10px] text-muted-foreground">{t('이하은 (서명)')}</p>
             </div>
 
             <div className="mt-5 space-y-1.5">
@@ -64,7 +64,7 @@ export function EditorDetailMock({ locale }: { locale: Locale }) {
 
         <div className="flex flex-col gap-4 border-t border-border p-4 sm:border-l sm:border-t-0">
           <div>
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
               {t('속성')}
             </p>
             <p className="mt-2 text-[12px] font-semibold">{t('서명')}</p>
@@ -104,7 +104,7 @@ export function EditorDetailMock({ locale }: { locale: Locale }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-border bg-background px-3.5 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 border-t border-border bg-background px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
         <span>{t('끌어서 이동 · 모서리를 끌어 크기 조절')}</span>
         <span className="hidden sm:inline">{t('방향키 미세 조정')}</span>
       </div>
