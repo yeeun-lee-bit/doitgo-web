@@ -54,6 +54,8 @@ async function webdriver(capabilities) {
   }
   const at = `/session/${session.sessionId}`
   await call('POST', `${at}/timeouts`, { script: 60_000, pageLoad: 60_000 })
+  // 1024px에 딱 걸치면 스크롤 막대가 생길 때 배치가 바뀌어 누를 자리가 움직입니다.
+  await call('POST', `${at}/window/rect`, { x: 0, y: 0, width: 1280, height: 900 }).catch(() => {})
   return {
     about: `${session.capabilities.browserName} ${session.capabilities.browserVersion} / ${session.capabilities.platformName} ${session.capabilities['safari:platformVersion'] ?? ''}`,
     goto: (url) => call('POST', `${at}/url`, { url }),
@@ -112,7 +114,7 @@ async function android() {
 }
 
 process.on('unhandledRejection', (error) => { console.log(`실패  준비: ${error?.message}`); process.exit(1) })
-const d = kind === 'android' ? await android() : await (kind === 'ios' ? simulator() : webdriver({ browserName: 'Safari' })).catch((error) => { console.log(`실패  시작: ${error.message}`); process.exit(1) })
+const d = kind === 'android' ? await android() : await (kind === 'ios' ? simulator() : webdriver(kind === 'webkitgtk' ? { 'webkitgtk:browserOptions': { binary: process.env.WEBKIT_BINARY, args: ['--automation'] } } : { browserName: 'Safari' })).catch((error) => { console.log(`실패  시작: ${error.message}`); process.exit(1) })
 const visit = d.goto
 d.goto = async (url) => { await visit(url); await d.run('window.__errors = []; for (const kind of ["error", "unhandledrejection"]) window.addEventListener(kind, (event) => window.__errors.push(String(event.message ?? event.reason)))').catch(() => {}) }
 /** 스크린샷(PNG)의 한 영역에서 어두운 화소 수 */
@@ -200,6 +202,8 @@ await test('PDF: 열기 → 쪽 표시 → 저장 → 다시 열기', async () =
     const detail = await d.run(`const count = (canvas) => { try { const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; let dark = 0, clear = 0; for (let i = 0; i < data.length; i += 4) { if (data[i + 3] === 0) clear += 1; else if (data[i] < 200) dark += 1 } return dark + '/투명' + clear } catch (error) { return String(error) } }
       const draw = (release) => { const a = document.createElement('canvas'); a.width = 531; a.height = 751; const c = a.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 100, 100); const b = document.createElement('canvas'); b.width = 531; b.height = 751; b.getContext('2d').drawImage(a, 0, 0); if (release) { a.width = 0; a.height = 0 } return count(b) }
       return JSON.stringify({ 쪽: [...document.querySelectorAll('[data-page-id] canvas')].map(count), 전체: [...document.querySelectorAll('canvas')].map(count), 보통: draw(false), 바로비움: draw(true) })`)
+    // 우리 코드를 거치지 않은 빈 캔버스에도 그리지 못하면 브라우저(가상 컴퓨터) 문제이므로 그림 확인만 건너뛰고 나머지를 시험합니다.
+    if (/"보통":"InvalidStateError/.test(detail)) return console.log('참고  이 컴퓨터의 Safari는 어떤 캔버스도 그리지 못해 그림 확인을 건너뜀')
     if (seen < 500) throw new Error(`화면 화소 ${seen} ${detail}`)
     console.log(`참고  화면에는 글자가 보임(화소 ${seen}) ${detail}`)
   })
@@ -236,9 +240,13 @@ await test('한글: HWPX 열기 → 글자 바꾸기 → 저장 → 다시 열�
 await test('Excel: 셀을 눌러 입력 → 합계 계산 → 저장 → 다시 열기', async () => {
   await d.goto(`${base}/app/sheet/`)
   await choose('settlement-calc.xlsx')
+  await center('[data-cell="D4"]')
+  await wait(1000)
   const cell = await center('[data-cell="D4"]')
   await d.tap(cell.x, cell.y)
   await wait(300)
+  const label = await d.run('return document.querySelector("[data-grid] textarea").getAttribute("aria-label")')
+  expect(label.includes('D4'), `다른 칸이 선택됨: ${label}`)
   await d.type('10')
   await until('return document.querySelector("[data-grid] textarea").value === "10"')
   // Enter를 누르지 않고 바로 저장해도 입력이 남아야 합니다.
