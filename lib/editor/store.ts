@@ -14,6 +14,7 @@ import type {
 import { tr } from '@/lib/i18n'
 
 const MAX_HISTORY = 60
+export const DEFAULT_TEXT = tr("텍스트를 입력하세요")
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -131,6 +132,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         ...previous,
         past: state.past.slice(0, -1),
         future: [snapshotOf(state), ...state.future].slice(0, MAX_HISTORY),
+        editVersion: state.editVersion + 1,
         selectedId: selectedStillExists ? state.selectedId : null,
         activePageId: activeStillExists ? state.activePageId : (previous.pages[0]?.id ?? null),
       }
@@ -148,6 +150,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         ...next,
         past: [...state.past, snapshotOf(state)].slice(-MAX_HISTORY),
         future: state.future.slice(1),
+        editVersion: state.editVersion + 1,
         selectedId: selectedStillExists ? state.selectedId : null,
         activePageId: activeStillExists ? state.activePageId : (next.pages[0]?.id ?? null),
       }
@@ -168,14 +171,13 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       bold: false,
       color: 'ink',
       align: 'left',
-      text: tr("텍스트를 입력하세요"),
+      text: DEFAULT_TEXT,
     }
     set((current) => ({
       overlays: [...current.overlays, overlay],
       selectedId: id,
       activePageId: pageId,
       tool: 'select',
-      textFocusToken: current.textFocusToken + 1,
     }))
     return id
   },

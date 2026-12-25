@@ -4,6 +4,8 @@ import { useRef, type CSSProperties, type RefObject } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'
 import { useElementWidth } from '@/hooks/use-element-width'
+import { useTextMetrics } from '@/hooks/use-text-metrics'
+import { layoutImage, layoutText, TEXT_LINE_HEIGHT } from '@/lib/editor/layout'
 import { useEditorStore } from '@/lib/editor/store'
 import {
   TEXT_COLOR_VALUE,
@@ -40,10 +42,13 @@ function Corner({ className }: { className: string }) {
 function OverlayItem({
   overlay,
   scale,
+  pageSize,
   pageRef,
 }: {
   overlay: Overlay
   scale: number
+  /** 화면에 보이는 방향 기준 페이지 크기(pt) */
+  pageSize: { width: number; height: number }
   pageRef: RefObject<HTMLDivElement | null>
 }) {
   const selected = useEditorStore((state) => state.selectedId === overlay.id)
@@ -53,6 +58,20 @@ function OverlayItem({
   const pushHistory = useEditorStore((state) => state.pushHistory)
   const patchOverlay = useEditorStore((state) => state.patchOverlay)
   const requestTextFocus = useEditorStore((state) => state.requestTextFocus)
+
+  const metrics = useTextMetrics(
+    overlay.type === 'text' && overlay.bold ? 'bold' : 'regular',
+    overlay.type === 'text' ? overlay.text : '',
+  )
+  const textLayout =
+    overlay.type === 'text' && metrics ? layoutText(overlay, metrics, pageSize) : null
+  const box = overlay.type === 'text' ? textLayout : layoutImage(overlay, pageSize)
+  const boxCenter = box
+    ? {
+        cx: (box.left + box.width / 2) / pageSize.width,
+        cy: (box.top + box.height / 2) / pageSize.height,
+      }
+    : { cx: overlay.cx, cy: overlay.cy }
 
   const interactive = tool === 'select'
   const dragRef = useRef<{
@@ -67,9 +86,9 @@ function OverlayItem({
   const resizeRef = useRef<{ startX: number; widthPt: number; moved: boolean } | null>(null)
 
   const style: CSSProperties = {
-    left: `${overlay.cx * 100}%`,
-    top: `${overlay.cy * 100}%`,
-    width: overlay.widthPt * scale,
+    left: `${boxCenter.cx * 100}%`,
+    top: `${boxCenter.cy * 100}%`,
+    width: (box?.width ?? overlay.widthPt) * scale,
     transform: 'translate(-50%, -50%)',
     pointerEvents: interactive ? 'auto' : 'none',
     touchAction: interactive ? 'none' : undefined,
@@ -85,8 +104,8 @@ function OverlayItem({
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
-      cx: overlay.cx,
-      cy: overlay.cy,
+      cx: boxCenter.cx,
+      cy: boxCenter.cy,
       width: rect.width,
       height: rect.height,
       moved: false,
@@ -182,17 +201,26 @@ function OverlayItem({
       
       {overlay.type === 'text' ? (
         <div
-          className="whitespace-pre-wrap break-words"
+          className={textLayout ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'}
           style={{
             fontSize: overlay.fontSize * scale,
-            lineHeight: 1.35,
+            lineHeight: TEXT_LINE_HEIGHT,
+            // PDF에는 자간 보정과 글자 대체를 쓰지 않으므로 화면에서도 끕니다.
+            fontKerning: 'none',
+            fontFeatureSettings: '"calt" 0, "liga" 0, "clig" 0, "ccmp" 0',
             fontWeight: overlay.bold ? 700 : 400,
             color: TEXT_COLOR_VALUE[overlay.color],
             textAlign: overlay.align,
           }}
         >
           
-          {overlay.text || ' '}
+          {textLayout
+            ? textLayout.lines.map((line, index) => (
+                <div key={index} style={{ textAlign: 'left', paddingLeft: line.x * scale }}>
+                  {line.text || ' '}
+                </div>
+              ))
+            : overlay.text || ' '}
         </div>
       ) : (
         <img
@@ -241,17 +269,20 @@ function OverlayItem({
 function EditorPageView({
   pdfDoc,
   page,
-  pageNumber,
+  position,
   meta,
   displayWidth,
 }: {
   pdfDoc: PDFDocumentProxy
   page: EditorPage
-  pageNumber: number
+  /** 현재 순서(1부터). 순서를 바꾸면 원본 페이지 번호와 다를 수 있습니다. */
+  position: number
   meta: PageMeta
   displayWidth: number
 }) {
   const pageRef = useRef<HTMLDivElement>(null)
+  const placedTextRef = useRef(false)
+  const requestTextFocus = useEditorStore((state) => state.requestTextFocus)
   const overlays = useEditorStore((state) => state.overlays)
   const tool = useEditorStore((state) => state.tool)
   const pendingSignature = useEditorStore((state) => state.pendingSignature)
@@ -275,6 +306,7 @@ function EditorPageView({
       const cx = clamp01((event.clientX - rect.left) / rect.width, 0.04, 0.96)
       const cy = clamp01((event.clientY - rect.top) / rect.height, 0.04, 0.96)
       if (tool === 'text') {
+        placedTextRef.current = true
         addTextOverlay({ pageId: page.id, cx, cy })
       } else if (pendingSignature) {
         addSignatureOverlay({ pageId: page.id, cx, cy, signature: pendingSignature })
@@ -289,24 +321,36 @@ function EditorPageView({
       ref={pageRef}
       id={`editor-page-${page.id}`}
       data-page-id={page.id}
-      aria-label={tr("페이지 {0}", [pageNumber])}
+      aria-label={tr("페이지 {0}", [position])}
       className={cn(
         'relative shrink-0 bg-background sheet-shadow',
         placing && 'cursor-crosshair',
       )}
       style={{ width: displayWidth, height: displayHeight }}
       onPointerDown={handlePointerDown}
+      onClick={() => {
+        // 누르는 동작이 끝나면 브라우저가 포커스를 옮기므로, 그 뒤에 입력칸으로 포커스를 돌립니다.
+        if (!placedTextRef.current) return
+        placedTextRef.current = false
+        requestTextFocus()
+      }}
     >
       
       <PdfThumbnail
         document={pdfDoc}
-        pageNumber={pageNumber}
+        pageNumber={page.sourceIndex + 1}
         width={displayWidth}
         rotation={displayRotation}
         className="absolute inset-0 bg-background"
       />
       {pageOverlays.map((overlay) => (
-        <OverlayItem key={overlay.id} overlay={overlay} scale={scale} pageRef={pageRef} />
+        <OverlayItem
+          key={overlay.id}
+          overlay={overlay}
+          scale={scale}
+          pageSize={size}
+          pageRef={pageRef}
+        />
       ))}
       {placing ? (
         <div className="pointer-events-none absolute inset-0 bg-foreground/[0.035]" />
@@ -336,7 +380,7 @@ export function EditorCanvas({
         <div id="editor-canvas-measure" ref={measureRef} className="flex w-full flex-col items-center gap-6">
           
           {displayWidth > 0
-            ? pages.map((page) => {
+            ? pages.map((page, index) => {
                 const meta = pageMeta[page.sourceIndex]
                 if (!meta) return null
                 return (
@@ -344,7 +388,7 @@ export function EditorCanvas({
                     key={page.id}
                     pdfDoc={pdfDoc}
                     page={page}
-                    pageNumber={page.sourceIndex + 1}
+                    position={index + 1}
                     meta={meta}
                     displayWidth={displayWidth}
                   />

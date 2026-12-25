@@ -19,6 +19,31 @@ interface DoitgoDB extends DBSchema {
   settings: { key: string; value: { key: string; value: unknown } }
 }
 
+/**
+ * 일부 WebKit 환경(예: Safari 개인정보 보호 브라우징)은 Blob을 IndexedDB에 넣지 못합니다.
+ * 그럴 때만 내용을 ArrayBuffer로 저장하고, 읽을 때 Blob으로 되돌립니다.
+ */
+type StoredBytes = { bytes?: ArrayBuffer; bytesType?: string }
+
+function restoreBlob<T extends { blob: Blob }>(item: T): T {
+  const { bytes, bytesType, ...rest } = item as T & StoredBytes
+  if (!bytes) return item
+  return { ...rest, blob: new Blob([bytes], { type: bytesType }) } as unknown as T
+}
+
+async function putWithBlob<T extends { blob: Blob }>(
+  item: T,
+  put: (value: T) => Promise<unknown>,
+): Promise<void> {
+  try {
+    await put(item)
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'QuotaExceededError') throw error
+    const { blob, ...rest } = item
+    await put({ ...rest, bytes: await blob.arrayBuffer(), bytesType: blob.type } as unknown as T)
+  }
+}
+
 let dbPromise: Promise<IDBPDatabase<DoitgoDB>> | null = null
 
 function getDb(): Promise<IDBPDatabase<DoitgoDB>> {
@@ -49,40 +74,43 @@ function getDb(): Promise<IDBPDatabase<DoitgoDB>> {
 
 export async function listDocuments(): Promise<StoredDocument[]> {
   const db = await getDb()
-  const all = await db.getAll('documents')
+  const all = (await db.getAll('documents')).map(restoreBlob)
   return all.sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 export async function getDocument(id: string): Promise<StoredDocument | undefined> {
   const db = await getDb()
-  return db.get('documents', id)
+  const item = await db.get('documents', id)
+  return item && restoreBlob(item)
 }
 
 export async function putDocument(doc: StoredDocument): Promise<void> {
   const db = await getDb()
-  await db.put('documents', doc)
+  await putWithBlob(doc, (value) => db.put('documents', value))
 }
 
 export async function deleteDocument(id: string): Promise<void> {
   const db = await getDb()
   await db.delete('documents', id)
   await db.delete('settings', `editor:${id}`)
+  await db.delete('settings', `applyDraft:${id}`)
 }
 
 export async function listSignatures(): Promise<StoredSignature[]> {
   const db = await getDb()
-  const all = await db.getAll('signatures')
+  const all = (await db.getAll('signatures')).map(restoreBlob)
   return all.sort((a, b) => b.createdAt - a.createdAt)
 }
 
 export async function getSignature(id: string): Promise<StoredSignature | undefined> {
   const db = await getDb()
-  return db.get('signatures', id)
+  const item = await db.get('signatures', id)
+  return item && restoreBlob(item)
 }
 
 export async function putSignature(signature: StoredSignature): Promise<void> {
   const db = await getDb()
-  await db.put('signatures', signature)
+  await putWithBlob(signature, (value) => db.put('signatures', value))
 }
 
 export async function deleteSignature(id: string): Promise<void> {
@@ -159,7 +187,9 @@ export async function clearDocuments(): Promise<void> {
   await db.clear('documents')
   const keys = await db.getAllKeys('settings')
   await Promise.all(
-    keys.filter((key) => String(key).startsWith('editor:')).map((key) => db.delete('settings', key)),
+    keys
+      .filter((key) => /^(?:editor|applyDraft):/.test(String(key)))
+      .map((key) => db.delete('settings', key)),
   )
 }
 
@@ -199,7 +229,7 @@ export async function getStorageSummary(): Promise<StorageSummary> {
     db.getAll('signatures'),
     db.count('activity'),
   ])
-  const bytes = [...docs, ...signatures].reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
+  const bytes = [...docs, ...signatures].map(restoreBlob).reduce((sum, item) => sum + (item.blob?.size ?? 0), 0)
   let quota = 0
   let usage = 0
   try {
@@ -236,11 +266,31 @@ export async function exportAll(): Promise<DataDump> {
     db.getAll('activity'),
     db.getAll('settings'),
   ])
-  return { documents, signatures, activity, settings }
+  return {
+    documents: documents.map(restoreBlob),
+    signatures: signatures.map(restoreBlob),
+    activity,
+    settings,
+  }
 }
 
 /** Adds backup contents in one transaction. Items with the same id are overwritten; others are kept. */
 export async function importAll(dump: DataDump): Promise<void> {
+  try {
+    await writeDump(dump)
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'QuotaExceededError') throw error
+    const toBytes = async <T extends { blob: Blob }>({ blob, ...rest }: T) =>
+      ({ ...rest, bytes: await blob.arrayBuffer(), bytesType: blob.type }) as unknown as T
+    await writeDump({
+      ...dump,
+      documents: await Promise.all(dump.documents.map(toBytes)),
+      signatures: await Promise.all(dump.signatures.map(toBytes)),
+    })
+  }
+}
+
+async function writeDump(dump: DataDump): Promise<void> {
   const db = await getDb()
   const tx = db.transaction(['documents', 'signatures', 'activity', 'settings'], 'readwrite')
   await Promise.all([

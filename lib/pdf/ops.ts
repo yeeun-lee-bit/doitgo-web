@@ -1,7 +1,7 @@
-import { PDFDocument, degrees } from 'pdf-lib'
+import { PDFDocument, PDFName, degrees } from 'pdf-lib'
 import { tr } from '@/lib/i18n'
 import { getPaper, PAPER } from '@/lib/paper'
-
+import { savePdf } from './optimize'
 
 function toCopy(bytes: ArrayBuffer | Uint8Array): Uint8Array {
   return bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes.slice(0))
@@ -20,18 +20,44 @@ export async function inspectPdfLib(bytes: ArrayBuffer | Uint8Array): Promise<{ 
   return { pageCount: doc.getPageCount() }
 }
 
+/**
+ * 페이지를 새 문서로 복사하면 입력 양식(필드) 정보가 끊깁니다.
+ * 입력된 값이 사라지지 않도록 복사 전에 화면에 보이는 모습으로 고정합니다.
+ */
+export function flattenForm(doc: PDFDocument): void {
+  if (!doc.catalog.has(PDFName.of('AcroForm'))) return
+  try {
+    const form = doc.getForm()
+    if (form.getFields().length > 0) form.flatten({ updateFieldAppearances: false })
+  } catch (error) {
+    console.error('[DOITGO] form flatten skipped', error)
+  }
+}
+
 export async function mergePdfBytes(
-  items: { bytes: ArrayBuffer | Uint8Array }[],
+  items: { name: string; bytes: ArrayBuffer | Uint8Array }[],
   title = tr("DOITGO 병합 문서"),
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const out = await PDFDocument.create()
   for (const item of items) {
-    const source = await PDFDocument.load(toCopy(item.bytes))
+    let source: PDFDocument
+    try {
+      source = await PDFDocument.load(toCopy(item.bytes))
+      source.getPageCount()
+    } catch (error) {
+      // 여러 파일 중 어느 파일이 문제인지 알려 줍니다.
+      throw new Error(
+        error instanceof Error && /encrypted/i.test(error.message)
+          ? tr("'{0}' 파일은 암호 또는 편집 제한이 있어 합칠 수 없습니다.", [item.name])
+          : tr("'{0}' 파일을 읽을 수 없습니다. 손상된 파일인지 확인해 주세요.", [item.name]),
+      )
+    }
+    flattenForm(source)
     const pages = await out.copyPages(source, source.getPageIndices())
     pages.forEach((page) => out.addPage(page))
   }
   stampMetadata(out, title)
-  return { bytes: await out.save(), pageCount: out.getPageCount() }
+  return { bytes: await savePdf(out), pageCount: out.getPageCount() }
 }
 
 export async function extractPdfPages(
@@ -40,13 +66,14 @@ export async function extractPdfPages(
   title = tr("DOITGO 추출 문서"),
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const source = await PDFDocument.load(toCopy(bytes))
+  flattenForm(source)
   const valid = pageIndices.filter((index) => index >= 0 && index < source.getPageCount())
   if (valid.length === 0) throw new Error(tr("선택한 페이지가 없습니다."))
   const out = await PDFDocument.create()
   const copied = await out.copyPages(source, valid)
   copied.forEach((page) => out.addPage(page))
   stampMetadata(out, title)
-  return { bytes: await out.save(), pageCount: out.getPageCount() }
+  return { bytes: await savePdf(out), pageCount: out.getPageCount() }
 }
 
 export async function splitPdfIntoRanges(
@@ -55,6 +82,7 @@ export async function splitPdfIntoRanges(
   baseTitle = tr("DOITGO 분할 문서"),
 ): Promise<{ label: string; bytes: Uint8Array; pageCount: number }[]> {
   const source = await PDFDocument.load(toCopy(bytes))
+  flattenForm(source)
   const totalPages = source.getPageCount()
   const outputs: { label: string; bytes: Uint8Array; pageCount: number }[] = []
 
@@ -67,7 +95,7 @@ export async function splitPdfIntoRanges(
     const label =
       valid.length > 1 ? `${valid[0] + 1}-${valid[valid.length - 1] + 1}` : `${valid[0] + 1}`
     stampMetadata(out, `${baseTitle} ${label}`)
-    outputs.push({ label, bytes: await out.save(), pageCount: valid.length })
+    outputs.push({ label, bytes: await savePdf(out), pageCount: valid.length })
   }
 
   if (outputs.length === 0) throw new Error(tr("분할할 페이지 범위를 확인해 주세요."))
@@ -87,7 +115,7 @@ export async function rotatePdfPages(
     page.setRotation(degrees(((current + delta) % 360 + 360) % 360))
   })
   stampMetadata(doc, title)
-  return { bytes: await doc.save(), pageCount: doc.getPageCount() }
+  return { bytes: await savePdf(doc), pageCount: doc.getPageCount() }
 }
 
 export type ImageInput = {
@@ -149,7 +177,7 @@ export async function imagesToPdfBytes(
   }
 
   stampMetadata(doc, options.title ?? tr("DOITGO 이미지 PDF"))
-  return { bytes: await doc.save(), pageCount: doc.getPageCount() }
+  return { bytes: await savePdf(doc), pageCount: doc.getPageCount() }
 }
 
 export function parsePageList(input: string, totalPages: number): number[] {
