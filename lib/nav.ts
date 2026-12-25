@@ -9,6 +9,7 @@ import {
   PenLine,
   RefreshCw,
   Settings,
+  Sheet,
   ShieldCheck,
   Type,
   type LucideIcon,
@@ -56,6 +57,12 @@ export const toolNav: NavItem[] = [
     label: '한글 문서',
     description: 'HWP · HWPX를 열어 고치고 검사합니다',
     icon: FileSearch,
+  },
+  {
+    href: '/app/sheet',
+    label: 'Excel 편집',
+    description: '원본 서식을 지키며 셀 · 수식 · 시트를 고칩니다',
+    icon: Sheet,
   },
   {
     href: '/app/batch',

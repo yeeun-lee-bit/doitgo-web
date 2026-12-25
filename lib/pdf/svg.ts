@@ -6,7 +6,8 @@ import {
 } from 'pdf-lib'
 import { svgPathToOperators as pathToOperators } from 'pdf-lib/es/api/svgPath'
 import { FontCache } from './edit'
-import { normalizeText } from './fonts'
+import { findUserFont } from '@/lib/fonts/user-fonts'
+import { normalizeText, type FontFamily } from './fonts'
 import { canvasToBytes, releaseCanvas } from './render'
 
 /** 화면 배치용 SVG를 글자가 살아 있는 PDF로 옮깁니다. 글자는 검색·복사할 수 있습니다. */
@@ -84,7 +85,10 @@ const styleOf = (element: Element) => {
   const families = element.getAttribute('font-family') ?? ''
   const weight = element.getAttribute('font-weight') ?? ''
   const serif = /,?\s*serif\s*$/.test(families) && !/sans-serif\s*$/.test(families)
-  return { family: serif ? ('serif' as const) : ('sans' as const), weight: weight === 'bold' || parseInt(weight, 10) >= 600 ? ('bold' as const) : ('regular' as const) }
+  // 문서가 부른 글꼴을 이용자가 불러왔고 문서에 넣어도 되는 글꼴이면 그대로 씁니다.
+  const user = families.split(',').slice(0, 5).map((name) => findUserFont(name.trim())).find((font) => font?.embeddable)
+  const family: FontFamily = user ? `user:${user.family}` : serif ? 'serif' : 'sans'
+  return { family, weight: weight === 'bold' || parseInt(weight, 10) >= 600 ? ('bold' as const) : ('regular' as const) }
 }
 
 const textOf = (element: Element) => normalizeText((element.textContent ?? '').replace(/[\u00a0\u2000-\u200a\u3000]/g, ' '))

@@ -104,9 +104,9 @@ export function decodeText(bytes: Uint8Array): { text: string; encoding: string 
   }
 }
 
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, only?: string): string[][] {
   const first = text.slice(0, text.indexOf('\n') < 0 ? undefined : text.indexOf('\n'))
-  const separator = [',', '\t', ';'].sort((a, b) => first.split(b).length - first.split(a).length)[0]
+  const separator = only ?? [',', '\t', ';'].sort((a, b) => first.split(b).length - first.split(a).length)[0]
   const rows: string[][] = [[]]
   let value = ''
   let quoted = false

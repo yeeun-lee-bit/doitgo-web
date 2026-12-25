@@ -32,7 +32,7 @@ interface DoitgoDB extends DBSchema {
 /** 문서를 처음 바꾸기 직전 상태를 통째로 남긴 자동 백업 */
 export type Snapshot = { id: string; createdAt: number; reason: string; bytes: number; documents: StoredDocument[]; signatures: StoredSignature[]; settings: { key: string; value: unknown }[] }
 /** 저장하기 전의 편집 내용. 비정상 종료 뒤에 되살립니다. */
-export type Draft = { id: string; tool: 'hwp' | 'sheet'; docId?: string; name: string; bytes: Uint8Array; updatedAt: number }
+export type Draft = { id: string; tool: 'hwp' | 'sheet'; docId?: string; name: string; bytes: Uint8Array; /** 처음 연 원본. 원본 보존 저장에 씁니다. */ source?: Uint8Array; updatedAt: number }
 /** 이용자가 직접 고른 글꼴. 이 기기 밖으로 보내지 않습니다. */
 export type UserFont = { id: string; family: string; aliases: string[]; bytes: Uint8Array; embeddable: boolean; createdAt: number }
 
@@ -486,9 +486,16 @@ export async function importAll(dump: DataDump): Promise<void> {
     ...dump.versions.map((item) => more.objectStore('versions').put(item)),
     more.done,
   ])
+  // 내용이 다른 문서를 덮어쓸 때는 지금 내용을 버전 기록에 남깁니다.
+  const fresh: StoredDocument[] = []
+  for (const item of dump.documents) {
+    const current = await db.get('documents', item.id)
+    if (current && !(await sameBlob(current.blob, item.blob))) await replaceDocument(item)
+    else fresh.push(item)
+  }
   const tx = db.transaction(['documents', 'signatures', 'activity', 'settings'], 'readwrite')
   await Promise.all([
-    ...dump.documents.map((item) => tx.objectStore('documents').put(item)),
+    ...fresh.map((item) => tx.objectStore('documents').put(item)),
     ...dump.signatures.map((item) => tx.objectStore('signatures').put(item)),
     ...dump.activity.map((item) => tx.objectStore('activity').put(item)),
     ...dump.settings.map((item) => tx.objectStore('settings').put(item)),

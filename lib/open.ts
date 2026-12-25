@@ -12,6 +12,7 @@ export function openTarget(doc: StoredDocument): { href: string; label: string }
   }
   const extension = fileExtension(doc.name)
   if (extension === 'hwp' || extension === 'hwpx') return { href: `/app/hwp?doc=${doc.id}`, label: tr("편집") }
-  if (['docx', 'xlsx', 'pptx', 'txt', 'csv'].includes(extension)) return { href: `/app/convert?doc=${doc.id}`, label: tr("변환") }
+  if (extension === 'xlsx' || extension === 'csv') return { href: `/app/sheet?doc=${doc.id}`, label: tr("편집") }
+  if (['docx', 'pptx', 'txt'].includes(extension)) return { href: `/app/convert?doc=${doc.id}`, label: tr("변환") }
   return null
 }

@@ -1,14 +1,16 @@
 // 빌드한 사이트를 실제 브라우저에서 조작해 저장 결과까지 확인합니다. 먼저 pnpm build. 실행: pnpm test:ui
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { chromium } from 'playwright'
+import * as playwright from 'playwright'
 import { PDFDocument } from 'pdf-lib'
 import { serve } from './server.mjs'
 
 const out = 'tests/output/ui'
 mkdirSync(out, { recursive: true })
-const site = await serve(['out'])
-const base = `http://127.0.0.1:${site.port}`
-const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
+// BASE_URL을 주면 배포된 미리보기를 시험합니다. BROWSER: chromium·firefox·webkit, CHANNEL: msedge 등
+const site = process.env.BASE_URL ? { close() {} } : await serve(['out'])
+const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${site.port}`
+const engine = process.env.BROWSER ?? 'chromium'
+const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
 const problems = []
 const results = []
 async function open(options = {}) {
@@ -280,6 +282,150 @@ await test('한글 문서: 실행 취소와 PDF 내보내기', async () => {
   return `${saved.name} ${saved.pageCount}쪽`
 })
 
+await test('한글 문서: 확인란 체크, 도장 넣기, 저장 후 다시 열기', async () => {
+  await page.goto(`${base}/app/hwp/`)
+  await page.setInputFiles('input[type=file]', fixture('consent.hwpx'))
+  const canvas = page.locator('canvas[data-hwp-page="0"]')
+  await canvas.waitFor({ timeout: 60_000 })
+  await page.waitForTimeout(1200)
+  const box = await canvas.boundingBox()
+  const popup = page.getByRole('group', { name: '확인란' })
+  for (let y = 0.08; y < 0.7 && !(await popup.count()); y += 0.02) {
+    await canvas.click({ position: { x: box.width * 0.25, y: box.height * y } })
+    if (!(await popup.count())) await page.keyboard.press('Escape')
+  }
+  await popup.getByRole('button', { name: /동의함/ }).first().click()
+  await page.keyboard.press('Escape')
+  await page.setInputFiles('input[data-stamp]', 'public/icons/icon-192.png')
+  await page.getByText('문서에서 놓을 자리를 누르세요.').waitFor()
+  await canvas.click({ position: { x: box.width * 0.7, y: box.height * 0.6 } })
+  await page.getByText('문서에서 놓을 자리를 누르세요.').waitFor({ state: 'detached' })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${out}/hwp-stamp.png` })
+  const before = (await stored(page)).length
+  await page.getByRole('button', { name: 'HWPX로 저장' }).click()
+  const saved = await waitNew(page, before)
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const [first, next] = [unzipSync(new Uint8Array(readFileSync(fixture('consent.hwpx')))), unzipSync(new Uint8Array(await bytesOf(page, saved.id)))]
+  const xml = strFromU8(next['Contents/section0.xml'])
+  expect(xml.includes('☑') && xml.includes('IN_FRONT_OF_TEXT'), '체크나 도장이 저장되지 않음')
+  expect(Buffer.compare(Buffer.from(first['Contents/header.xml']), Buffer.from(next['Contents/header.xml'])) === 0, '글자·문단 모양 정보가 바뀜')
+  return saved.name
+})
+
+await test('한글 문서: 없는 글꼴 안내와 내 글꼴 불러오기', async () => {
+  await page.getByText(/이 기기에 없는 글꼴/).waitFor()
+  await page.setInputFiles('input[data-font]', 'public/fonts/NanumMyeongjo-Regular.ttf')
+  await page.getByText('글꼴 1개를 불러왔습니다').waitFor()
+  await page.setInputFiles('input[data-font]', 'public/icons/icon-192.png')
+  await page.getByText('쓸 수 있는 글꼴 파일(TTF, OTF, TTC)이 아닙니다.').waitFor()
+})
+
+await test('한글 문서: 저장하지 않고 창을 닫아도 이어서 편집', async () => {
+  await page.goto(`${base}/app/hwp/`)
+  await page.setInputFiles('input[type=file]', fixture('consent.hwpx'))
+  const canvas = page.locator('canvas[data-hwp-page="0"]')
+  await canvas.waitFor({ timeout: 60_000 })
+  await page.getByLabel('찾을 글자').fill('개인정보')
+  await page.getByLabel('바꿀 글자').fill('복구시험')
+  await page.getByRole('button', { name: '모두 바꾸기' }).click()
+  await page.getByText(/곳을 바꿨습니다/).first().waitFor()
+  await page.waitForTimeout(2500)
+  // 정상 종료 절차 없이 탭을 닫습니다.
+  const context = page.context()
+  await page.close({ runBeforeUnload: false })
+  page = await context.newPage()
+  page.setDefaultTimeout(30_000)
+  await page.goto(`${base}/app/hwp/`)
+  await page.getByRole('button', { name: '이어서 편집' }).first().click()
+  await page.locator('canvas[data-hwp-page="0"]').waitFor({ timeout: 60_000 })
+  const before = (await stored(page)).length
+  await page.getByRole('button', { name: 'HWPX로 저장' }).click()
+  const saved = await waitNew(page, before)
+  const { unzipSync, strFromU8 } = await import('fflate')
+  expect(strFromU8(unzipSync(new Uint8Array(await bytesOf(page, saved.id)))['Contents/section0.xml']).includes('복구시험'), '복구한 내용이 없음')
+  await page.goto(`${base}/app/hwp/`)
+  await page.waitForTimeout(800)
+  expect((await page.getByRole('button', { name: '이어서 편집' }).count()) === 0, '저장한 뒤에도 초안이 남음')
+})
+
+const cellAt = (name) => page.locator(`[data-cell="${name}"]`)
+const gridInput = () => page.locator('[data-grid] textarea')
+const clickCell = async (name) => {
+  const box = await cellAt(name).boundingBox()
+  await page.mouse.click(box.x + Math.min(20, box.width / 2), box.y + box.height / 2)
+}
+await test('Excel: 셀 고치기 → 합계 다시 계산 → XLSX 저장 후 재열기', async () => {
+  await page.goto(`${base}/app/sheet/`)
+  await page.setInputFiles('input[type=file]', fixture('settlement-calc.xlsx'))
+  await cellAt('F12').waitFor()
+  expect((await cellAt('F12').innerText()).includes('1,265,800'), '처음 합계')
+  await clickCell('D4')
+  await page.keyboard.type('10')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelector('[data-cell="F12"]').textContent.includes('1,349,800'))
+  await clickCell('C5')
+  await gridInput().evaluate((node) => node.focus())
+  await page.keyboard.insertText('한글 조합 입력')
+  await page.keyboard.press('Tab')
+  await page.screenshot({ path: `${out}/sheet.png` })
+  const before = (await stored(page)).length
+  await page.getByRole('button', { name: 'XLSX로 저장' }).click()
+  const saved = await waitNew(page, before)
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const files = unzipSync(new Uint8Array(await bytesOf(page, saved.id)))
+  expect(strFromU8(files['xl/worksheets/sheet1.xml']).includes('>1349800<') && strFromU8(files['xl/sharedStrings.xml']).includes('한글 조합 입력'), '저장된 값')
+  expect(Object.keys(files).some((name) => name.startsWith('xl/charts/')), '차트가 사라짐')
+  await page.goto(`${base}/app/sheet/?doc=${saved.id}`)
+  await cellAt('F12').waitFor()
+  expect((await cellAt('F12').innerText()).includes('1,349,800') && (await cellAt('C5').innerText()) === '한글 조합 입력', '다시 열었을 때 값')
+  return saved.name
+})
+
+await test('Excel: 정렬·필터·중복 제거·자료 합치기 화면', async () => {
+  await page.getByRole('tab', { name: '명단' }).click()
+  await clickCell('B3')
+  await page.getByRole('button', { name: '자료 정리' }).click()
+  let dialog = page.locator('dialog[open]')
+  await dialog.getByRole('button', { name: '중복 제거' }).click()
+  await dialog.getByRole('button', { name: '적용' }).click()
+  await page.getByText('중복된 1줄을 지웠습니다').waitFor()
+  await page.getByRole('button', { name: '자료 정리' }).click()
+  await page.locator('dialog[open]').getByRole('button', { name: '적용' }).click()
+  await page.waitForFunction(() => document.querySelector('[data-cell="A2"]').textContent === '0007')
+  await page.getByRole('button', { name: '자료 정리' }).click()
+  dialog = page.locator('dialog[open]')
+  await dialog.getByRole('button', { name: '자료 합치기' }).click()
+  await dialog.locator('input[data-combine]').setInputFiles(fixture('contacts.xlsx'))
+  await dialog.getByRole('button', { name: '같은 값 찾아 옆에 붙이기' }).click()
+  await page.screenshot({ path: `${out}/sheet-combine.png` })
+  await dialog.getByRole('button', { name: '적용' }).click()
+  await page.waitForFunction(() => document.querySelector('[data-cell="D2"]')?.textContent === '010-1234-5678')
+  await page.getByRole('button', { name: '실행 취소' }).click()
+  await page.waitForFunction(() => !document.querySelector('[data-cell="D2"]')?.textContent)
+})
+
+await test('Excel: PDF·CSV 내보내기와 시트 이름 바꾸기', async () => {
+  await page.getByRole('tab', { name: '정산서' }).click()
+  await cellAt('F12').waitFor()
+  let before = (await stored(page)).length
+  await page.getByRole('button', { name: 'PDF', exact: true }).click()
+  const pdf = await waitNew(page, before)
+  expect((await textOf(await bytesOf(page, pdf.id))).includes('1,349,800') && pdf.pageCount === 2, `PDF ${pdf.pageCount}쪽`)
+  before += 1
+  await page.getByRole('button', { name: 'CSV', exact: true }).click()
+  const csv = await waitNew(page, before)
+  expect((await bytesOf(page, csv.id)).toString('utf8').includes('한글 조합 입력'), 'CSV 내용')
+  await page.getByRole('button', { name: '시트 이름·삭제' }).click()
+  await page.getByLabel('시트 이름').fill('2026 정산')
+  await page.locator('dialog[open]').getByRole('button', { name: '저장' }).click()
+  await page.getByRole('tab', { name: '요약' }).click()
+  await clickCell('B2')
+  expect((await page.getByLabel('셀 내용').inputValue()) === "='2026 정산'!F12", '수식이 따라 바뀌지 않음')
+  page.once('dialog', (item) => void item.accept())
+  await page.getByRole('button', { name: '문서 닫기' }).click()
+})
+
 await test('내 문서: 폴더·즐겨찾기·이름·사본·버전·휴지통', async () => {
   await page.goto(`${base}/app/documents/`)
   await page.getByRole('button', { name: '새 폴더' }).click()
@@ -348,7 +494,7 @@ await test('백업 → 전체 삭제 → 복원', async () => {
 
 await test('예전 버전 저장소(버전 1)의 문서가 그대로 보임', async () => {
   const other = await open()
-  await other.goto(`${base}/pdf.worker.min.mjs`)
+  await other.goto(`${base}/robots.txt`)
   await other.evaluate(() => new Promise((resolve, reject) => {
     const request = indexedDB.open('paperly', 1)
     request.onupgradeneeded = () => {
@@ -372,8 +518,8 @@ await test('예전 버전 저장소(버전 1)의 문서가 그대로 보임', as
 
 await test('휴대전화 화면(390×844): 가로 넘침 없음, 편집기 열기·저장', async () => {
   const desktop = page
-  page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
-  for (const path of ['/', '/app/', '/app/documents/', '/app/convert/', '/app/hwp/', '/app/batch/', '/app/settings/', '/en/']) {
+  page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), deviceScaleFactor: 2 })
+  for (const path of ['/', '/app/', '/app/documents/', '/app/convert/', '/app/hwp/', '/app/sheet/', '/app/batch/', '/app/settings/', '/en/']) {
     await page.goto(base + path)
     await page.waitForTimeout(400)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -402,7 +548,7 @@ await test('휴대전화 화면(390×844): 가로 넘침 없음, 편집기 열�
 await test('영어 화면: 한글이 남지 않음', async () => {
   const other = await open({ locale: 'en-US' })
   const left = []
-  for (const path of ['/en/', '/app/', '/app/documents/', '/app/convert/', '/app/hwp/', '/app/batch/', '/editor/']) {
+  for (const path of ['/en/', '/app/', '/app/documents/', '/app/convert/', '/app/hwp/', '/app/sheet/', '/app/batch/', '/editor/']) {
     await other.goto(base + path)
     await other.evaluate(() => localStorage.setItem('paperly.locale', 'en'))
     await other.goto(base + path)

@@ -8,7 +8,7 @@ import { Modal } from '@/components/doitgo/modal'
 import { PageHeader } from '@/components/doitgo/page-header'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
-import { APP_VERSION } from '@/lib/constants'
+import { APP_VERSION, DATA_RELEASE } from '@/lib/constants'
 import {
   mutate,
   revalidateDocuments,
@@ -21,9 +21,12 @@ import {
   clearAllLocalData,
   clearDocuments,
   clearSignatures,
+  deleteSnapshot,
+  getSnapshotState,
   getStorageSummary,
+  restoreSnapshot,
 } from '@/lib/db'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatDateTime } from '@/lib/format'
 import { createBackup, restoreBackup } from '@/lib/backup'
 import { downloadBlob } from '@/lib/documents'
 import { DEFAULT_SETTINGS } from '@/lib/types'
@@ -75,6 +78,42 @@ function SettingSwitch({
           )}
         />
       </button>
+    </div>
+  )
+}
+
+/** 업데이트 직전에 자동으로 만든 복사본 */
+function SnapshotPanel() {
+  const { toast } = useToast()
+  const { data: state } = useSWR('snapshot', () => getSnapshotState(DATA_RELEASE), { revalidateOnFocus: false, shouldRetryOnError: false })
+  const [busy, setBusy] = useState(false)
+  if (!state || state.status === 'none') return null
+  const run = async (action: () => Promise<string>) => {
+    setBusy(true)
+    try {
+      toast({ title: await action(), tone: 'success' })
+      await Promise.all([revalidateDocuments(), revalidateSignatures(), mutate('snapshot')])
+    } catch (error) {
+      toast({ title: tr("작업을 마치지 못했습니다"), description: (error as Error).message, tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-5 border-t border-border pt-4">
+      <p className="text-[13px] font-semibold">{tr("업데이트 전 자동 백업")}</p>
+      {state.snapshot ? (
+        <>
+          <p className="mt-1 text-pretty text-[12px] leading-relaxed text-muted-foreground">
+            {tr("새 버전을 처음 연 {0}에 문서 {1}개({2})를 복사해 두었습니다. 되돌리면 그 뒤에 바뀐 내용은 버전 기록에 남고 새로 만든 문서는 유지됩니다.", [formatDateTime(state.snapshot.createdAt), state.snapshot.count, formatBytes(state.snapshot.bytes)])}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(tr("업데이트 전 상태로 되돌릴까요?"))) void run(async () => tr("문서 {0}개를 업데이트 전 상태로 되돌렸습니다", [await restoreSnapshot()])) }}>{tr("업데이트 전으로 되돌리기")}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(tr("자동 백업을 지울까요? 지금 문서는 그대로 남습니다."))) void run(async () => { await deleteSnapshot(); return tr("자동 백업을 지웠습니다") }) }}>{tr("자동 백업 지우기")}</Button>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-pretty text-[12px] leading-relaxed text-muted-foreground">{tr("저장 공간이 부족해 자동 백업을 만들지 못했습니다. 위의 ‘백업 파일 내려받기’로 직접 보관해 주세요.")}</p>
+      )}
     </div>
   )
 }
@@ -336,6 +375,8 @@ export function SettingsView() {
                   </label>
                 </div>
               </div>
+
+              <SnapshotPanel />
 
               <div className="mt-5 border-t border-border pt-4">
                 

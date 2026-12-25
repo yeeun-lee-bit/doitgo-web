@@ -20,3 +20,13 @@ import * as blocks from '@/lib/convert/blocks'
 import * as hwp from '@/lib/hwp/engine'
 
 Object.assign(window, { T: { edit, ops, intake, verify, redact, compress, ocr, pdfjs, render, doc, qpdf, fonts, content, generate, layout, hub, hwp, docx, sheet, blocks } })
+import * as session from '@/lib/hwp/session'
+import * as preserve from '@/lib/hwp/preserve'
+import * as userFonts from '@/lib/fonts/user-fonts'
+import * as db from '@/lib/db'
+import * as sheetSession from '@/lib/sheet/session'
+import * as sheetPdf from '@/lib/sheet/pdf'
+import * as workbook from '@/lib/sheet/workbook'
+import * as refs from '@/lib/sheet/refs'
+import * as cellInput from '@/lib/sheet/input'
+Object.assign((window as unknown as { T: object }).T, { session, preserve, userFonts, db, sheetSession, sheetPdf, workbook, refs, cellInput })

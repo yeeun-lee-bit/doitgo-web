@@ -24,7 +24,7 @@ export const CONVERSIONS: Record<SourceFormat, Partial<Record<TargetFormat, Fide
   hwpx: { pdf: 'high', hwp: 'high', docx: 'medium', xlsx: 'low', txt: 'low' },
   pdf: { hwpx: 'high', hwp: 'high', docx: 'medium', xlsx: 'low', txt: 'low' },
   docx: { pdf: 'medium', hwpx: 'medium', hwp: 'medium', xlsx: 'low', txt: 'low' },
-  xlsx: { pdf: 'medium', hwpx: 'medium', docx: 'medium', csv: 'low', txt: 'low' },
+  xlsx: { pdf: 'high', hwpx: 'medium', docx: 'medium', csv: 'low', txt: 'low' },
   pptx: { pdf: 'low', docx: 'low', hwpx: 'low', txt: 'low' },
   csv: { xlsx: 'medium', pdf: 'medium', hwpx: 'medium', docx: 'medium', txt: 'low' },
   txt: { pdf: 'medium', docx: 'medium', hwpx: 'medium', hwp: 'medium' },
@@ -254,6 +254,19 @@ export async function convertDocument({ name, bytes, target, password, onProgres
   if (source === 'docx' && target !== 'txt') warnings.push(tr("쪽 여백, 줄 간격, 글꼴은 새로 배치해 원본과 쪽수가 다를 수 있습니다."))
 
   if (target === 'txt') return finish([file(new TextEncoder().encode(`${blocksToText(parsed.blocks)}\n`))])
+  if (source === 'xlsx' && target === 'pdf') {
+    // 인쇄 영역, 용지 방향, 테두리, 반복 줄까지 지켜 옮깁니다.
+    const [{ SheetSession }, { sheetToPdf }] = await Promise.all([import('@/lib/sheet/session'), import('@/lib/sheet/pdf')])
+    const session = await SheetSession.open(name, bytes)
+    const sheets = session.book.sheets.filter((sheet) => !sheet.hidden)
+    const result = await sheetToPdf(session, sheets, title)
+    warnings.length = 0
+    warnings.push(...result.notes)
+    if (sheets.some((sheet) => sheet.print().area)) warnings.push(tr("Excel에 정해 둔 인쇄 영역만 옮겼습니다."))
+    // 인쇄 영역 밖의 글자는 빠지는 것이 맞으므로 인쇄 범위만 견줍니다.
+    sourceText = result.text
+    return finish([file(result.bytes, { pageCount: result.pageCount })])
+  }
   if (target === 'docx') return finish([file(writeDocx(parsed, title))])
   if (target === 'xlsx') {
     if (!book && countBlocks(parsed.blocks).tables === 0) warnings.push(tr("표를 찾지 못해 본문을 한 줄에 한 행씩 옮겼습니다."))
