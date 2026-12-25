@@ -13,7 +13,7 @@ const engine = process.env.BROWSER ?? 'chromium'
 const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
 const problems = []
 // 결함이 아닌 브라우저 알림: 카카오톡이 없는 PC, 화면을 옮기며 끊긴 요청(Firefox·WebKit), Windows에서 빌드한 결과의 미리 읽기 파일 이름
-const harmless = (text, url) => /invalid password|Failed to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (engine === 'webkit' && /due to access control checks/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
+const harmless = (text, url) => /invalid password|(Failed|Not allowed) to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (engine === 'webkit' && /due to access control checks/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
 const results = []
 // 브라우저가 멈춰도 그때까지의 결과를 남깁니다.
 setTimeout(() => { console.log(`실패  시간 초과\n      ${results.length}번째 뒤에서 멈춤\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(1) }, 14 * 60_000).unref()
@@ -534,15 +534,18 @@ await test('백업 → 전체 삭제 → 복원', async () => {
   const path = `${out}/backup.zip`
   await download.saveAs(path)
   const other = await open()
-  other.on('dialog', (dialog) => void dialog.accept())
+  const heard = new Set()
+  other.on('dialog', (dialog) => { heard.add(`물음: ${dialog.message().slice(0, 30)}`); void dialog.accept() })
+  other.on('pageerror', (error) => heard.add(`오류: ${error.message.slice(0, 120)}`))
   await other.goto(`${base}/app/settings/`)
+  await other.waitForTimeout(1500)
   await other.setInputFiles('input[type=file]', path)
   const confirm = other.locator('dialog[open]').getByRole('button').last()
   // 느린 기기에서는 백업 파일을 읽는 데 시간이 걸립니다. 끝날 때까지 기다리되 1분을 넘기면 실패입니다.
-  await confirm.click({ timeout: 15_000 }).catch(() => {})
+  await confirm.click({ timeout: 2000 }).catch(() => {})
   let after = []
-  for (let count = 0; count < 60 && after.length < before.length; count += 1) { await other.waitForTimeout(1000); after = await stored(other) }
-  const shown = after.length < before.length ? (await other.locator('[role=status], [role=alert], dialog[open]').allInnerTexts()).join(' | ').slice(0, 300) : ''
+  for (let count = 0; count < 60 && after.length < before.length; count += 1) { await other.waitForTimeout(1000); after = await stored(other); const line = (await other.locator('body').innerText()).split('\n').filter((text) => /복원(했|하지)|손상|온전히|실패|error/i.test(text)).join(' ').slice(0, 200); if (line) heard.add(`${count}초 ${line}`) }
+  const shown = `백업 ${readFileSync(path).length}바이트 ${[...heard].join(' | ')}`.slice(0, 380)
   await other.context().close()
   expect(after.length === before.length, `${before.length} → ${after.length} ${shown}`)
   return `문서 ${after.length}개`
