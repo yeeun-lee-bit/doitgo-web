@@ -41,15 +41,15 @@ type ScopeStatus = 'support' | 'partial' | 'unsupported'
 
 function scopeRows(t: (text: string) => string): { task: string; detail: string; status: ScopeStatus }[] {
   return [
-    { task: t('PDF 페이지 편집'), detail: t('순서 변경 · 회전 · 삭제, 텍스트와 서명 오버레이 배치'), status: 'support' },
+    { task: t('PDF 편집'), detail: t('본문 글자 수정, 텍스트 · 이미지 · 서명 추가, 양식 입력, 찾아 바꾸기, 쪽 번호 · 워터마크, 영구 가림'), status: 'support' },
     { task: t('서명'), detail: t('직접 그려 저장하고 PDF 위에 배치'), status: 'support' },
     { task: t('PDF 페이지 정리'), detail: t('병합 · 분할 · 추출 · 회전'), status: 'support' },
-    { task: t('파일 변환'), detail: t('이미지 → PDF, PDF → 이미지(ZIP) · 텍스트(TXT)'), status: 'support' },
+    { task: t('PDF · 이미지 · 텍스트 변환'), detail: t('이미지 ↔ PDF, PDF → 텍스트'), status: 'support' },
     { task: t('문서 서식 · 입사지원서'), detail: t('규칙 기반 서식과 입력 정보로 새 PDF 문서를 만듭니다.'), status: 'support' },
-    { task: t('HWPX 문서'), detail: t('구조 검사와 텍스트 추출. 서식과 레이아웃은 보존하지 않습니다.'), status: 'partial' },
-    { task: t('HWP 5.0 문서'), detail: t('헤더와 스트림 구조 검사까지. 편집과 변환은 지원하지 않습니다.'), status: 'partial' },
-    { task: 'HWP → PDF, Office → PDF', detail: t('DOCX · XLSX · PPTX 변환은 아직 지원하지 않습니다.'), status: 'unsupported' },
-    { task: t('OCR · 원본 텍스트 수정'), detail: t('스캔 문서의 글자 인식과 원본 PDF 텍스트 재작성은 지원하지 않습니다.'), status: 'unsupported' },
+    { task: t('문자 인식(OCR) · 압축 · 비밀번호'), detail: t('한국어 · 영어 스캔 문서를 검색되는 PDF로, 이미지 재압축, 암호 설정과 해제'), status: 'support' },
+    { task: t('한글 문서 (HWP · HWPX)'), detail: t('문단과 표 칸의 글자 수정, HWP · HWPX · PDF로 저장. 글꼴과 표 모양 편집은 없습니다.'), status: 'partial' },
+    { task: t('Word · Excel · PowerPoint'), detail: t('내용과 표 구조를 옮기는 변환. 디자인과 쪽 배치는 달라질 수 있습니다.'), status: 'partial' },
+    { task: t('인증서 전자서명 · DRM 문서'), detail: t('신원을 확인하는 전자서명과 보호된 배포용 문서는 다루지 않습니다.'), status: 'unsupported' },
     { task: t('클라우드 동기화 · 공동 편집'), detail: t('문서는 이 기기에만 저장됩니다. 계정과 동기화 기능은 없습니다.'), status: 'unsupported' },
   ]
 }
@@ -66,11 +66,11 @@ function faqs(t: (text: string) => string) {
     },
     {
       question: t('HWP 파일을 PDF로 변환할 수 있나요?'),
-      answer: t('지원하지 않습니다. HWPX는 구조 검사와 텍스트 추출까지 지원하지만, HWP 5.0 바이너리는 헤더와 스트림 구조 검사만 가능합니다. 변환을 지원하는 것처럼 표시하지 않습니다.'),
+      answer: t('네. HWP와 HWPX를 열어 배치를 유지한 PDF로 바꿉니다. 한컴 글꼴이 없는 기기에서는 비슷한 글꼴로 바뀌므로 제출 전에 확인해 주세요. 배포용·DRM 문서는 열 수 없습니다.'),
     },
     {
       question: t('PDF의 원본 글자를 직접 수정할 수 있나요?'),
-      answer: t('아니요. DOITGO의 PDF 편집은 텍스트·서명 오버레이와 페이지 순서·회전·삭제 방식입니다. 원본 텍스트를 다시 쓰는 편집이나 스캔 문서의 글자 인식(OCR)은 아직 지원하지 않습니다.'),
+      answer: t('네. 줄 단위로 원래 글자를 지우고 새 글자를 넣습니다. 원본과 같은 글꼴이 없으면 비슷한 글꼴로 바뀌고, 문단 전체가 자동으로 다시 흐르지는 않습니다. 스캔 문서는 먼저 문자 인식(OCR)을 실행하세요.'),
     },
     {
       question: t('작업한 파일은 어디에 저장되나요?'),
@@ -232,7 +232,7 @@ function Tools({ locale }: { locale: Locale }) {
         </ul>
 
         <p className="mt-4 text-pretty text-xs leading-relaxed text-muted-foreground">
-          {t('HWP 바이너리 변환과 DOCX·XLSX·PPTX 변환은 지원하지 않습니다.')}{' '}
+          {t('변환할 때마다 무엇이 유지되고 무엇이 달라지는지 먼저 알려 드립니다.')}{' '}
           <a
             href="#scope"
             className="rounded-[2px] text-foreground underline underline-offset-4 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
@@ -339,7 +339,7 @@ function EditorSection({ locale }: { locale: Locale }) {
                 {t('지원하지 않음')}
               </p>
               <p className="mt-2 text-pretty text-[13px] leading-relaxed text-muted-foreground">
-                {t('스캔 문서의 글자 인식(OCR), 원본 PDF 텍스트 자체의 편집, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
+                {t('인증서 기반 전자서명, DRM·배포용 문서 열기, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
               </p>
             </div>
           </div>

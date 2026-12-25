@@ -6,7 +6,7 @@
   "scripts": {
     "engines": "node scripts/copy-engines.mjs",
     "dev": "node scripts/copy-engines.mjs && next dev",
-    "build": "node scripts/copy-engines.mjs && next build",
+    "build": "node scripts/copy-engines.mjs && next build && node scripts/prune-out.mjs",
     "preview": "npx --yes serve out",
     "check:i18n": "node scripts/check-i18n.mjs",
     "typecheck": "tsc --noEmit",

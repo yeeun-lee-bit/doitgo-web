@@ -27,9 +27,10 @@ import {
   useSignatures,
 } from '@/lib/data'
 import { addActivity, deleteSignature, putSignature } from '@/lib/db'
-import { downloadBlob, saveOutputDocument } from '@/lib/documents'
+import { downloadBlob, pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { baseName, formatRelative, sanitizeFilename, uid } from '@/lib/format'
-import { describePdfError, getPdfPageInfo } from '@/lib/pdf/pdfjs'
+import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
+import { describePdfError } from '@/lib/pdf/pdfjs'
 import {
   exportStrokesToPng,
   processSignatureImage,
@@ -201,6 +202,7 @@ const DrawPad = forwardRef<
 export function SignatureView() {
   const router = useRouter()
   const { toast } = useToast()
+  const { element: passwordPrompt, prepare } = usePdfIntake()
   const { data: signatures = [], isLoading: signaturesLoading } = useSignatures()
   const { data: documents = [] } = useDocuments()
   const nameId = useId()
@@ -327,10 +329,9 @@ export function SignatureView() {
     }
     setOpeningFile(true)
     try {
-      const buffer = await file.arrayBuffer()
-      const info = await getPdfPageInfo(new Uint8Array(buffer.slice(0)))
-      const blob =
-        file.type === 'application/pdf' ? file : new Blob([buffer], { type: 'application/pdf' })
+      const info = await prepare(file)
+      if (!info) return
+      const blob = await pdfBlobFromBytes(info.bytes)
       const saved = await saveOutputDocument({
         name: file.name,
         blob,
@@ -362,6 +363,7 @@ export function SignatureView() {
 
   return (
     <div>
+      {passwordPrompt}
       
       <p className="mb-4 rounded-[4px] border border-border bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
         {tr("여기서 만드는 서명은")}{' '}<strong className="text-foreground">{tr("이미지 서명")}</strong>{tr("입니다. 인증서 기반 전자서명이 아니므로 신원 확인이나 위·변조 방지 효력은 없습니다.")}</p>

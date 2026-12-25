@@ -40,6 +40,9 @@ export const MIME: Record<TargetFormat, string> = {
   csv: 'text/csv;charset=utf-8',
 }
 
+export const sourceMime = (source: SourceFormat): string =>
+  source === 'pptx' ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : MIME[source]
+
 export type ConvertedFile = { name: string; bytes: Uint8Array; mime: string; pageCount?: number }
 
 export type ConversionResult = {

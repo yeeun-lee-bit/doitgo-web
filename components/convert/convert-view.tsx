@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   Trash2,
 } from 'lucide-react'
+import { ConversionMatrix, DocumentConverter } from '@/components/convert/document-converter'
 import { BlobImage } from '@/components/doitgo/blob-image'
 import { FileDrop } from '@/components/doitgo/file-drop'
 import { PageHeader } from '@/components/doitgo/page-header'
@@ -33,9 +34,7 @@ import {
 } from '@/lib/documents'
 import { baseName, formatBytes, sanitizeFilename } from '@/lib/format'
 import { normalizeImageForPdf } from '@/lib/images'
-import { extractHwpxText } from '@/lib/inspect/hwpx'
 import {
-  extractPdfText,
   getPdfPageInfo,
   renderPdfPagesToPng,
 } from '@/lib/pdf/pdfjs'
@@ -43,7 +42,7 @@ import { imagesToPdfBytes, parsePageList, type ImageInput } from '@/lib/pdf/ops'
 import { tr } from '@/lib/i18n'
 import { getPaper, PAPER } from '@/lib/paper'
 
-type ConvertMode = 'images-to-pdf' | 'pdf-to-images' | 'pdf-to-text' | 'hwpx-to-text'
+type ConvertMode = 'document' | 'images-to-pdf' | 'pdf-to-images'
 
 type ResultState = {
   blob: Blob
@@ -54,6 +53,11 @@ type ResultState = {
 
 const MODES: { value: ConvertMode; label: string; icon: React.ReactNode }[] = [
   {
+    value: 'document',
+    label: tr("문서 변환"),
+    icon: <FileText aria-hidden="true" className="size-3.5" />,
+  },
+  {
     value: 'images-to-pdf',
     label: tr("이미지 → PDF"),
     icon: <ImageIcon aria-hidden="true" className="size-3.5" />,
@@ -63,23 +67,6 @@ const MODES: { value: ConvertMode; label: string; icon: React.ReactNode }[] = [
     label: tr("PDF → 이미지"),
     icon: <FileImage aria-hidden="true" className="size-3.5" />,
   },
-  {
-    value: 'pdf-to-text',
-    label: tr("PDF → 텍스트"),
-    icon: <FileText aria-hidden="true" className="size-3.5" />,
-  },
-  {
-    value: 'hwpx-to-text',
-    label: tr("HWPX → 텍스트"),
-    icon: <FileText aria-hidden="true" className="size-3.5" />,
-  },
-]
-
-const UNSUPPORTED = [
-  { from: 'HWP 5.0', to: 'PDF', note: tr("바이너리 HWP 변환 엔진이 필요합니다. 현재는 구조 검사만 지원합니다.") },
-  { from: 'DOCX · XLSX · PPTX', to: 'PDF', note: tr("서식과 레이아웃을 보존하는 변환은 지원하지 않습니다.") },
-  { from: 'PDF', to: 'DOCX · HWPX', note: tr("편집 가능한 문서로 되돌리는 변환은 지원하지 않습니다.") },
-  { from: tr("스캔 PDF"), to: tr("텍스트 (OCR)"), note: tr("이미지 속 글자를 인식하는 OCR은 지원하지 않습니다.") },
 ]
 
 function toBlob(bytes: Uint8Array, type: string): Blob {
@@ -94,7 +81,7 @@ export function ConvertView() {
   const { toast } = useToast()
   const { data: doc } = useStoredDocument(docId)
 
-  const [mode, setMode] = useState<ConvertMode>(docId ? 'pdf-to-images' : 'images-to-pdf')
+  const [mode, setMode] = useState<ConvertMode>('document')
   const [images, setImages] = useState<{ id: string; file: File }[]>([])
   const [pageSize, setPageSize] = useState<'a4' | 'a4-landscape' | 'fit'>('a4')
   const [margin, setMargin] = useState<'none' | 'normal' | 'wide'>('none')
@@ -102,15 +89,17 @@ export function ConvertView() {
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pageRange, setPageRange] = useState('')
   const [dpi, setDpi] = useState<'100' | '150' | '200'>('150')
-  const [hwpxFile, setHwpxFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
   const [result, setResult] = useState<ResultState | null>(null)
-  const [textPreview, setTextPreview] = useState<{ text: string; summary: string } | null>(null)
 
+  const [initialDoc, setInitialDoc] = useState<{ name: string; bytes: Uint8Array } | null>(null)
   useEffect(() => {
     let cancelled = false
     if (!doc) return
+    void doc.blob.arrayBuffer().then((buffer) => {
+      if (!cancelled) setInitialDoc({ name: doc.name, bytes: new Uint8Array(buffer) })
+    })
     if (doc.blob.type && !doc.blob.type.includes('pdf') && !doc.name.toLowerCase().endsWith('.pdf')) {
       return
     }
@@ -132,7 +121,6 @@ export function ConvertView() {
 
   const resetTransient = () => {
     setResult(null)
-    setTextPreview(null)
     setProgress(null)
   }
 
@@ -293,93 +281,13 @@ export function ConvertView() {
     }
   }
 
-  const runPdfToText = async () => {
-    setBusy(true)
-    resetTransient()
-    try {
-      const source = await resolvePdf()
-      setProgress(tr("텍스트를 추출하는 중"))
-      const extracted = await extractPdfText(source.bytes)
-      const text = extracted.text.replace(/\n{3,}/g, '\n\n').trim()
-      if (!text) {
-        throw new Error(
-          tr("텍스트를 찾지 못했습니다. 스캔 이미지로 된 PDF는 OCR이 필요하며, DOITGO는 OCR을 지원하지 않습니다."),
-        )
-      }
-      const content = `${text}\n`
-      const summary = tr("{0}페이지 · {1}자", [extracted.pageCount, content.replace(/\s/g, '').length.toLocaleString('ko-KR')])
-      setTextPreview({ text: content.slice(0, 3000), summary })
-      await addActivity({
-        type: 'convert',
-        title: source.name,
-        detail: tr("PDF {0}페이지 → 텍스트", [extracted.pageCount]),
-      })
-      await revalidateActivity()
-      const name = `${sanitizeFilename(baseName(source.name))}.txt`
-      await finishDownloadable(
-        new Blob([content], { type: 'text/plain;charset=utf-8' }),
-        name,
-        tr("PDF {0}페이지에서 텍스트를 추출했습니다. ({1})", [extracted.pageCount, summary]),
-      )
-    } catch (error) {
-      console.error('[DOITGO] pdf to text failed', error)
-      toast({
-        title: tr("변환하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
-        tone: 'error',
-      })
-    } finally {
-      setBusy(false)
-      setProgress(null)
-    }
-  }
-
-  const runHwpxToText = async () => {
-    setBusy(true)
-    resetTransient()
-    try {
-      if (!hwpxFile) throw new Error(tr("HWPX 파일을 먼저 선택하세요."))
-      setProgress(tr("HWPX 본문을 읽는 중"))
-      const bytes = new Uint8Array(await hwpxFile.arrayBuffer())
-      const { text, paragraphCount } = extractHwpxText(bytes)
-      if (!text.trim()) {
-        throw new Error(tr("본문 텍스트를 찾지 못했습니다. 빈 문서이거나 지원하지 않는 구조일 수 있습니다."))
-      }
-      const content = `${text}\n`
-      const summary = tr("문단 {0}개 · {1}자", [paragraphCount, content.replace(/\s/g, '').length.toLocaleString('ko-KR')])
-      setTextPreview({ text: content.slice(0, 3000), summary })
-      await addActivity({
-        type: 'convert',
-        title: hwpxFile.name,
-        detail: tr("HWPX 문단 {0}개 → 텍스트", [paragraphCount]),
-      })
-      await revalidateActivity()
-      const name = `${sanitizeFilename(baseName(hwpxFile.name))}.txt`
-      await finishDownloadable(
-        new Blob([content], { type: 'text/plain;charset=utf-8' }),
-        name,
-        tr("HWPX에서 텍스트를 추출했습니다. ({0}) — 서식과 표 배치는 보존되지 않습니다.", [summary]),
-      )
-    } catch (error) {
-      console.error('[DOITGO] hwpx to text failed', error)
-      toast({
-        title: tr("변환하지 못했습니다"),
-        description: error instanceof Error ? error.message : tr("다시 시도해 주세요."),
-        tone: 'error',
-      })
-    } finally {
-      setBusy(false)
-      setProgress(null)
-    }
-  }
-
   return (
     <div>
       
       <PageHeader
         eyebrow="Convert"
         title={tr("파일 변환")}
-        description={tr("이미지와 PDF, HWPX 텍스트를 서로 변환합니다. 모든 변환은 브라우저 안에서 실행되며 파일은 업로드되지 않습니다.")}
+        description={tr("PDF, 한글, Word, Excel, PowerPoint, 이미지를 서로 변환합니다. 모든 변환은 브라우저 안에서 실행되며 파일은 업로드되지 않습니다.")}
       />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12">
@@ -398,6 +306,14 @@ export function ConvertView() {
 
           <div className="mt-5 rounded-[4px] border border-border">
             
+            {mode === 'document' ? (
+              docId && !initialDoc ? (
+                <div className="flex h-40 items-center justify-center text-xs text-muted-foreground">{tr("문서를 불러오는 중…")}</div>
+              ) : (
+                <DocumentConverter key={initialDoc?.name ?? 'new'} initial={initialDoc} />
+              )
+            ) : null}
+
             {mode === 'images-to-pdf' ? (
               <div className="p-4 sm:p-5">
                 
@@ -535,18 +451,18 @@ export function ConvertView() {
               </div>
             ) : null}
 
-            {mode === 'pdf-to-images' || mode === 'pdf-to-text' ? (
+            {mode === 'pdf-to-images' ? (
               <div className="p-4 sm:p-5">
                 
                 <div className="flex items-baseline justify-between gap-3">
                   
                   <h2 className="text-[15px] font-semibold">
                     
-                    {mode === 'pdf-to-images' ? tr("PDF를 이미지로") : tr("PDF에서 텍스트 추출")}
+                    {tr("PDF를 이미지로")}
                   </h2>
                   <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                     
-                    {mode === 'pdf-to-images' ? 'PNG ZIP' : 'UTF-8 TXT'}
+                    PNG ZIP
                   </span>
                 </div>
 
@@ -604,7 +520,6 @@ export function ConvertView() {
                   )}
                 </div>
 
-                {mode === 'pdf-to-images' ? (
                   <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
                     
                     <div>
@@ -637,86 +552,24 @@ export function ConvertView() {
                       />
                     </div>
                   </div>
-                ) : (
-                  <p className="mt-5 border-t border-border pt-4 text-[12px] leading-relaxed text-muted-foreground">
-                    {tr("PDF에 있는 글자를 순서대로 추출합니다. 스캔 이미지 PDF는 글자가 없어 추출되지 않으며, OCR은 지원하지 않습니다.")}</p>
-                )}
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   
                   <Button
                     type="button"
-                    onClick={() => void (mode === 'pdf-to-images' ? runPdfToImages() : runPdfToText())}
+                    onClick={() => void runPdfToImages()}
                     disabled={busy || !pdfSourceLabel}
                   >
                     
                     {busy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}
-                    {mode === 'pdf-to-images' ? tr("PNG로 변환") : tr("텍스트 추출")}
+                    {tr("PNG로 변환")}
                   </Button>
                   {progress ? <span className="text-xs text-muted-foreground">{progress}</span> : null}
                 </div>
               </div>
             ) : null}
 
-            {mode === 'hwpx-to-text' ? (
-              <div className="p-4 sm:p-5">
-                
-                <div className="flex items-baseline justify-between gap-3">
-                  
-                  <h2 className="text-[15px] font-semibold">{tr("HWPX에서 텍스트 추출")}</h2>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                    
-                    UTF-8 TXT
-                  </span>
-                </div>
-                <div className="mt-3">
-                  
-                  <FileDrop
-                    compact
-                    accept=".hwpx"
-                    disabled={busy}
-                    onFiles={(files) => {
-                      const file = files[0]
-                      if (!file) return
-                      setHwpxFile(file)
-                      resetTransient()
-                    }}
-                    title={hwpxFile ? hwpxFile.name : tr("HWPX 파일을 선택하세요")}
-                    hint={tr("문단 텍스트만 추출하며 서식과 표 배치는 보존되지 않습니다")}
-                  />
-                </div>
-                <p className="mt-4 text-[12px] leading-relaxed text-muted-foreground">
-                  {tr("한글 2014 이상에서 저장한 HWPX(ZIP 기반) 문서를 지원합니다. HWP 5.0 바이너리 문서는 텍스트 추출을 지원하지 않으며, HWP 호환성 검사에서 구조만 확인할 수 있습니다.")}</p>
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  
-                  <Button
-                    type="button"
-                    onClick={() => void runHwpxToText()}
-                    disabled={busy || !hwpxFile}
-                  >
-                    
-                    {busy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}{tr("텍스트 추출")}</Button>
-                  {progress ? <span className="text-xs text-muted-foreground">{progress}</span> : null}
-                </div>
-              </div>
-            ) : null}
           </div>
-
-          {textPreview ? (
-            <div className="mt-5">
-              
-              <div className="flex items-center justify-between gap-3">
-                
-                <p className="eyebrow">{tr("추출 미리보기")}</p>
-                <span className="font-mono text-[10px] text-muted-foreground">{textPreview.summary}</span>
-              </div>
-              <pre className="scroll-slim mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-[3px] border border-border bg-muted/30 p-3 font-sans text-[12px] leading-relaxed text-foreground">
-                
-                {textPreview.text}
-                {textPreview.text.length >= 3000 ? '\n…' : ''}
-              </pre>
-            </div>
-          ) : null}
 
           {result ? (
             <div className="mt-5 rounded-[4px] border border-foreground bg-muted/40 p-4 sm:p-5">
@@ -753,35 +606,7 @@ export function ConvertView() {
 
         <aside aria-label={tr("지원 현황")} className="lg:col-span-4">
           
-          <div className="border-b border-border pb-3">
-            
-            <p className="eyebrow">{tr("지원 현황")}</p>
-            <h2 className="mt-2 text-[15px] font-semibold">{tr("지원하지 않는 변환")}</h2>
-          </div>
-          <ul className="divide-y divide-border">
-            
-            {UNSUPPORTED.map((item) => (
-              <li key={`${item.from}-${item.to}`} className="py-4">
-                
-                <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
-                  
-                  <span>{item.from}</span>
-                  <span aria-hidden="true" className="text-muted-foreground">→</span>
-                  <span>{item.to}</span>
-                  <span className="ml-1 rounded-[2px] border border-dashed border-muted-foreground px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                    {tr("미지원")}</span>
-                </div>
-                <p className="mt-1.5 text-pretty text-[12px] leading-relaxed text-muted-foreground">
-                  
-                  {item.note}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 rounded-[3px] bg-muted/60 p-3 text-[12px] leading-relaxed text-muted-foreground">
-            {tr("지원하지 않는 변환은 실행 버튼을 제공하지 않습니다. HWPX 문서는")}{' '}
-            <Link href="/app/hwp" className="text-foreground underline underline-offset-2">
-              {tr("HWP 호환성 검사")}</Link>{tr("에서 더 자세히 확인할 수 있습니다.")}</p>
+          <ConversionMatrix />
         </aside>
       </div>
     </div>

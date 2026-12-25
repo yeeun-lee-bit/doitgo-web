@@ -1,13 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Check, FileSearch, FileText, LoaderCircle, X } from 'lucide-react'
 import { FileDrop } from '@/components/doitgo/file-drop'
 import { PageHeader } from '@/components/doitgo/page-header'
 import { StatusMark } from '@/components/doitgo/status-mark'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
-import { revalidateActivity } from '@/lib/data'
+import { HwpEditor } from '@/components/hwp/hwp-editor'
+import { Segmented } from '@/components/doitgo/segmented'
+import { revalidateActivity, useStoredDocument } from '@/lib/data'
 import { addActivity } from '@/lib/db'
 import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { baseName, formatBytes, sanitizeFilename } from '@/lib/format'
@@ -34,19 +37,19 @@ function verdictSummary(result: InspectionResult): { title: string; text: string
   if (result.verdict === 'unsupported') {
     return {
       title: tr("지원 범위 밖입니다"),
-      text: tr("파일 형식은 확인했지만 DOITGO는 이 형식의 변환을 지원하지 않습니다."),
+      text: tr("파일 형식은 확인했지만 DOITGO에서 열 수 없는 형식입니다."),
     }
   }
   if (result.detected === 'hwpx') {
     return {
       title: tr("호환성 검사 통과"),
-      text: tr("HWPX 구조가 정상이며 본문 텍스트를 추출할 수 있습니다. 서식과 레이아웃은 보존되지 않습니다."),
+      text: tr("HWPX 구조가 정상입니다. ‘열어서 고치기’에서 편집하거나 다른 형식으로 바꿀 수 있습니다."),
     }
   }
   if (result.detected === 'hwp') {
     return {
       title: tr("호환성 검사 통과"),
-      text: tr("HWP 5.0 바이너리 구조를 확인했습니다. DOITGO는 구조 검사만 지원하며 편집과 변환은 지원하지 않습니다."),
+      text: tr("HWP 5.0 바이너리 구조를 확인했습니다. ‘열어서 고치기’에서 편집하거나 다른 형식으로 바꿀 수 있습니다."),
     }
   }
   if (result.detected === 'pdf') {
@@ -58,7 +61,7 @@ function verdictSummary(result: InspectionResult): { title: string; text: string
   return { title: tr("호환성 검사 통과"), text: tr("파일 구조 검사를 통과했습니다.") }
 }
 
-export function HwpView() {
+export function HwpInspector() {
   const { toast } = useToast()
   const [result, setResult] = useState<InspectionResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -121,11 +124,6 @@ export function HwpView() {
   return (
     <div>
       
-      <PageHeader
-        eyebrow="Compatibility"
-        title={tr("HWP · HWPX 호환성 검사")}
-        description={tr("한글 문서의 실제 형식과 구조를 검사합니다. 파일은 서버로 전송되지 않고 브라우저 안에서만 읽습니다.")}
-      />
 
       {!result ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-12">
@@ -143,7 +141,7 @@ export function HwpView() {
               hint={tr("파일을 서버에 업로드하지 않고 이 브라우저에서만 검사합니다 · 최대 100MB")}
             />
             <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
-              {tr("확장자가 .hwp·.hwpx가 아니어도 PDF·Office ZIP·PNG·JPEG 파일을 놓으면 실제 형식을 판별해 결과를 보여 드립니다. 다만 변환은 지원하지 않습니다.")}</p>
+              {tr("확장자가 .hwp·.hwpx가 아니어도 PDF·Office ZIP·PNG·JPEG 파일을 놓으면 실제 형식을 판별해 결과를 보여 드립니다.")}</p>
           </div>
           <aside className="lg:col-span-5">
             
@@ -328,8 +326,7 @@ export function HwpView() {
                 <p className="text-[12px] font-semibold">{tr("DOITGO의 HWP 지원 범위")}</p>
                 <ul className="mt-2 space-y-1.5 text-[12px] leading-relaxed text-muted-foreground">
                   
-                  <li>{tr("· HWPX: 구조 검사, 텍스트 추출(TXT). 서식·표 배치 보존 안 함")}</li>
-                  <li>{tr("· HWP 5.0: 구조 검사만 지원. 편집·변환·텍스트 추출 불가")}</li>
+                  <li>{tr("· HWPX·HWP 5.0: 글자와 표 칸 편집, HWP·HWPX·PDF 저장, Word 변환")}</li>
                   <li>{tr("· 암호·배포용·DRM 문서: 보호를 우회하지 않으며 검사가 제한됩니다")}</li>
                 </ul>
               </div>
@@ -337,6 +334,44 @@ export function HwpView() {
           </div>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+export function HwpView() {
+  const docId = useSearchParams().get('doc')
+  const { data: stored, isLoading } = useStoredDocument(docId)
+  const [mode, setMode] = useState<'edit' | 'inspect'>('edit')
+  const [initial, setInitial] = useState<{ name: string; bytes: Uint8Array } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    if (stored) void stored.blob.arrayBuffer().then((buffer) => {
+      if (!cancelled) setInitial({ name: stored.name, bytes: new Uint8Array(buffer) })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [stored])
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Hangul documents"
+        title={tr("한글 문서")}
+        description={tr("HWP·HWPX를 열어 글자와 표 칸을 고치고 다시 저장합니다. 파일은 서버로 전송되지 않습니다.")}
+      />
+      <Segmented<'edit' | 'inspect'>
+        className="mt-6"
+        ariaLabel={tr("한글 문서 작업")}
+        value={mode}
+        onChange={setMode}
+        options={[{ value: 'edit', label: tr("열어서 고치기") }, { value: 'inspect', label: tr("호환성 검사") }]}
+      />
+      {docId && !isLoading && !stored ? <p role="alert" className="mt-4 text-[13px] text-muted-foreground">{tr("이 브라우저에서 문서를 찾지 못했습니다. 파일을 직접 선택해 주세요.")}</p> : null}
+      {/* 탭을 오가도 편집 중인 문서가 사라지지 않도록 숨기기만 합니다. */}
+      <div hidden={mode !== 'edit'}><HwpEditor initial={initial} /></div>
+      {mode === 'inspect' ? <HwpInspector /> : null}
     </div>
   )
 }
