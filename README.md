@@ -1,13 +1,72 @@
-# DOITGO Web
+# DOITGO
 
-LESS PAPERWORK, MORE LIFE.
+**LESS PAPERWORK, MORE LIFE.**
 
-DOITGO는 PDF와 문서를 브라우저 안에서 처리하는 데스크톱 중심 웹서비스입니다. 파일은 서버로 업로드되지 않으며, 편집·변환·서명·검사가 모두 이용자의 브라우저에서 실행됩니다.
-(Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · pdf-lib · PDF.js · IndexedDB · SWR · Zustand)
+Free, browser-based PDF & document workspace.
 
-- 운영 주소: https://doitgo.pages.dev (Cloudflare Pages 정적 호스팅)
-- 웹 전용 저장소: `yeeun-lee-bit/paperly-web` (private)
-- 기존 모바일 앱 저장소 `yeeun-lee-bit/applyform-ai`는 이 프로젝트에서 수정하지 않습니다.
+복잡한 문서 작업은 줄이고, 중요한 일에 집중하세요.
+
+DOITGO(두잇고)는 회원가입이나 프로그램 설치 없이 PDF 편집, 문서 작성, 파일 변환, 서명 및 제출 전 검증을 지원하는 무료 웹서비스입니다.
+
+**[Live Demo · 서비스 바로가기](https://doitgo.pages.dev/)**
+
+## Key Features
+
+- PDF Editor — 텍스트, 이미지, 서명 추가
+- PDF Organizer — 병합, 분할, 추출, 회전 및 순서 변경
+- File Converter — 이미지와 PDF 간 변환, PDF 텍스트 추출
+- Document Builder — 공문서, 보고서 및 일반 문서 작성
+- Application Builder — 단계별 입사지원서 작성
+- Document Validator — 제출 전 검증
+- Local Workspace — 브라우저 기반 문서 관리
+- Multilingual Support — 한국어 및 영어 지원
+
+## Why DOITGO?
+
+Free to use · No sign-up · No installation · Client-side document processing · Korean document workflows
+
+## Tech Stack
+
+| Category | Technology |
+|---|---|
+| Framework | Next.js 16 |
+| Frontend | React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| PDF Processing | pdf-lib, PDF.js, Fontkit |
+| Local Storage | IndexedDB |
+| State & Data | Zustand, SWR |
+| Deployment | Cloudflare Pages |
+| Runtime | Node.js 22, pnpm |
+
+## Development Roadmap
+
+- [x] Browser-based PDF tools and document templates
+- [x] Application builder and signature tools
+- [x] Korean and English support
+- [x] Public web deployment
+- [ ] PDF size and rendering performance optimization
+- [ ] Advanced rich-text, table and image editing
+- [ ] PDF compression and OCR
+- [ ] Extended HWP/HWPX and Office document compatibility
+- [ ] Mobile application release
+
+## Feedback
+
+Bug reports and feature suggestions are welcome through GitHub Issues. Please do not attach confidential documents or personal information.
+
+## Developer
+
+**Yeeun Lee | LY STUDIO**
+
+Independent developer building practical digital tools for everyday life.
+
+## License
+
+Public visibility does not itself grant permission to redistribute or commercially reuse the source code. See any applicable license files and third-party notices in this repository.
+
+---
+
+## Developer Documentation
 
 ## 실행과 검사
 
@@ -40,7 +99,7 @@ pnpm preview                     # out/ 결과를 로컬에서 확인 (serve)
 | 이전 주소 연결 | `public/_redirects` → `out/_redirects` |
 | Node 버전 | 22 (`.nvmrc` = `22`, `engines.node` = `22.x`) |
 
-Cloudflare Pages 대시보드에서 프로젝트를 만들고 Git 저장소(`yeeun-lee-bit/paperly-web`)를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
+Cloudflare Pages 대시보드에서 프로젝트를 만들고 이 Git 저장소를 연결하면 `main`에 푸시할 때마다 자동 배포됩니다.
 Direct Upload를 쓸 경우 `npx wrangler pages deploy out --project-name=doitgo`로 같은 결과를 올릴 수 있습니다.
 
 Cloudflare Pages는 `.nvmrc`로 Node.js 22를, `packageManager`로 pnpm 12.3.4를 자동 선택합니다. Vercel도 `engines.node`(`22.x`)와 `packageManager`를 인식해 같은 버전으로 빌드할 수 있지만, `public/_headers`와 `public/_redirects`는 Cloudflare Pages 전용이므로 운영 배포는 Cloudflare Pages만 사용합니다. `vercel.json`은 필요성이 검증될 때까지 유지합니다.
@@ -105,7 +164,7 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 - 화면·메타데이터·문서 문구의 브랜드명은 DOITGO이며 운영 주소는 `https://doitgo.pages.dev`입니다.
 - 기존 이용자 데이터를 유지하기 위해 저장소 키는 바꾸지 않았습니다. IndexedDB `paperly`, localStorage `paperly.locale`·`paperly.locale.hint`·`paperly.paper`, 서비스 워커 캐시 `paperly-web-v1`을 그대로 사용합니다.
 - 백업 파일은 새 백업에도 기존 식별자(`PAPERLY`)를 기록하고, 복원할 때 `PAPERLY`와 `DOITGO`를 모두 허용합니다.
-- GitHub 저장소 이름(`yeeun-lee-bit/paperly-web`)은 유지하고, Cloudflare Pages 프로젝트 이름만 `doitgo`로 만듭니다.
+- Cloudflare Pages 프로젝트 이름은 `doitgo`입니다. GitHub 저장소 이름 변경 시 배포 연결을 확인하세요.
 
 ## 알아둘 제한
 
