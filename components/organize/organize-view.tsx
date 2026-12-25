@@ -13,11 +13,11 @@ import {
   RotateCw,
   Trash2,
 } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { ResultCard, type ResultCardData } from '@/components/paperly/result-card'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { ResultCard, type ResultCardData } from '@/components/doitgo/result-card'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'

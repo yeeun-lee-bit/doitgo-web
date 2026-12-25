@@ -1,4 +1,4 @@
-import { LegalPage } from '@/components/paperly/legal-page'
+import { LegalPage } from '@/components/doitgo/legal-page'
 
 export function PrivacyContent({ locale }: { locale?: 'ko' | 'en' }) {
   return (

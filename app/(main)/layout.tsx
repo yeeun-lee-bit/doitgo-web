@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from 'next'
-import { ToastProvider } from '@/components/paperly/toast'
-import { RegisterServiceWorker } from '@/components/paperly/register-sw'
+import { ToastProvider } from '@/components/doitgo/toast'
+import { RegisterServiceWorker } from '@/components/doitgo/register-sw'
 import { SITE_URL } from '@/lib/site/config'
 import '../globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  icons: { apple: '/icons/icon-192.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+    ],
+    apple: { url: '/icons/apple-touch-icon.png', sizes: '180x180' },
+  },
   title: {
     default: 'DOITGO — Do it. On the go.',
     template: '%s · DOITGO',

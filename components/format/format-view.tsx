@@ -2,9 +2,9 @@
 
 import { useId, useState } from 'react'
 import { LoaderCircle, RotateCcw, Save } from 'lucide-react'
-import { PageHeader } from '@/components/paperly/page-header'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { PdfPreview } from '@/components/pdf/pdf-preview'
 import { useGeneratedPdf } from '@/hooks/use-generated-pdf'

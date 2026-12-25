@@ -5,7 +5,8 @@ DOITGO Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Clou
 
 ## 1. 준비
 
-- Node 22 이상, pnpm 12.3.4 (`packageManager` 필드와 같은 버전)
+- Node.js 22 (`.nvmrc` = `22`, `package.json`의 `engines.node` = `22.x`와 일치)
+- pnpm 12.3.4 (`packageManager` 필드와 같은 버전)
 - Cloudflare 계정과 GitHub 저장소 `yeeun-lee-bit/paperly-web` 접근 권한
 - 저장소: private, 기본 브랜치 `main`
 
@@ -27,7 +28,7 @@ DOITGO Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Clou
 4. **Save and Deploy**를 누릅니다. 첫 배포가 끝나면 `https://<프로젝트>.pages.dev` 주소가 나옵니다.
 5. 프로젝트 이름을 `doitgo`로 만들면 목표 주소 `https://doitgo.pages.dev`로 바로 배포됩니다. 이미 다른 프로젝트가 그 이름을 쓰고 있다면 **Custom domains**에서 원하는 도메인을 연결하세요.
 
-> Node 버전은 Pages 프로젝트의 **Settings → Environment variables**에서 `NODE_VERSION=22`로 고정할 수 있습니다. `package.json`의 `engines.node`도 `>=22`로 지정되어 있습니다.
+> Pages 빌드 이미지 v3는 저장소 루트의 `.nvmrc`(`22`)를 읽어 Node.js 22를 자동으로 사용합니다. 대시보드 **Settings → Environment variables**의 `NODE_VERSION=22`는 우선 적용되는 보조 설정이므로 `.nvmrc`와 같은 값으로 유지하세요. pnpm은 `packageManager`(`pnpm@12.3.4`)를 Corepack으로 읽습니다.
 
 ### 환경 변수
 
@@ -38,6 +39,14 @@ DOITGO Web은 정적 내보내기(`next build` → `out/`)로 빌드되며, Clou
 | `NEXT_PUBLIC_FEEDBACK_URL` | 설문 주소 | 문의/베타 양식의 `온라인 설문 열기` 버튼을 켭니다. (선택) |
 
 `NEXT_PUBLIC_*` 값은 빌드 시 HTML에 포함되므로 값을 바꾸면 **재배포**해야 반영됩니다.
+
+### Node.js 22 · Vercel 빌드 호환성
+
+- 로컬 개발과 배포는 Node.js 22를 기준으로 합니다. `.nvmrc`는 `22`, `package.json`의 `engines.node`는 `22.x`, `@types/node`는 `^22`로 맞춰져 있습니다.
+- Cloudflare Pages는 `.nvmrc`와 `packageManager`를 읽어 Node.js 22 · pnpm 12.3.4로 빌드합니다.
+- Vercel은 `engines.node`(`22.x`)로 Node.js 22를 선택하고 `packageManager`로 pnpm 12.3.4를 사용합니다. 정적 내보내기(`output: 'export'` → `out/`)도 Vercel에서 지원됩니다.
+- 다만 Vercel은 Cloudflare Pages 전용 `public/_headers`와 `public/_redirects`를 적용하지 않습니다. 보안 헤더와 이전 주소 301 연결이 빠지므로 운영 배포는 Cloudflare Pages만 사용합니다.
+- `vercel.json`(`framework: nextjs`)은 필요성이 검증될 때까지 삭제하지 않고 유지합니다. 현재 운영 배포에는 영향을 주지 않습니다.
 
 ## 3. Direct Upload (CLI)
 

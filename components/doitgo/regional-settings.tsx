@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Segmented } from '@/components/paperly/segmented'
+import { Segmented } from '@/components/doitgo/segmented'
 import { getLocale, setLocale, tr, type Locale } from '@/lib/i18n'
 import { getPaper, PAPER, setPaper, type PaperSize } from '@/lib/paper'
 

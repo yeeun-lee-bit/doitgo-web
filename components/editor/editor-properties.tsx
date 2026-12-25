@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, Copy, Minus, Plus, Trash2 } from 'lucide-react'
-import { Segmented } from '@/components/paperly/segmented'
+import { Segmented } from '@/components/doitgo/segmented'
 import { Button } from '@/components/ui/button'
 import { useEditorStore } from '@/lib/editor/store'
 import {

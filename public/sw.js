@@ -1,28 +1,28 @@
-// Network first; cached copies are used only when offline. Documents are never cached here.
+// Network first for public static assets only. Never cache user documents.
 const CACHE = 'doitgo-web-v2'
-
-// 이전 이름과 이전 버전의 화면 캐시만 지웁니다. 문서(IndexedDB)는 건드리지 않습니다.
-self.addEventListener('activate', (event) =>
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => /^(paperly|doitgo)-web-/.test(key) && key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  ),
-)
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone()
-          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)))
-        }
-        return response
-      })
-      .catch(async () => (await caches.match(request)) ?? Response.error()),
-  )
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key !== CACHE && (key.startsWith('paperly-web-') || key.startsWith('doitgo-web-'))) await caches.delete(key)
+    }
+    await self.clients.claim()
+  })())
+})
+self.addEventListener('fetch', event => {
+  const request = event.request
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.search || request.headers.has('range')) return
+  if (!url.pathname.startsWith('/_next/static/')) return
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    try {
+      const response = await fetch(request)
+      if (response.ok && response.status === 200 && !/no-store|private/i.test(response.headers.get('cache-control') || '')) {
+        try { await cache.put(request, response.clone()) } catch {}
+      }
+      return response
+    } catch {
+      return (await cache.match(request)) || Response.error()
+    }
+  })())
 })

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowUpRight, Languages } from 'lucide-react'
-import { Wordmark } from '@/components/paperly/wordmark'
+import { Wordmark } from '@/components/doitgo/wordmark'
 import { toolNav } from '@/lib/nav'
 import { tr, type Locale } from '@/lib/i18n'
 import { localized } from '@/lib/site/config'

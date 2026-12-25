@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { Modal } from '@/components/paperly/modal'
-import { useToast } from '@/components/paperly/toast'
+import { Modal } from '@/components/doitgo/modal'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { openPdf, PasswordNeeded, type PdfIntake } from '@/lib/pdf/intake'
 import { HwpPasswordNeeded } from '@/lib/hwp/engine'

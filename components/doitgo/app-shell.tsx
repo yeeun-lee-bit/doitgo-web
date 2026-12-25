@@ -14,7 +14,7 @@ import {
   Layers,
   Settings,
 } from 'lucide-react'
-import { Modal } from '@/components/paperly/modal'
+import { Modal } from '@/components/doitgo/modal'
 import { mainNav, settingsNav, toolNav } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { getLocale, setLocale, tr } from '@/lib/i18n'

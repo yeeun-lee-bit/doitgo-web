@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { Download, LoaderCircle, Trash2 } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { useToast } from '@/components/doitgo/toast'
 import { usePasswordPrompt } from '@/components/pdf/use-pdf-intake'
 import { Button } from '@/components/ui/button'
 import { MAX_FILE_SIZE } from '@/lib/constants'

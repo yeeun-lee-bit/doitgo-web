@@ -10,10 +10,10 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { StatusMark } from '@/components/paperly/status-mark'
-import { useToast } from '@/components/paperly/toast'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { StatusMark } from '@/components/doitgo/status-mark'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { normalizeApplication } from '@/lib/apply'
 import { MAX_FILE_SIZE } from '@/lib/constants'

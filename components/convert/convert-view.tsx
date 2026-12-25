@@ -14,11 +14,11 @@ import {
   LoaderCircle,
   Trash2,
 } from 'lucide-react'
-import { BlobImage } from '@/components/paperly/blob-image'
-import { FileDrop } from '@/components/paperly/file-drop'
-import { PageHeader } from '@/components/paperly/page-header'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { BlobImage } from '@/components/doitgo/blob-image'
+import { FileDrop } from '@/components/doitgo/file-drop'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import {
   MAX_FILE_SIZE,

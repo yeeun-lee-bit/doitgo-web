@@ -16,12 +16,12 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { BlobImage } from '@/components/paperly/blob-image'
-import { Modal } from '@/components/paperly/modal'
-import { PageHeader } from '@/components/paperly/page-header'
-import { ResultCard, type ResultCardData } from '@/components/paperly/result-card'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { BlobImage } from '@/components/doitgo/blob-image'
+import { Modal } from '@/components/doitgo/modal'
+import { PageHeader } from '@/components/doitgo/page-header'
+import { ResultCard, type ResultCardData } from '@/components/doitgo/result-card'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { PdfPreview } from '@/components/pdf/pdf-preview'
 import { useGeneratedPdf } from '@/hooks/use-generated-pdf'
@@ -251,7 +251,7 @@ export function ApplyView() {
         blob,
         kind: 'application',
         pageCount,
-        meta: { data, generator: 'paperly-apply' },
+        meta: { data, generator: 'doitgo-apply' },
         activity: {
           type: 'apply',
           title: name,

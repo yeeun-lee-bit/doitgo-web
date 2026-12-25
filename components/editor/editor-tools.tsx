@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import {
   Check, FormInput, Hash, LoaderCircle, Lock, Minimize2, Replace, ScanText, SquareCheck, SquareDashed, TextCursorInput, Eye,
 } from 'lucide-react'
-import { Modal } from '@/components/paperly/modal'
-import { Segmented } from '@/components/paperly/segmented'
-import { useToast } from '@/components/paperly/toast'
+import { Modal } from '@/components/doitgo/modal'
+import { Segmented } from '@/components/doitgo/segmented'
+import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
 import { downloadBytes, pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { useEditorStore } from '@/lib/editor/store'
