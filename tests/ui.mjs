@@ -12,8 +12,8 @@ const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${sit
 const engine = process.env.BROWSER ?? 'chromium'
 const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
 const problems = []
-// 결함이 아닌 브라우저 알림: 카카오톡이 없는 PC, 화면을 옮기며 끊긴 요청(Firefox), Windows에서 빌드한 결과의 미리 읽기 파일 이름
-const harmless = (text, url) => /invalid password|Failed to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
+// 결함이 아닌 브라우저 알림: 카카오톡이 없는 PC, 화면을 옮기며 끊긴 요청(Firefox·WebKit), Windows에서 빌드한 결과의 미리 읽기 파일 이름
+const harmless = (text, url) => /invalid password|Failed to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (engine === 'webkit' && /due to access control checks/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
 const results = []
 // 브라우저가 멈춰도 그때까지의 결과를 남깁니다.
 setTimeout(() => { console.log(`실패  시간 초과\n      ${results.length}번째 뒤에서 멈춤\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(1) }, 14 * 60_000).unref()
@@ -707,7 +707,9 @@ if (engine === 'chromium') await test('카카오톡 안: 자동 전환은 한 �
     for (let count = 0; count < 30 && jumps.length < 2; count += 1) await inApp.waitForTimeout(100)
     // 정식 Chrome은 앞선 전환의 확인 창이 떠 있는 동안 다음 요청을 알려 주지 않으므로, 그때는 이 확인을 건너뜁니다.
     if (process.env.CHANNEL !== 'chrome') expect(jumps.length === 2 && jumps[1].startsWith(scheme), `${name} 단추 ${jumps[1]}`)
-    await inApp.getByRole('button', { name: '안내 닫고 계속 보기' }).click()
+    const close = inApp.getByRole('button', { name: '안내 닫고 계속 보기' })
+    // 정식 Chrome은 위에서 띄운 확인 창이 마우스를 막으므로 단추에 직접 신호를 보냅니다.
+    await (process.env.CHANNEL === 'chrome' ? close.dispatchEvent('click') : close.click())
     for (let count = 0; count < 50 && (await button.count()); count += 1) await inApp.waitForTimeout(100)
     expect((await button.count()) === 0, '안내가 닫히지 않음')
     // 이 기기에 저장한 문서 주소는 자동으로 넘기지 않습니다.

@@ -60,7 +60,7 @@ jobs:
             set -- $t; WIDTHS=390,1280 STRICT=1 node tests/$1.mjs $2 > log.txt 2>&1 || fail=1
             cat log.txt
             echo "::notice title=${{ matrix.name }} $1::$(grep -E '통과$|점검' log.txt | tail -1 || true)"
-            { grep -A6 '콘솔 오류' log.txt; grep -A3 '^실패' log.txt | head -12; } | while IFS= read -r l; do echo "::error title=${{ matrix.name }} $1::${l:0:400}"; done || true
+            { grep -A2 '^실패' log.txt | grep -v '콘솔\|^통과\|^--' | head -5; grep -A3 '콘솔 오류' log.txt; } | while IFS= read -r l; do echo "::error title=${{ matrix.name }} $1::${l:0:400}"; done || true
           done
           grep -E 'touch<44' tests/output/layout/*/*.tsv 2>/dev/null | head -8 | while IFS= read -r l; do echo "::warning title=${{ matrix.name }} layout::${l:0:400}"; done || true
           exit $fail
