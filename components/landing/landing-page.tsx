@@ -6,7 +6,6 @@ import { ToolFinder } from '@/components/landing/tool-finder'
 import { HomeLocale } from '@/components/marketing/client-locale'
 import { JsonLd } from '@/components/marketing/json-ld'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-chrome'
-import { Mascot } from '@/components/doitgo/mascot'
 import { toolById } from '@/lib/tools'
 import { tr, type Locale } from '@/lib/i18n'
 import { localized, SITE_URL } from '@/lib/site/config'
@@ -297,7 +296,6 @@ function Closing({ locale }: { locale: Locale }) {
   return (
     <section aria-labelledby="closing-title" className="border-t border-border bg-muted/60">
       <div className="page-shell flex flex-col gap-8 py-14 sm:flex-row sm:items-center lg:py-20">
-        <Mascot className="size-20 lg:size-28" />
         <h2 id="closing-title" className={`${h2} flex-1`}>{t('오늘 낼 서류가 있나요?')}</h2>
         <div className="flex flex-wrap gap-3">
           <Link href="/app" className={`${primary} max-sm:flex-1`}>{t('작업 공간 열기')}</Link>
