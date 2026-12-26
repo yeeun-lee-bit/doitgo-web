@@ -22,13 +22,14 @@ export function releaseCanvas(canvas: HTMLCanvasElement): void {
 }
 
 export async function renderPage(
-  doc: PDFDocumentProxy, pageNumber: number, options: { scale?: number; width?: number },
+  doc: PDFDocumentProxy, pageNumber: number, options: { scale?: number; width?: number; rotation?: number },
 ): Promise<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; scale: number }> {
   const page = await doc.getPage(pageNumber)
-  const natural = page.getViewport({ scale: 1 })
+  const rotation = options.rotation ?? page.rotate
+  const natural = page.getViewport({ scale: 1, rotation })
   const wanted = options.width ? options.width / natural.width : (options.scale ?? 1)
   const scale = Math.min(wanted, Math.sqrt(MAX_CANVAS_PIXELS / (natural.width * natural.height)))
-  const viewport = page.getViewport({ scale })
+  const viewport = page.getViewport({ scale, rotation })
   const [canvas, context] = makeCanvas(viewport.width, viewport.height)
   await page.render({ canvas: null, canvasContext: context, viewport }).promise
   page.cleanup()

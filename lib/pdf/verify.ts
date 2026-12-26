@@ -51,6 +51,8 @@ function countCharacters(text: string): Map<string, number> {
 /** 두 화면에서 눈에 띄게 다른 화소의 비율. 허용 영역은 제외합니다. */
 export function differenceRatio(before: ImageData, after: ImageData, allowed: AllowedArea[]): number {
   const { width, height } = before
+  // 크기가 다르면 픽셀 배열을 같은 위치라고 가정해 비교해서는 안 됩니다.
+  if (width !== after.width || height !== after.height) return 1
   const mask = new Uint8Array(width * height)
   const pad = Math.ceil(width * 0.008) + 1
   for (const area of allowed) {
@@ -101,13 +103,13 @@ export async function verifyPdf(
   let after: PDFDocumentProxy | null = null
   let before: PDFDocumentProxy | null = null
   try {
-    after = await loadPdfDocument(output)
+    after = await loadPdfDocument(output, { stableImages: true })
   } catch {
     add('reopen', tr("다시 열기"), 'fail', tr("저장한 파일을 다시 열지 못했습니다."))
     return finish()
   }
   try {
-    before = await loadPdfDocument(source)
+    before = await loadPdfDocument(source, { stableImages: true })
     if (after.numPages !== expected.length) {
       add('reopen', tr("다시 열기"), 'fail', tr("페이지 수가 다릅니다: 예상 {0}쪽, 저장본 {1}쪽", [expected.length, after.numPages]))
       return finish()
@@ -168,24 +170,21 @@ export async function verifyPdf(
       const width = 640
       const first = await before.getPage(item.sourceIndex + 1)
       const rotation = ((first.rotate + item.rotation) % 360 + 360) % 360
-      const viewport = first.getViewport({ scale: 1, rotation })
-      const scale = width / viewport.width
-      const { canvas: afterCanvas, context: afterContext } = await renderPage(after, index + 1, { width })
-      const beforeCanvas = document.createElement('canvas')
-      beforeCanvas.width = afterCanvas.width
-      beforeCanvas.height = afterCanvas.height
-      const beforeContext = beforeCanvas.getContext('2d', { willReadFrequently: true })!
-      beforeContext.fillStyle = '#ffffff'
-      beforeContext.fillRect(0, 0, beforeCanvas.width, beforeCanvas.height)
-      await first.render({ canvas: null, canvasContext: beforeContext, viewport: first.getViewport({ scale, rotation }) }).promise
-      const ratio = differenceRatio(
-        beforeContext.getImageData(0, 0, beforeCanvas.width, beforeCanvas.height),
-        afterContext.getImageData(0, 0, afterCanvas.width, afterCanvas.height),
-        item.allowed,
-      )
-      releaseCanvas(beforeCanvas)
-      releaseCanvas(afterCanvas)
-      first.cleanup()
+      // 두 페이지에 동일한 렌더링 경로, 회전, 캔버스 한계 및 픽셀 읽기 옵션을 적용합니다.
+      const saved = await renderPage(after, index + 1, { width })
+      let originalRender: Awaited<ReturnType<typeof renderPage>> | undefined
+      let ratio: number
+      try {
+        originalRender = await renderPage(before, item.sourceIndex + 1, { width, rotation })
+        ratio = differenceRatio(
+          originalRender.context.getImageData(0, 0, originalRender.canvas.width, originalRender.canvas.height),
+          saved.context.getImageData(0, 0, saved.canvas.width, saved.canvas.height),
+          item.allowed,
+        )
+      } finally {
+        if (originalRender) releaseCanvas(originalRender.canvas)
+        releaseCanvas(saved.canvas)
+      }
       comparedPages += 1
       if (ratio > 0.0006) moved.push({ page: index + 1, ratio })
     }

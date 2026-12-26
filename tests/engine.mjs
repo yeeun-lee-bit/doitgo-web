@@ -94,6 +94,33 @@ for (const [file, count] of [['application.pdf', 2], ['bank-statement.pdf', 0], 
     return `${count}쪽, ${source.length} → ${bytes.length}바이트`
   }, [file, count])
 }
+await test('스캔 원본 반복 렌더링: 검증 오차와 치수 불일치 확인', async () => {
+  const source = await load('scan.pdf')
+  const doc1 = await T.pdfjs.loadPdfDocument(source, { stableImages: true })
+  const doc2 = await T.pdfjs.loadPdfDocument(source, { stableImages: true })
+  let a, b
+  try {
+    a = await T.render.renderPage(doc1, 1, { width: 640 })
+    b = await T.render.renderPage(doc2, 1, { width: 640 })
+    const first = a.context.getImageData(0, 0, a.canvas.width, a.canvas.height)
+    const second = b.context.getImageData(0, 0, b.canvas.width, b.canvas.height)
+    const repeat = T.verify.differenceRatio(first, second, [])
+    if (repeat > 0.0006) throw new Error(`같은 파일 반복 비교 ${(repeat * 100).toFixed(2)}%`)
+    if (T.verify.differenceRatio(first, new ImageData(1, 1), []) !== 1) throw new Error('치수 불일치 미검출')
+    // 검증 기준을 완화하지 않고 실제 변경도 계속 발견하는지 확인합니다.
+    const altered = new ImageData(new Uint8ClampedArray(first.data), first.width, first.height)
+    for (let i = 0; i < Math.min(5000, altered.width * altered.height); i++) {
+      for (let c = 0; c < 3; c++) altered.data[i * 4 + c] = 255 - altered.data[i * 4 + c]
+    }
+    if (T.verify.differenceRatio(first, altered, []) <= 0.0006) throw new Error('실제 변경 미검출')
+    return `동일 원본 비교 ${(repeat * 100).toFixed(4)}%`
+  } finally {
+    if (a) T.render.releaseCanvas(a.canvas)
+    if (b) T.render.releaseCanvas(b.canvas)
+    await T.pdfjs.destroyPdfDocument(doc1)
+    await T.pdfjs.destroyPdfDocument(doc2)
+  }
+})
 await test('추가한 글자의 위치 오차 1pt 이하 (회전·자르기·큰 단위 포함 7쪽)', async () => {
   const source = await load('rotated.pdf')
   const pages = pagesOf(7)

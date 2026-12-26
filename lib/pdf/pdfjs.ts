@@ -46,10 +46,13 @@ const LOAD_OPTIONS = {
   isEvalSupported: false,
 } as const
 
-export async function loadPdfDocument(data: ArrayBuffer | Uint8Array): Promise<PDFDocumentProxy> {
+export async function loadPdfDocument(data: ArrayBuffer | Uint8Array, options: { stableImages?: boolean } = {}): Promise<PDFDocumentProxy> {
   const pdfjs = await getPdfjs()
   const copy = data instanceof Uint8Array ? new Uint8Array(data) : new Uint8Array(data.slice(0))
-  const task = pdfjs.getDocument({ data: copy, worker: getWorker(pdfjs), ...LOAD_OPTIONS })
+  // 원본·저장본의 모양 비교에는 브라우저별 이미지 디코더/오프스크린 캔버스 경로를 섞지 않습니다.
+  // 일반 미리보기의 빠른 디코딩은 그대로 둡니다.
+  const imageOptions = options.stableImages ? { isImageDecoderSupported: false, isOffscreenCanvasSupported: false } : {}
+  const task = pdfjs.getDocument({ data: copy, worker: getWorker(pdfjs), ...LOAD_OPTIONS, ...imageOptions })
   return task.promise
 }
 
