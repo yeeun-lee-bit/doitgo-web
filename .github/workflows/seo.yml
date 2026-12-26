@@ -1,0 +1,58 @@
+name: seo
+
+# 검색엔진이 읽는 HTML과, 배포된 사이트의 상태 코드·크롤러 접근을 확인합니다. 비밀값을 쓰지 않습니다.
+on:
+  push:
+    branches: [main, 'improve/**', 'feature/**']
+  schedule:
+    - cron: '17 1 * * 1' # 월요일 10:17(한국 시간). 운영 주소만 확인합니다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  html:
+    name: 정적 HTML
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check && pnpm build
+      - run: |
+          node tests/seo.mjs > log.txt 2>&1 && code=0 || code=1
+          cat log.txt
+          echo "::notice title=정적 HTML::$(head -1 log.txt), $(tail -1 log.txt)"
+          grep -A3 '^실패' log.txt | head -12 | while IFS= read -r l; do echo "::error title=정적 HTML::${l:0:400}"; done || true
+          exit $code
+
+  live:
+    name: 운영 사이트
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: main이면 새 배포가 끝날 때까지 기다림
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          for i in $(seq 60); do
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -q '.check_runs[]|select(.name=="Cloudflare Pages")|.conclusion' | grep -q success && exit 0; sleep 15
+          done
+          echo "::warning title=운영 사이트::배포 완료 신호를 받지 못해 지금 올라와 있는 사이트를 검사합니다"
+      - run: |
+          node tests/seo.mjs http https://doitgo.pages.dev > log.txt 2>&1 && code=0 || code=1
+          cat log.txt
+          echo "::notice title=운영 사이트::$(tail -1 log.txt)"
+          grep -A3 '^실패' log.txt | head -20 | while IFS= read -r l; do echo "::warning title=운영 사이트::${l:0:400}"; done || true
+          # 작업 브랜치에서는 아직 운영에 없는 파일(llms.txt 등)이 실패로 나오는 것이 정상이라 결과만 남깁니다.
+          [ "$GITHUB_REF" = refs/heads/main ] && exit $code || exit 0

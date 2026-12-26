@@ -3,7 +3,7 @@ import { ToastProvider } from '@/components/doitgo/toast'
 import { InAppNotice } from '@/components/doitgo/in-app-notice'
 import { RegisterServiceWorker } from '@/components/doitgo/register-sw'
 import { IN_APP_SCRIPT } from '@/lib/site/in-app'
-import { SITE_URL } from '@/lib/site/config'
+import { SITE_URL, verification } from '@/lib/site/config'
 import '../globals.css'
 
 export const metadata: Metadata = {
@@ -20,25 +20,9 @@ export const metadata: Metadata = {
     template: '%s · DOITGO',
   },
   description:
-    'PDF 편집, 이미지 서명, 파일 변환, 페이지 정리, HWPX 호환성 검사, 입사지원서 작성, 제출 전 검증까지. 모든 처리는 브라우저 안에서 실행되는 무료 문서 작업 플랫폼 DOITGO.',
+    'PDF, 한글(HWP·HWPX), Excel 문서를 설치와 가입 없이 브라우저에서 고치고 바꾸는 무료 문서 도구 두잇고(DOITGO).',
   applicationName: 'DOITGO',
-  keywords: [
-    'PDF 편집',
-    'PDF 편집기',
-    'PDF 편집 사이트',
-    '이미지 서명',
-    'PDF 서명',
-    'PDF 병합',
-    'PDF 분할',
-    'PDF 변환',
-    'HWPX 호환성',
-    '입사지원서 작성',
-    '무료 문서 편집',
-    'DOITGO',
-    'edit PDF online',
-    'sign PDF',
-    'merge PDF',
-  ],
+  verification,
   authors: [{ name: 'LY STUDIO' }],
   publisher: 'LY STUDIO',
   openGraph: {

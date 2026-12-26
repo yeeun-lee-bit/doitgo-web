@@ -87,6 +87,10 @@ jobs:
           cat log.txt
           echo "::notice title=미리보기 $url::$(grep -E '통과$' log.txt | tail -1)"
           grep -A3 '^실패' log.txt | head -16 | while IFS= read -r l; do echo "::error title=미리보기::${l:0:400}"; done || true
+          node tests/seo.mjs http "$url" > seo.txt 2>&1 || code=1
+          cat seo.txt
+          echo "::notice title=미리보기 SEO::$(grep -E '통과$|^X-Robots' seo.txt | tail -2 | tr '\n' ' ')"
+          grep -A3 '^실패' seo.txt | head -12 | while IFS= read -r l; do echo "::error title=미리보기 SEO::${l:0:400}"; done || true
           exit $code
 
   safari:

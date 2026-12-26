@@ -4,8 +4,8 @@ import { pageMetadata } from '@/lib/site/config'
 export const metadata = pageMetadata(
   '/features',
   'en',
-  'Features · DOITGO',
-  'Edit, sign, merge, split, rotate and convert PDFs, check HWPX files and build formatted documents — with a clear list of what DOITGO does and does not support.',
+  'Features: edit and convert PDF, HWP and Excel | DOITGO',
+  'Edit, sign, compress and OCR PDFs, edit Korean HWP and Excel files, convert formats and build job applications, with the limits of each feature.',
 )
 
 export default function Page() {

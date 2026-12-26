@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from 'next'
 import { EnglishHint } from '@/components/marketing/client-locale'
+import { ToastProvider } from '@/components/doitgo/toast'
 import { InAppNotice } from '@/components/doitgo/in-app-notice'
 import { IN_APP_SCRIPT } from '@/lib/site/in-app'
-import { SITE_URL } from '@/lib/site/config'
+import { SITE_URL, verification } from '@/lib/site/config'
 import '../../globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: 'DOITGO',
+  verification,
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
@@ -26,7 +28,7 @@ export default function EnglishLayout({ children }: { children: React.ReactNode 
         <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <EnglishHint />
         <InAppNotice />
       </body>

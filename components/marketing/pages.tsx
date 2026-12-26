@@ -4,8 +4,10 @@ import { FeedbackForm } from '@/components/marketing/feedback-form'
 import { JsonLd } from '@/components/marketing/json-ld'
 import { MarketingShell } from '@/components/marketing/shell'
 import { tr, type Locale } from '@/lib/i18n'
-import { localized, SITE_URL } from '@/lib/site/config'
+import { localized } from '@/lib/site/config'
 import { FEATURES, GENERAL_FAQ, UI, type Feature, type Text } from '@/lib/site/content'
+import { GUIDES } from '@/lib/site/guides'
+import { faqSchema, featureSchema, pageSchema } from '@/lib/site/schema'
 
 const h1 = 'mt-4 text-balance text-[34px] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-[48px]'
 const h2 = 'text-[19px] font-bold tracking-[-0.02em] sm:text-[22px]'
@@ -50,10 +52,18 @@ function Faq({ items, locale }: { items: { q: Text; a: Text }[]; locale: Locale 
   )
 }
 
-export function FeatureList({ locale, except }: { locale: Locale; except?: string }) {
+/** 같은 가이드에서 함께 쓰는 기능을 먼저, 모자라면 목록에서 이웃한 기능을 채워 6개를 보여 줍니다. */
+function relatedFeatures(slug: string): Feature[] {
+  const at = FEATURES.findIndex((f) => f.slug === slug)
+  const together = GUIDES.filter((guide) => guide.features.includes(slug)).flatMap((guide) => guide.features)
+  const near = [...FEATURES.slice(at + 1), ...FEATURES.slice(0, at)].map((f) => f.slug)
+  return [...new Set([...together, ...near])].filter((item) => item !== slug).slice(0, 6).map((item) => FEATURES.find((f) => f.slug === item)!)
+}
+
+export function FeatureList({ locale, items }: { locale: Locale; items: Feature[] }) {
   return (
     <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-      {FEATURES.filter((f) => f.slug !== except).map((f) => (
+      {items.map((f) => (
         <li key={f.slug}>
           <Link
             href={localized(`/features/${f.slug}`, locale)}
@@ -80,20 +90,7 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
   const t = (text: string, args?: unknown[]) => tr(text, args, locale)
   return (
     <MarketingShell locale={locale} path="/features">
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: `DOITGO — ${t('기능별 안내')}`,
-          url: SITE_URL + localized('/features', locale),
-          inLanguage: locale,
-          hasPart: FEATURES.map((f) => ({
-            '@type': 'WebPage',
-            name: f.name[locale],
-            url: SITE_URL + localized(`/features/${f.slug}`, locale),
-          })),
-        }}
-      />
+      <JsonLd data={pageSchema('CollectionPage', '/features', locale, t('기능별 안내'), t('DOITGO가 실제로 지원하는 작업과 지원하지 않는 범위를 기능별로 정리했습니다. 각 문서에서 사용 방법과 한계를 확인하세요.'))} />
       <h1 className={h1}>{t('기능별 안내')}</h1>
       <p className={lead}>
         {t('DOITGO가 실제로 지원하는 작업과 지원하지 않는 범위를 기능별로 정리했습니다. 각 문서에서 사용 방법과 한계를 확인하세요.')}
@@ -139,21 +136,10 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
 export function FeaturePage({ feature, locale }: { feature: Feature; locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   const path = `/features/${feature.slug}`
+  const guides = GUIDES.filter((guide) => guide.features.includes(feature.slug))
   return (
     <MarketingShell locale={locale} path={path}>
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: `DOITGO — ${feature.name[locale]}`,
-          description: feature.description[locale],
-          url: SITE_URL + localized(path, locale),
-          inLanguage: locale,
-          applicationCategory: 'BusinessApplication',
-          operatingSystem: 'Web browser',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        }}
-      />
+      <JsonLd data={featureSchema(feature, locale)} />
       <Breadcrumb locale={locale} path="/features" current={feature.name[locale]} />
       <p className={`${eyebrowClass} mt-8`}>Feature — {feature.name[locale]}</p>
       <h1 className={h1}>{feature.title[locale]}</h1>
@@ -207,6 +193,19 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
         <Faq items={feature.faq} locale={locale} />
       </section>
 
+      {guides.length ? (
+        <section aria-labelledby="feature-guides" className="mt-14">
+          <h2 id="feature-guides" className={h2}>{t('이 기능을 쓰는 가이드')}</h2>
+          <ul className="mt-5 border-t border-foreground">
+            {guides.map((guide) => (
+              <li key={guide.slug} className="border-b border-border">
+                <Link href={localized(`/guide/${guide.slug}`, locale)} className="block py-4 text-[16px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">{guide.title[locale]}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section aria-labelledby="feature-related" className="mt-14">
         <div className="flex items-end justify-between gap-4">
           <h2 id="feature-related" className={h2}>{UI.related[locale]}</h2>
@@ -214,7 +213,7 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
             {t('전체 기능 보기')}
           </Link>
         </div>
-        <FeatureList locale={locale} except={feature.slug} />
+        <FeatureList locale={locale} items={relatedFeatures(feature.slug)} />
       </section>
 
       <p className="mt-12 border-t border-border pt-6 text-[14px] text-muted-foreground">
@@ -231,18 +230,7 @@ export function FaqPage({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   return (
     <MarketingShell locale={locale} path="/faq">
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          inLanguage: locale,
-          mainEntity: GENERAL_FAQ.map((f) => ({
-            '@type': 'Question',
-            name: f.q[locale],
-            acceptedAnswer: { '@type': 'Answer', text: f.a[locale] },
-          })),
-        }}
-      />
+      <JsonLd data={pageSchema('WebPage', '/faq', locale, UI.faq[locale], t('DOITGO의 저장 방식, 지원 기능과 한계를 정리했습니다. 더 궁금한 점은 문의에서 알려 주세요.'), faqSchema(GENERAL_FAQ, locale))} />
       <h1 className={h1}>{UI.faq[locale]}</h1>
       <p className={lead}>
         {t('DOITGO의 저장 방식, 지원 기능과 한계를 정리했습니다. 더 궁금한 점은 문의에서 알려 주세요.')}
@@ -256,51 +244,6 @@ export function FaqPage({ locale }: { locale: Locale }) {
           {t('문의하기')}
         </Link>
       </div>
-    </MarketingShell>
-  )
-}
-
-export function GuidePage({ locale }: { locale: Locale }) {
-  const t = (text: string) => tr(text, undefined, locale)
-  return (
-    <MarketingShell locale={locale} path="/guide">
-      <h1 className={h1}>{locale === 'ko' ? 'DOITGO 사용 가이드' : 'DOITGO guides'}</h1>
-      <p className={lead}>
-        {locale === 'ko'
-          ? '작업별 순서와 지원하지 않는 범위를 정리했습니다. 문서는 브라우저에 저장되므로 중요한 파일은 내려받아 보관하세요.'
-          : 'Step-by-step instructions and limits for each task. Documents are stored in your browser, so download important files.'}
-      </p>
-
-      <nav aria-label={t('가이드 목록')} className="mt-10 border-t border-foreground">
-        {FEATURES.map((f) => (
-          <section key={f.slug} className="grid gap-4 border-b border-border py-6 lg:grid-cols-12 lg:gap-8">
-            <div className="lg:col-span-4">
-              <h2 id={`guide-${f.slug}`} className="mt-2 text-[19px] font-semibold tracking-[-0.025em]">
-                <Link className={linkClass} href={localized(`/features/${f.slug}`, locale)}>
-                  {f.name[locale]}
-                </Link>
-              </h2>
-              <Link
-                href={f.app}
-                className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
-              >
-                {t('도구 열기')}
-                <ArrowRight aria-hidden="true" className="size-3.5" />
-              </Link>
-            </div>
-            <div className="lg:col-span-8">
-              <ol className="list-decimal space-y-2 pl-5 text-[14px] leading-relaxed">
-                {f.steps[locale].map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <p className="mt-3 text-pretty text-[14px] leading-relaxed text-muted-foreground">
-                {t('지원하지 않는 것')}: {f.limits[locale].join(' · ')}
-              </p>
-            </div>
-          </section>
-        ))}
-      </nav>
     </MarketingShell>
   )
 }
@@ -349,15 +292,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
   ]
   return (
     <MarketingShell locale={locale} path="/contact">
-      <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'ContactPage',
-          name: `DOITGO — ${t('문의')}`,
-          url: SITE_URL + localized('/contact', locale),
-          inLanguage: locale,
-        }}
-      />
+      <JsonLd data={pageSchema('ContactPage', '/contact', locale, t('문의'), t('DOITGO 사용 중 막힌 점이나 개선 의견을 알려 주세요. 문서 내용은 보내지 마시고, 상황만 간단히 적어 주세요.'))} />
       <h1 className={h1}>{t('문의')}</h1>
       <p className={lead}>
         {t('DOITGO 사용 중 막힌 점이나 개선 의견을 알려 주세요. 문서 내용은 보내지 마시고, 상황만 간단히 적어 주세요.')}

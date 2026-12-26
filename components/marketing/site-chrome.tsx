@@ -129,6 +129,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                 { href: localized('/features', locale), label: t('기능별 안내') },
                 { href: localized('/guide', locale), label: UI.guide[locale] },
                 { href: localized('/faq', locale), label: UI.faq[locale] },
+                { href: localized('/how-it-works', locale), label: t('파일 처리 방식') },
                 { href: localized('/beta', locale), label: UI.beta[locale] },
                 { href: localized('/contact', locale), label: t('문의') },
               ]}

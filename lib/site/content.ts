@@ -3,6 +3,7 @@
  * 기능을 바꾸면 이 파일도 함께 고치세요.
  */
 import type { Locale } from '@/lib/i18n'
+import { MORE_FEATURES } from '@/lib/site/features-more'
 
 export type Text = Record<Locale, string>
 export type Feature = {
@@ -24,7 +25,7 @@ const local: { q: Text; a: Text } = {
   },
 }
 
-export const FEATURES: Feature[] = [
+const BASE_FEATURES: Feature[] = [
   {
     slug: 'edit-pdf',
     app: '/editor',
@@ -71,7 +72,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'merge-pdf',
-    app: '/app/organize',
+    app: '/app/organize?mode=merge',
     name: { ko: 'PDF 병합', en: 'Merge PDF' },
     title: { ko: '여러 PDF 하나로 합치기', en: 'Merge PDF files into one' },
     description: { ko: '여러 PDF를 원하는 순서로 합쳐 하나의 파일로 만듭니다. 브라우저에서 처리합니다.', en: 'Combine several PDFs into one file in the order you choose, in your browser.' },
@@ -84,7 +85,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'split-pdf',
-    app: '/app/organize',
+    app: '/app/organize?mode=split',
     name: { ko: 'PDF 분할·추출', en: 'Split PDF' },
     title: { ko: 'PDF 나누기와 페이지 추출', en: 'Split a PDF and extract pages' },
     description: { ko: 'PDF를 페이지별 또는 범위별로 나누거나 필요한 페이지만 뽑아 새 파일을 만듭니다.', en: 'Split a PDF page by page or by ranges, or extract only the pages you need.' },
@@ -97,7 +98,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'rotate-pdf',
-    app: '/app/organize',
+    app: '/app/organize?mode=rotate',
     name: { ko: 'PDF 회전', en: 'Rotate PDF' },
     title: { ko: 'PDF 페이지 회전하기', en: 'Rotate PDF pages' },
     description: { ko: '옆으로 누운 PDF 페이지를 시계 방향으로 돌려 새 파일로 저장합니다.', en: 'Turn sideways PDF pages clockwise and save a new file.' },
@@ -107,7 +108,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'images-to-pdf',
-    app: '/app/convert',
+    app: '/app/convert?mode=images-to-pdf',
     name: { ko: '이미지 → PDF', en: 'Images to PDF' },
     title: { ko: '이미지(JPG·PNG)를 PDF로 변환', en: 'Convert JPG and PNG images to PDF' },
     description: { ko: '여러 이미지를 한 PDF로 만듭니다. A4·US Letter·US Legal 용지와 여백을 고를 수 있습니다.', en: 'Turn images into one PDF with A4, US Letter or US Legal paper and adjustable margins.' },
@@ -117,7 +118,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'pdf-to-images',
-    app: '/app/convert',
+    app: '/app/convert?mode=pdf-to-images',
     name: { ko: 'PDF → 이미지', en: 'PDF to images' },
     title: { ko: 'PDF를 PNG 이미지로 변환', en: 'Convert PDF pages to PNG images' },
     description: { ko: 'PDF 페이지를 PNG로 바꿔 ZIP으로 받습니다. 페이지 범위와 해상도를 고를 수 있습니다.', en: 'Export PDF pages as PNG files in a ZIP, with page range and resolution options.' },
@@ -127,7 +128,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'pdf-to-text',
-    app: '/app/convert',
+    app: '/app/convert?to=txt',
     name: { ko: 'PDF → 텍스트', en: 'PDF to text' },
     title: { ko: 'PDF에서 텍스트 추출', en: 'Extract text from a PDF' },
     description: { ko: 'PDF에 들어 있는 글자를 TXT로 뽑습니다. 스캔 문서는 문자 인식을 먼저 실행해야 합니다.', en: 'Export the text contained in a PDF as TXT. Scanned pages need OCR first.' },
@@ -137,7 +138,7 @@ export const FEATURES: Feature[] = [
   },
   {
     slug: 'hwp-to-pdf',
-    app: '/app/convert',
+    app: '/app/convert?to=pdf',
     name: { ko: 'HWP → PDF', en: 'HWP to PDF' },
     title: { ko: 'HWP·HWPX를 PDF로 변환', en: 'Convert HWP and HWPX to PDF' },
     description: { ko: '한글 문서를 설치 없이 열어 쪽 배치와 표를 유지한 PDF로 바꿉니다. HWP와 HWPX 사이의 변환도 됩니다.', en: 'Open Korean HWP/HWPX documents without installing anything and convert them to PDF, keeping page layout and tables. HWP ↔ HWPX also works.' },
@@ -150,12 +151,21 @@ export const FEATURES: Feature[] = [
   },
 ]
 
+/** 기능 소개 페이지 전체 */
+export const FEATURES: Feature[] = [...BASE_FEATURES, ...MORE_FEATURES]
+
 export const GENERAL_FAQ: { q: Text; a: Text }[] = [
-  { q: { ko: 'DOITGO는 무엇인가요?', en: 'What is DOITGO?' }, a: { ko: 'PDF와 한글 문서 편집, 서명 이미지 배치, 병합·분할·회전, PDF·한글·Office·이미지 변환을 브라우저 안에서 처리하는 문서 도구입니다.', en: 'A document tool that edits PDF and Hangul files, places signature images, merges, splits, rotates, and converts between PDF, Hangul, Office and image formats, all in your browser.' } },
-  { q: { ko: '무료인가요? 가입이 필요한가요?', en: 'Is it free? Do I need an account?' }, a: { ko: '현재는 무료이며 계정 없이 사용합니다.', en: 'It is currently free and works without an account.' } },
+  { q: { ko: '두잇고(DOITGO)는 무엇인가요?', en: 'What is DOITGO?' }, a: { ko: '두잇고(DOITGO)는 PDF, 한글(HWP·HWPX), Excel 문서를 설치와 가입 없이 브라우저에서 고치고 바꾸는 무료 문서 도구입니다. PDF 편집과 서명, 병합·분할, 개인정보 가리기, 문자 인식, 형식 변환, 제출 전 점검을 할 수 있습니다. LY STUDIO가 만듭니다.', en: 'DOITGO is a free document tool for editing and converting PDF, Korean HWP/HWPX and Excel files in your browser, with no install or account. It covers PDF editing and signing, merging and splitting, redaction, OCR, format conversion and a pre-submit check. It is made by LY STUDIO.' } },
+  { q: { ko: '정말 무료인가요? 가입이 필요한가요?', en: 'Is it really free? Do I need an account?' }, a: { ko: '현재 모든 기능이 무료이며 계정 없이 씁니다. 워터마크를 넣거나 하루 사용 횟수를 제한하지 않습니다. 파일 크기는 파일당 50MB까지입니다.', en: 'Every feature is currently free and works without an account. No watermark is added and there is no daily limit. Files can be up to 50MB each.' } },
   local,
-  { q: { ko: '작업한 문서는 어디에 저장되나요?', en: 'Where are my documents stored?' }, a: { ko: '사용 중인 브라우저의 로컬 저장소(IndexedDB)에 저장됩니다. 사이트 데이터를 지우면 함께 삭제되므로 필요한 파일은 내려받으세요.', en: "In your browser's local storage (IndexedDB). Clearing site data deletes them, so download what you need." } },
+  { q: { ko: '파일이 전송되지 않는다는 것을 어떻게 확인하나요?', en: 'How can I verify that files are not sent?' }, a: { ko: '브라우저 개발자 도구의 네트워크 탭을 열고 문서를 편집해 보세요. 글꼴과 처리 엔진을 내려받는 요청만 보이고 문서를 보내는 요청은 없습니다. 소스 코드도 GitHub에 공개되어 있습니다.', en: 'Open the Network tab in your browser’s developer tools while you edit. You will see fonts and engines being downloaded, but no request that sends your document. The source code is also public on GitHub.' } },
+  { q: { ko: '작업한 문서는 어디에 저장되나요?', en: 'Where are my documents stored?' }, a: { ko: '사용 중인 브라우저의 로컬 저장소(IndexedDB)에 저장됩니다. 다른 기기에서는 보이지 않고, 사이트 데이터를 지우면 함께 삭제되므로 필요한 파일은 내려받으세요.', en: "In your browser's local storage (IndexedDB). They are not visible on other devices, and clearing site data deletes them, so download what you need." } },
+  { q: { ko: '한글(HWP) 파일을 한글 프로그램 없이 고칠 수 있나요?', en: 'Can I edit HWP files without Hancom Office?' }, a: { ko: '네. HWP와 HWPX의 문단과 표 칸을 고치고 HWP, HWPX, PDF로 저장합니다. 글꼴과 테두리 변경, 머리말과 각주 수정은 아직 안 됩니다.', en: 'Yes. Edit paragraphs and table cells in HWP and HWPX and save as HWP, HWPX or PDF. Changing fonts and borders, or editing headers and footnotes, is not available yet.' } },
+  { q: { ko: 'Excel 파일도 편집할 수 있나요?', en: 'Can I edit Excel files?' }, a: { ko: '네. XLSX의 셀, 수식, 서식, 시트를 고칩니다. 차트와 피벗은 파일 안에 그대로 남지만 화면에는 보이지 않습니다. XLS와 매크로 파일은 열 수 없습니다.', en: 'Yes. Edit cells, formulas, formatting and sheets in XLSX. Charts and pivots stay in the file but are not shown. XLS and macro files cannot be opened.' } },
   { q: { ko: 'PDF 압축이나 OCR을 지원하나요?', en: 'Does it compress PDFs or do OCR?' }, a: { ko: '네. 압축은 이미지를 다시 저장하는 방식이라 화질이 조금 낮아질 수 있고, OCR은 한국어와 영어를 지원합니다. 인식 결과는 틀릴 수 있으니 확인해 주세요.', en: 'Yes. Compression re-encodes images, so quality can drop slightly. OCR supports Korean and English; results can contain mistakes, so please check them.' } },
+  { q: { ko: '전자서명으로 법적 효력이 있나요?', en: 'Is the signature legally binding?' }, a: { ko: '두잇고의 서명은 이미지이며 신원 확인이나 위·변조 방지 기능이 없습니다. 인증서 전자서명이 필요한 문서에는 전용 서비스를 쓰세요.', en: 'A DOITGO signature is an image, with no identity verification or tamper detection. Use a dedicated service when a certificate-based signature is required.' } },
+  { q: { ko: '어떤 기기와 브라우저에서 되나요?', en: 'Which devices and browsers work?' }, a: { ko: '최신 Chrome, Edge, Safari, Firefox에서 씁니다. 휴대전화에서도 되지만 표가 많은 문서는 넓은 화면이 편합니다.', en: 'Recent versions of Chrome, Edge, Safari and Firefox. It works on phones too, though documents with many tables are easier on a wide screen.' } },
+  { q: { ko: '두잇고로 할 수 없는 것은 무엇인가요?', en: 'What can DOITGO not do?' }, a: { ko: '인증서 전자서명, 여러 사람의 동시 편집, 클라우드 동기화, DRM·배포용 문서 열기, Word와 PowerPoint의 원본 서식 편집은 지원하지 않습니다.', en: 'Certificate-based signatures, real-time collaboration, cloud sync, opening DRM or distribution-locked files, and editing Word or PowerPoint in their original layout are not supported.' } },
   { q: { ko: '어떤 언어를 지원하나요?', en: 'Which languages are supported?' }, a: { ko: '화면은 한국어와 영어를 지원하며 설정에서 바꿀 수 있습니다. PDF에 넣는 글자는 한글, 라틴 문자, 한자, 일본어를 확인했습니다.', en: 'The interface is available in Korean and English (change it in Settings). Text added to PDFs has been checked with Hangul, Latin, Chinese characters and Japanese.' } },
 ]
 
@@ -165,7 +175,7 @@ export const UI = {
   guide: { ko: '사용 가이드', en: 'Guides' },
   faq: { ko: '자주 묻는 질문', en: 'FAQ' },
   beta: { ko: '베타 테스터 모집', en: 'Beta testers' },
-  open: { ko: 'PDF 도구 열기', en: 'Open the PDF tool' },
+  open: { ko: '지금 열기', en: 'Open the tool' },
   how: { ko: '사용 방법', en: 'How to use it' },
   limits: { ko: '지원하지 않는 것', en: 'Limitations' },
   related: { ko: '다른 기능', en: 'More tools' },
