@@ -2,7 +2,7 @@
 
 <img src="https://doitgo.pages.dev/favicon.ico" alt="DOITGO · Mr. Doitgo mascot" width="96" />
 
-# DOITGO
+# DOITGO · 두잇고
 
 ### LESS PAPERWORK, MORE LIFE.
 
@@ -21,13 +21,13 @@ PDF 편집부터 문서 작성, 서명, 제출까지 — 하나의 작업 공간
 
 ---
 
-## Overview
+## 서비스 소개
 
 DOITGO는 일상적인 문서 작업을 하나의 브라우저 기반 워크스페이스로 통합하는 프로젝트입니다. 별도의 프로그램 설치나 회원가입 없이 PDF를 편집하고 문서를 작성할 수 있도록 설계했습니다.
 
 **Mr. Doitgo (미스터 두잇고)** — Your friendly document assistant. 복잡한 문서 작업을 조금 더 친근하게 만들어 주는 DOITGO의 공식 콧수염 종이 캐릭터입니다.
 
-## Features
+## 주요 기능
 
 | Workspace | Capabilities |
 | :--- | :--- |
@@ -38,7 +38,7 @@ DOITGO는 일상적인 문서 작업을 하나의 브라우저 기반 워크스�
 | Document Validator | 제출 전 검증, HWP/HWPX 구조 검사 |
 | Local Workspace | 브라우저 저장, 한국어·영어 지원 |
 
-## Engineering
+## 기술 설계
 
 세 가지 설계 원칙을 중심으로 개발하고 있습니다.
 
@@ -65,7 +65,7 @@ flowchart LR
 
 한국어·영어 랜딩 페이지, 정적 sitemap, 구조화 데이터 및 PWA 기반도 구성되어 있습니다.
 
-## Getting Started
+## 실행 방법
 
 Node.js 22 및 pnpm 12.3.4 기준입니다.
 
