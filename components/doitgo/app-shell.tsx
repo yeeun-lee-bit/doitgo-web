@@ -15,7 +15,8 @@ import {
   Settings,
 } from 'lucide-react'
 import { Modal } from '@/components/doitgo/modal'
-import { mainNav, settingsNav, toolNav } from '@/lib/nav'
+import { Mascot } from '@/components/doitgo/mascot'
+import { mainNav, settingsNav, toolNav, type NavItem } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { getLocale, setLocale, tr } from '@/lib/i18n'
 
@@ -34,69 +35,44 @@ function currentSection(pathname: string): { label: string; description: string 
   return { label: '작업 홈', description: '문서를 열고 작업을 시작합니다' }
 }
 
+/** 넓은 화면의 옆 메뉴 묶음 */
+const SIDEBAR: { title: string; hrefs: string[] }[] = [
+  { title: 'PDF', hrefs: ['/editor', '/app/signature', '/app/organize', '/app/batch'] },
+  { title: '한글·Office', hrefs: ['/app/hwp', '/app/sheet', '/app/convert'] },
+  { title: '작성·제출', hrefs: ['/app/format', '/app/apply', '/app/validate'] },
+]
+
+function SidebarItem({ item, pathname }: { item: NavItem; pathname: string }) {
+  const active = isActive(pathname, item.href)
+  const Icon = item.icon
+  return (
+    <li>
+      <Link
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        title={tr(item.description)}
+        className={cn(
+          'flex h-9 items-center gap-2.5 rounded-[4px] px-3 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+          active ? 'bg-foreground font-semibold text-background' : 'text-foreground/80 hover:bg-sidebar-accent hover:text-foreground',
+        )}
+      >
+        <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+        {tr(item.label)}
+      </Link>
+    </li>
+  )
+}
+
 function SidebarLinks({ pathname }: { pathname: string }) {
   return (
     <>
-      <p className="px-3 pb-2 pt-2 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
-        {tr('작업')}
-      </p>
-      <ul className="space-y-0.5">
-        {mainNav.map((item) => {
-          const active = isActive(pathname, item.href)
-          const Icon = item.icon
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
-                  active
-                    ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                )}
-              >
-                {active ? (
-                  <span aria-hidden="true" className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-foreground" />
-                ) : null}
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
-                {tr(item.label)}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-
-      <p className="px-3 pb-2 pt-6 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
-        {tr('도구')}
-      </p>
-      <ul className="space-y-0.5">
-        {toolNav.map((item) => {
-          const active = isActive(pathname, item.href)
-          const Icon = item.icon
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                title={tr(item.description)}
-                className={cn(
-                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
-                  active
-                    ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                )}
-              >
-                {active ? (
-                  <span aria-hidden="true" className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-foreground" />
-                ) : null}
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
-                {tr(item.label)}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <ul className="space-y-0.5">{mainNav.map((item) => <SidebarItem key={item.href} item={item} pathname={pathname} />)}</ul>
+      {SIDEBAR.map((group) => (
+        <div key={group.title} className="mt-6">
+          <p className="px-3 pb-1.5 text-[13px] font-semibold text-muted-foreground">{tr(group.title)}</p>
+          <ul className="space-y-0.5">{group.hrefs.map((href) => <SidebarItem key={href} item={toolNav.find((item) => item.href === href)!} pathname={pathname} />)}</ul>
+        </div>
+      ))}
     </>
   )
 }
@@ -117,21 +93,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {tr('본문으로 건너뛰기')}
       </a>
 
-      <aside aria-label={tr('작업 공간')} className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-        <div className="px-6 pb-4 pt-6">
+      <aside aria-label={tr('작업 공간')} className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+        <div className="flex h-14 items-center px-5">
           <Link
             href="/"
-            className="inline-flex items-baseline rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="inline-flex items-center gap-2 rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             aria-label={tr('DOITGO 홈페이지')}
           >
-            <span className="text-[19px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
+            <Mascot className="size-6" />
+            <span className="text-[18px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
           </Link>
-          <p className="mt-2 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
-            {tr('작업 공간')}
-          </p>
         </div>
 
-        <nav aria-label={tr('주 메뉴')} className="scroll-slim flex-1 overflow-y-auto px-3 pb-4">
+        <nav aria-label={tr('주 메뉴')} className="scroll-slim flex-1 overflow-y-auto px-3 pb-4 pt-3">
           <SidebarLinks pathname={pathname} />
         </nav>
 
@@ -140,10 +114,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href={settingsNav.href}
             aria-current={pathname === settingsNav.href ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+              'flex items-center gap-2.5 rounded-[4px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               pathname === settingsNav.href
-                ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
-                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                ? 'bg-foreground font-semibold text-background'
+                : 'text-foreground/80 hover:bg-sidebar-accent hover:text-foreground',
             )}
           >
             <Settings aria-hidden="true" className="size-4 shrink-0" />
@@ -156,8 +130,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="lg:pl-[248px]">
-        <header data-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <div className="lg:pl-[232px]">
+        <header data-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
@@ -188,7 +162,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <Link
               href="/editor"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-foreground px-3 max-lg:h-11 text-xs font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-foreground px-3 max-lg:h-11 text-[13px] font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <FilePenLine aria-hidden="true" className="size-3.5" />
               {tr('PDF 편집')}
@@ -198,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8"
+          className="mx-auto w-full max-w-[1760px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8"
         >
           {children}
         </main>
@@ -207,7 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav
         data-chrome
         aria-label={tr('모바일 메뉴')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid h-16 grid-cols-4">
           <li>

@@ -12,7 +12,7 @@
 | fast-formula-parser | Excel 수식 계산 | MIT |
 | ssf (SheetJS) | Excel 숫자·날짜 형식 표시 | Apache-2.0 |
 | HarfBuzz (harfbuzzjs) | 저장할 글자만 글꼴에서 추리기 | MIT |
-| Pretendard, 나눔명조, Noto Sans SC·Symbols 2·Math | 글꼴 | SIL OFL 1.1 (`public/fonts/OFL-*.txt`) |
+| Pretendard, Geist(영문·숫자), 나눔명조, Noto Sans SC·Symbols 2·Math | 글꼴 | SIL OFL 1.1 (`public/fonts/OFL-*.txt`) |
 
 한컴·Microsoft 글꼴은 배포하지 않습니다. 이용자가 가진 글꼴은 이용자 브라우저에만 저장되고, 포함이 금지된 글꼴(OS/2 fsType)은 문서에 넣지 않습니다.
 

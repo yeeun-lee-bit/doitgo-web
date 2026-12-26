@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { BatchView } from '@/components/batch/batch-view'
 
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 }
 
 export default function BatchPage() {
-  return <BatchView />
+  return <Suspense><BatchView /></Suspense>
 }

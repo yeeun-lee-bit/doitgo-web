@@ -12,17 +12,13 @@ import {
 import { EmptyState } from '@/components/doitgo/empty-state'
 import { FileDrop } from '@/components/doitgo/file-drop'
 import { PageHeader } from '@/components/doitgo/page-header'
-import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
-import { useToast } from '@/components/doitgo/toast'
 import { ACTIVITY_LABEL, DOCUMENT_KIND_LABEL, type StoredDocument } from '@/lib/types'
 import { useActivity, useDocuments } from '@/lib/data'
-import { MAX_FILE_SIZE } from '@/lib/constants'
-import { detectSource, sourceMime } from '@/lib/convert/source'
-import { blobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { formatBytes, formatRelative } from '@/lib/format'
 import { toolNav } from '@/lib/nav'
-import { openTarget } from '@/lib/open'
-import { describePdfError } from '@/lib/pdf/pdfjs'
+import { isPdfDocument, openTarget } from '@/lib/open'
+import { TOOL_CATEGORIES, TOOLS } from '@/lib/tools'
+import { OPEN_ACCEPT, useOpenDocument } from '@/components/doitgo/use-open-document'
 import { tr } from '@/lib/i18n'
 
 type IntakeState = { type: 'pdf'; doc: StoredDocument }
@@ -61,60 +57,26 @@ const PDF_ACTIONS = [
 ]
 
 export function HomeView() {
-  const { toast } = useToast()
   const router = useRouter()
-  const { element: passwordPrompt, prepare } = usePdfIntake()
+  const { element: passwordPrompt, busy, open } = useOpenDocument()
   const { data: documents = [] } = useDocuments()
   const { data: activity = [] } = useActivity(5)
-  const [busy, setBusy] = useState(false)
   const [intake, setIntake] = useState<IntakeState | null>(null)
 
-  const recentDocuments = (documents ?? []).slice(0, 4)
+  const recentDocuments = (documents ?? []).slice(0, 5)
 
   const handleIntake = async (file: File) => {
-    setBusy(true)
-    try {
-      if (file.size > MAX_FILE_SIZE) throw new Error(tr("파일당 50MB 이하만 사용할 수 있습니다."))
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      const source = detectSource(file.name, bytes)
-      if (!source) {
-        toast({
-          title: tr("지원하지 않는 형식입니다"),
-          description: tr("PDF, HWP, HWPX, Word, Excel, PowerPoint, 텍스트 파일을 열 수 있습니다. 이미지 → PDF 변환은 파일 변환 화면에서 이용하세요."),
-          tone: 'error',
-        })
-        return
-      }
-      const pdf = source === 'pdf' ? await prepare(file) : null
-      if (source === 'pdf' && !pdf) return
-      const saved = await saveOutputDocument({
-        name: file.name,
-        blob: blobFromBytes(pdf?.bytes ?? bytes, sourceMime(source)),
-        kind: pdf ? 'pdf' : 'file',
-        pageCount: pdf?.pageCount,
-        download: false,
-        activity: { type: 'open', title: file.name, detail: pdf ? tr("PDF {0}페이지", [pdf.pageCount]) : source.toUpperCase() },
-      })
-      const target = openTarget(saved)
-      if (pdf || !target) setIntake({ type: 'pdf', doc: saved })
-      else router.push(target.href)
-    } catch (error) {
-      console.error('[DOITGO] home intake failed', error)
-      toast({
-        title: tr("파일을 열지 못했습니다"),
-        description: describePdfError(error),
-        tone: 'error',
-      })
-    } finally {
-      setBusy(false)
-    }
+    const saved = await open(file)
+    if (!saved) return
+    const target = openTarget(saved)
+    if (isPdfDocument(saved) || !target) setIntake({ type: 'pdf', doc: saved })
+    else router.push(target.href)
   }
 
   return (
     <div>
       
       <PageHeader
-        eyebrow="Workspace"
         title={tr("오늘의 문서 작업")}
         description={tr("문서를 열면 할 수 있는 작업을 먼저 보여 드립니다. 파일은 서버로 업로드되지 않고 이 브라우저 안에서만 처리됩니다.")}
         actions={
@@ -127,12 +89,14 @@ export function HomeView() {
         }
       />
 
-      <section aria-label={tr("문서 열기")} className="mt-8">
+      <div className="mt-6 grid gap-8 xl:grid-cols-12 xl:gap-10">
+      <section aria-label={tr("문서 열기")} className="xl:col-span-7">
         
         {!intake ? (
           <FileDrop
             disabled={busy}
-            accept=".pdf,.hwp,.hwpx,.docx,.xlsx,.pptx,.txt,.csv"
+            accept={OPEN_ACCEPT}
+            className="xl:min-h-[330px]"
             onFiles={(files) => {
               const file = files[0]
               if (file) void handleIntake(file)
@@ -168,7 +132,7 @@ export function HomeView() {
             </div>
 
             <p className="eyebrow mt-6">{tr("이 문서로 할 수 있는 작업")}</p>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               
               {PDF_ACTIONS.map((action) => {
                 const Icon = toolNav.find((tool) => tool.href === `/app/${action.key}`)?.icon ?? FileText
@@ -204,72 +168,11 @@ export function HomeView() {
         {passwordPrompt}
       </section>
 
-      <section aria-labelledby="home-tools" className="mt-12">
-        
-        <div className="flex items-end justify-between gap-4">
-          
-          <div>
-            
-            <p className="eyebrow">Tools</p>
-            <h2
-              id="home-tools"
-              className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]"
-            >
-              {tr("문서 작업 도구")}</h2>
-          </div>
-          <Link
-            href="/#scope"
-            className="hidden min-h-11 items-center rounded-[2px] text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground sm:block"
-          >
-            {tr("지원 범위 보기")}</Link>
-        </div>
-        <ul className="mt-4 grid border-l border-t border-border sm:grid-cols-2 xl:grid-cols-4">
-          
-          {toolNav.map((tool) => {
-            const Icon = tool.icon
-            return (
-              <li key={tool.href} className="border-b border-r border-border">
-                
-                <Link
-                  href={tool.href}
-                  className="group flex h-full flex-col gap-3 p-4 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
-                >
-                  
-                  <span className="flex items-center justify-between">
-                    
-                    <span className="flex size-8 items-center justify-center rounded-[2px] border border-border bg-background">
-                      
-                      <Icon aria-hidden="true" className="size-4" />
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    />
-                  </span>
-                  <span>
-                    
-                    <span className="block text-[14px] font-semibold">{tr(tool.label)}</span>
-                    <span className="mt-1 block text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
-                      
-                      {tr(tool.description)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section aria-label={tr("최근 문서와 작업")} className="mt-12 grid gap-10 lg:grid-cols-12">
-        
-        <div className="lg:col-span-7">
+        <div className="xl:col-span-5">
           
           <div className="flex items-end justify-between gap-4">
             
             <div>
-              
-              <p className="eyebrow">Recent</p>
               <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">
                 {tr("최근 문서")}</h2>
             </div>
@@ -333,9 +236,37 @@ export function HomeView() {
           )}
         </div>
 
-        <div className="lg:col-span-5">
-          
-          <p className="eyebrow">Activity</p>
+      </div>
+
+      <section aria-labelledby="home-tools" className="mt-12">
+        <div className="flex items-end justify-between gap-4">
+          <h2 id="home-tools" className="text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("문서 작업 도구")}</h2>
+          <Link href="/#scope" className="hidden min-h-11 items-center rounded-[2px] text-[13px] text-muted-foreground underline underline-offset-4 hover:text-foreground sm:inline-flex">{tr("지원 범위 보기")}</Link>
+        </div>
+        <div className="mt-4 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:gap-x-10">
+          {TOOL_CATEGORIES.map((group) => (
+            <section key={group.id} aria-label={tr(group.label)}>
+              <h3 className="border-b border-foreground pb-2 text-[14px] font-semibold">{tr(group.label)}</h3>
+              <ul className="mt-1">
+                {TOOLS.filter((tool) => tool.category === group.id).map((tool) => {
+                  const Icon = tool.icon
+                  return (
+                    <li key={tool.id}>
+                      <Link href={tool.href} title={tr(tool.description)} className="-mx-2 flex min-h-10 items-center gap-2.5 rounded-[4px] px-2 text-[14px] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 max-lg:min-h-11 max-lg:text-[15px]">
+                        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                        {tr(tool.label)}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label={tr("최근 작업")} className="mt-12">
+        <div>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("최근 작업")}</h2>
           {activity.length === 0 ? (
             <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
@@ -346,7 +277,7 @@ export function HomeView() {
               {activity.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 border-b border-border py-3">
                   
-                  <span className="mt-0.5 w-16 shrink-0 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 w-16 shrink-0 text-[12px] text-muted-foreground">
                     
                     {ACTIVITY_LABEL[entry.type]}
                   </span>

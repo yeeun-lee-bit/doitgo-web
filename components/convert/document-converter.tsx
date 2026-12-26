@@ -33,10 +33,11 @@ const FIDELITY: Record<Fidelity, { label: string; text: string }> = {
 
 export const CONVERT_ACCEPT = '.pdf,.hwp,.hwpx,.docx,.xlsx,.pptx,.txt,.csv'
 
-export function DocumentConverter({ initial }: { initial?: { name: string; bytes: Uint8Array } | null }) {
+/** prefer: 메뉴에서 고른 변환 형식. 그 형식으로 바꿀 수 있는 파일이면 처음부터 골라 둡니다. */
+export function DocumentConverter({ initial, prefer }: { initial?: { name: string; bytes: Uint8Array } | null; prefer?: string | null }) {
   const { toast } = useToast()
   const { element: passwordPrompt, withPassword } = usePasswordPrompt()
-  const [items, setItems] = useState<Item[]>(() => (initial ? toItems([initial]) : []))
+  const [items, setItems] = useState<Item[]>(() => (initial ? toItems([initial], prefer) : []))
   const [busy, setBusy] = useState(false)
 
   const patch = (id: string, next: Partial<Item>) => setItems((previous) => previous.map((item) => (item.id === id ? { ...item, ...next } : item)))
@@ -47,7 +48,7 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
       if (file.size > MAX_FILE_SIZE) toast({ title: tr("{0} 파일이 너무 큽니다", [file.name]), description: tr("파일당 50MB 이하만 사용할 수 있습니다."), tone: 'error' })
       else accepted.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })
     }
-    const next = toItems(accepted)
+    const next = toItems(accepted, prefer)
     if (next.length < accepted.length) toast({ title: tr("지원하지 않는 형식이거나 확장자와 내용이 다른 파일은 뺐습니다"), tone: 'error' })
     setItems((previous) => [...previous, ...next])
   }
@@ -104,7 +105,7 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
       {passwordPrompt}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-[15px] font-semibold">{tr("문서 형식 바꾸기")}</h2>
-        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">PDF · HWP · HWPX · DOCX · XLSX · PPTX · TXT · CSV</span>
+        <span className="text-[12px] text-muted-foreground">PDF · HWP · HWPX · DOCX · XLSX · PPTX · TXT · CSV</span>
       </div>
       <FileDrop compact multiple className="mt-3" accept={CONVERT_ACCEPT} disabled={busy} onFiles={(files) => void addFiles(files)} title={tr("변환할 문서를 선택하거나 끌어다 놓으세요")} hint={tr("여러 개를 한 번에 바꿀 수 있습니다 · 파일당 최대 50MB")} />
 
@@ -179,11 +180,12 @@ export function DocumentConverter({ initial }: { initial?: { name: string; bytes
   )
 }
 
-function toItems(files: { name: string; bytes: Uint8Array }[]): Item[] {
+function toItems(files: { name: string; bytes: Uint8Array }[], prefer?: string | null): Item[] {
   return files.flatMap(({ name, bytes }): Item[] => {
     const source = detectSource(name, bytes)
     if (!source) return []
-    const target = (Object.keys(CONVERSIONS[source]) as TargetFormat[])[0]
+    const targets = Object.keys(CONVERSIONS[source]) as TargetFormat[]
+    const target = targets.find((item) => item === prefer) ?? targets[0]
     return [{ id: `${Date.now()}-${Math.random()}`, name, bytes, source, target, state: 'ready' }]
   })
 }

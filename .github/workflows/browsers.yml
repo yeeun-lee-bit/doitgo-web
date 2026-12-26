@@ -3,7 +3,7 @@ name: browsers
 # 실제 브라우저와 기기에서 문서 열기·편집·저장을 확인합니다. 비밀값을 쓰지 않습니다.
 on:
   push:
-    branches: ['improve/**']
+    branches: ['improve/**', 'feature/**']
   workflow_dispatch:
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
         run: |
           fail=0
           for t in engine sheet ui "forms tests/fixtures" layout; do
-            set -- $t; WIDTHS=390,1280 STRICT=1 node tests/$1.mjs $2 > log.txt 2>&1 || fail=1
+            set -- $t; WIDTHS=360,1440 STRICT=1 node tests/$1.mjs $2 > log.txt 2>&1 || fail=1
             cat log.txt
             echo "::notice title=${{ matrix.name }} $1::$(grep -E '통과$|점검' log.txt | tail -1 || true)"
             { grep -A2 '^실패' log.txt | grep -v '콘솔\|^통과\|^--' | head -5; grep -A3 '콘솔 오류' log.txt; } | while IFS= read -r l; do echo "::error title=${{ matrix.name }} $1::${l:0:400}"; done || true

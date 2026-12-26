@@ -1,4 +1,4 @@
-// 화면 전수 점검: 모든 화면을 너비 8종 × 한국어·영어로 실제로 그려 넘침·글자 크기·터치 크기·잘림·겹침을 잽니다.
+// 화면 전수 점검: 모든 화면을 너비 8종(320~1920px) × 한국어·영어로 실제로 그려 넘침·글자 크기·터치 크기·잘림·겹침을 잽니다.
 // 실행: node tests/layout.mjs [라벨]   결과: tests/output/layout/<라벨>/  (AXE=1이면 axe-core 접근성 검사 포함)
 import * as playwright from 'playwright'
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ const site = process.env.BASE_URL ? { close() {} } : await serve([root])
 const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${site.port}`
 const engine = process.env.BROWSER ?? 'chromium'
 const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
-const widths = (process.env.WIDTHS ?? '320,375,390,430,768,1024,1280,1440').split(',').map(Number)
+const widths = (process.env.WIDTHS ?? '320,360,390,768,1024,1280,1440,1920').split(',').map(Number)
 const all = ['/', '/features/', '/features/edit-pdf/', '/guide/', '/faq/', '/beta/', '/contact/', '/privacy/', '/terms/', '/app/', '/app/documents/', '/app/convert/', '/app/organize/', '/app/hwp/', '/app/sheet/', '/app/batch/', '/app/format/', '/app/apply/', '/app/validate/', '/app/signature/', '/app/settings/', '/editor/', '/404.html', 'pdf', 'hwp', 'sheet']
 const pages = process.env.PAGES ? process.env.PAGES.split(',') : all
 const SHOTS = new Set(['/', '/app/', '/app/documents/', '/app/apply/', '/app/hwp/', 'pdf', 'hwp', 'sheet'])
@@ -100,7 +100,7 @@ for (const locale of (process.env.LOCALES ?? 'ko,en').split(',')) for (const wid
     } else await page.waitForTimeout(250)
     await page.evaluate(() => document.fonts.ready)
     const found = await page.evaluate(measure)
-    if (axe && (width === 390 || width === 1280)) {
+    if (axe && ([360, 390, 1280, 1440].includes(width))) {
       await page.evaluate(axe)
       const result = await page.evaluate(() => axe.run(document, { resultTypes: ['violations'] }))
       for (const item of result.violations) for (const node of item.nodes.slice(0, 6)) found.push({ kind: `axe:${item.id}`, what: node.html.slice(0, 140), detail: `${item.impact} ${node.any[0]?.message?.slice(0, 160) ?? ''}` })

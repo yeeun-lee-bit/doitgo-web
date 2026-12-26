@@ -326,7 +326,6 @@ export function ApplyView() {
     <div>
       
       <PageHeader
-        eyebrow="Apply"
         title={tr("입사지원서 자동 작성")}
         description={tr("지원 정보를 입력하면 표준 양식의 입사지원서를 자동으로 조판해 PDF로 만듭니다. 저장한 서명을 넣고, 제출 전 검증까지 이어서 진행하세요.")}
         actions={
@@ -384,7 +383,7 @@ export function ApplyView() {
                 )}
               >
                 
-                <span className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                   
                   {done ? <Check aria-hidden="true" className="size-3" /> : `0${index + 1}`}
                 </span>
@@ -532,7 +531,7 @@ export function ApplyView() {
                     {data.education.map((entry, index) => (
                       <fieldset key={index} className="rounded-[3px] border border-border p-3">
                         
-                        <legend className="px-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">{tr("학력 {0}", [index + 1])}</legend>
+                        <legend className="px-1 text-[12px] text-muted-foreground">{tr("학력 {0}", [index + 1])}</legend>
                         <div className="grid gap-3 sm:grid-cols-2">
                           
                           <Field
@@ -617,7 +616,7 @@ export function ApplyView() {
                       {data.careers.map((entry, index) => (
                         <fieldset key={index} className="rounded-[3px] border border-border p-3">
                           
-                          <legend className="px-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">{tr("경력 {0}", [index + 1])}</legend>
+                          <legend className="px-1 text-[12px] text-muted-foreground">{tr("경력 {0}", [index + 1])}</legend>
                           <div className="grid gap-3 sm:grid-cols-2">
                             
                             <Field

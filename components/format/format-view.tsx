@@ -119,7 +119,6 @@ export function FormatView() {
     <div>
       
       <PageHeader
-        eyebrow="Document"
         title={tr("문서 서식 편집기")}
         description={tr("정해진 규칙으로 원고를 정리해 새 문서를 만듭니다. 기존 파일을 편집하는 도구가 아니라, 규칙에 맞는 새 PDF 문서를 생성하는 도구입니다.")}
       />
@@ -133,7 +132,7 @@ export function FormatView() {
             <div className="flex items-baseline justify-between gap-3">
               
               <h2 className="text-[15px] font-semibold">{tr("서식 설정")}</h2>
-              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 
                 Style
               </span>

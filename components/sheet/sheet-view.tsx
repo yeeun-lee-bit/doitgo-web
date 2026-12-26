@@ -22,7 +22,7 @@ export function SheetView() {
   }, [stored])
   return (
     <div>
-      <PageHeader eyebrow="Spreadsheet" title={tr("Excel 편집")} description={tr("XLSX를 열어 고친 셀만 바꾸고 원본 서식은 그대로 저장합니다. 파일은 서버로 전송되지 않습니다.")} />
+      <PageHeader title={tr("Excel 편집")} description={tr("XLSX를 열어 고친 셀만 바꾸고 원본 서식은 그대로 저장합니다. 파일은 서버로 전송되지 않습니다.")} />
       {docId && !isLoading && !stored ? <p role="alert" className="mt-4 text-[14px] text-muted-foreground">{tr("이 브라우저에서 문서를 찾지 못했습니다. 파일을 직접 선택해 주세요.")}</p> : null}
       <SheetEditor initial={initial} />
     </div>

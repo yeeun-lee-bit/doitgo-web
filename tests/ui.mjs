@@ -659,6 +659,130 @@ await test('예전 버전 저장소(버전 1)의 문서가 그대로 보임', as
   await other.context().close()
 })
 
+await test('첫 화면: 넓은 화면의 전체 기능 메뉴, 기능 검색과 분류', async () => {
+  await page.goto(`${base}/`)
+  await page.waitForTimeout(600)
+  const button = page.getByRole('button', { name: '모든 기능' })
+  await button.click()
+  expect((await page.locator('#tools-menu a').count()) >= 20, '메뉴 항목이 모자람')
+  await page.keyboard.press('Escape')
+  expect((await page.locator('#tools-menu').count()) === 0 && (await button.evaluate((node) => node === document.activeElement)), 'Esc로 닫히고 초점이 돌아와야 함')
+  await page.keyboard.press('/')
+  const search = page.getByRole('searchbox', { name: '기능 검색' })
+  expect(await search.evaluate((node) => node === document.activeElement), '/ 키로 검색 칸에 가지 않음')
+  const results = page.locator('[data-tool-results] a')
+  for (const [word, href] of [['병합', '/app/organize/?mode=merge'], ['엑셀 pdf', '/app/convert/'], ['주민번호', '/editor/?tool=redact'], ['OCR', '/app/batch/?job=ocr'], ['이력서', '/app/apply/']]) {
+    await search.fill(word)
+    const found = await results.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))
+    expect(found.some((item) => item.startsWith(href)), `${word}: ${found.join(' ') || '없음'}`)
+  }
+  await search.fill('동영상 편집')
+  await page.getByText('‘동영상 편집’에 맞는 기능이 없습니다').waitFor()
+  await page.getByRole('button', { name: '검색어 지우기' }).click()
+  await page.getByRole('button', { name: /^페이지 정리/ }).click()
+  expect((await results.count()) === 6, `분류 ${await results.count()}개`)
+})
+
+await test('첫 화면과 메뉴의 모든 링크가 실제 화면으로 이어짐 (한국어·영어)', async () => {
+  let count = 0
+  for (const start of ['/', '/en/']) {
+    await page.goto(base + start)
+    await page.waitForTimeout(400)
+    await page.getByRole('button', { name: start === '/' ? '모든 기능' : 'All tools' }).click()
+    const links = [...new Set(await page.locator('a[href]').evaluateAll((nodes) => nodes.map((node) => node.href)))].filter((href) => href.startsWith(base) && !href.includes('#'))
+    for (const href of links) {
+      const response = await page.request.get(href)
+      expect(response.status() === 200 && !(await response.text()).includes('페이지를 찾을 수 없습니다'), `${href} ${response.status()}`)
+      count += 1
+    }
+    const anchors = await page.locator('a[href^="#"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')).filter((href) => !document.querySelector(href)))
+    expect(anchors.length === 0, `없는 자리로 가는 링크 ${anchors.join()}`)
+  }
+  await page.evaluate(() => sessionStorage.clear())
+  return `${count}개`
+})
+
+await test('기능 링크: 고른 기능이 열린 상태로 시작', async () => {
+  for (const [path, name] of [['/app/organize/?mode=split', '분할'], ['/app/organize/?mode=rotate', '회전'], ['/app/convert/?mode=images-to-pdf', '이미지 → PDF'], ['/app/convert/?mode=pdf-to-images', 'PDF → 이미지'], ['/app/batch/?job=ocr', '문자 인식(OCR)'], ['/app/batch/?job=decor', '쪽 번호·워터마크']]) {
+    await page.goto(base + path)
+    const option = page.getByRole('radio', { name }).or(page.getByRole('button', { name, exact: true })).or(page.getByRole('tab', { name })).first()
+    await option.waitFor()
+    const on = await option.evaluate((node) => [node.getAttribute('aria-checked'), node.getAttribute('aria-pressed'), node.getAttribute('aria-selected'), String(node.checked)].includes('true'))
+    expect(on, `${path}: ${name}이 골라지지 않음`)
+  }
+  await page.goto(`${base}/app/convert/?to=docx`)
+  await page.waitForTimeout(500)
+  await page.setInputFiles('input[type=file]', fixture('application.pdf'))
+  const select = page.getByRole('combobox', { name: 'application.pdf의 변환 형식' })
+  expect((await select.inputValue()) === 'docx', `변환 형식 ${await select.inputValue()}`)
+  await page.goto(`${base}/editor/?tool=redact`)
+  await page.getByRole('heading', { name: '개인정보 가리기' }).waitFor()
+  await page.setInputFiles('input[type=file]', fixture('application.pdf'))
+  await page.waitForURL(/doc=.*tool=redact/)
+  await page.locator('[data-page-id]').first().waitFor()
+  await page.waitForTimeout(800)
+  expect((await tool('개인정보 가림').getAttribute('aria-pressed')) === 'true', '가림 도구가 골라지지 않음')
+})
+
+await test('첫 화면에 파일 놓기: PDF·한글·Excel이 맞는 편집기로 열림', async () => {
+  for (const [name, where, ready] of [['application.pdf', /editor\/\?doc=/, '[data-page-id] canvas'], ['form-application.hwpx', /app\/hwp\/\?doc=/, 'canvas[data-hwp-page="0"]'], ['settlement-calc.xlsx', /app\/sheet\/\?doc=/, '[data-cell="A4"]']]) {
+    await page.goto(`${base}/`)
+    await page.waitForTimeout(600)
+    const data = readFileSync(fixture(name)).toString('base64')
+    // 상자 밖(머리글)에 놓아도 받아야 합니다.
+    await page.evaluate(([bytes, file]) => {
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0))], file))
+      const target = document.querySelector('h1')
+      for (const type of ['dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }))
+    }, [data, name])
+    await page.waitForURL(where)
+    await page.locator(ready).first().waitFor({ timeout: 60_000 })
+  }
+  await page.goto(`${base}/`)
+  await page.waitForTimeout(600)
+  await page.setInputFiles('[data-hero-drop] input', { name: 'photo.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
+  await page.getByText('지원하지 않는 형식입니다').first().waitFor()
+})
+
+await test('편집기: 양옆 패널 접기를 기억하고, 고르면 속성이 다시 보임', async () => {
+  await openInEditor(page, 'application.pdf')
+  const properties = page.getByRole('complementary', { name: '속성' })
+  const pages = page.getByRole('complementary', { name: '페이지 목록' })
+  await page.getByRole('button', { name: '페이지 목록 접기' }).click()
+  await page.getByRole('button', { name: '속성 패널 접기' }).click()
+  expect(!(await properties.isVisible()) && !(await pages.isVisible()), '접히지 않음')
+  await page.reload()
+  await page.locator('[data-page-id] canvas').first().waitFor()
+  await page.getByRole('button', { name: '속성 패널 펴기' }).waitFor()
+  expect(!(await properties.isVisible()) && !(await pages.isVisible()), '접은 상태를 기억하지 못함')
+  await tool('텍스트').click()
+  const box = await page.locator('[data-page-id]').first().boundingBox()
+  await page.mouse.click(box.x + 300, box.y + 260)
+  await properties.locator('textarea').waitFor()
+  await properties.locator('textarea').fill('패널 시험')
+  const { bytes } = await save()
+  expect((await textOf(bytes)).includes('패널 시험'), '저장한 글자가 없음')
+  await page.getByRole('button', { name: '페이지 목록 펴기' }).click()
+  await page.getByRole('button', { name: '속성 패널 펴기' }).click()
+})
+
+await test('한글·Excel: 문서를 열면 편집기가 창을 끝까지 채움', async () => {
+  for (const [path, name, ready] of [['/app/hwp/', 'form-application.hwpx', 'canvas[data-hwp-page="0"]'], ['/app/sheet/', 'settlement-calc.xlsx', '[data-cell="A4"]']]) {
+    for (const [width, height] of [[1024, 768], [1440, 900], [1920, 1080]]) {
+      await page.setViewportSize({ width, height })
+      await page.goto(base + path)
+      await page.waitForTimeout(400)
+      await page.setInputFiles('input[type=file]', fixture(name))
+      await page.locator(ready).first().waitFor({ timeout: 60_000 })
+      const box = await page.locator('.workbench').boundingBox()
+      const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      expect(over <= 2 && height - box.y - box.height < 32, `${path} ${width}: 아래 ${Math.round(height - box.y - box.height)}px, 넘침 ${over}px`)
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+})
+
 await test('휴대전화 화면(390×844): 가로 넘침 없음, 편집기 열기·저장', async () => {
   const desktop = page
   page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), deviceScaleFactor: 2 })

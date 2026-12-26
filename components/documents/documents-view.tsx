@@ -225,7 +225,6 @@ export function DocumentsView() {
     <div>
       
       <PageHeader
-        eyebrow="Library"
         title={tr("내 문서")}
         description={tr("이 브라우저에 저장된 문서와 최근 작업 기록입니다. 계정이나 클라우드 동기화 없이 이 기기에만 보관됩니다.")}
         actions={
@@ -251,7 +250,8 @@ export function DocumentsView() {
       />
       {passwordPrompt}
 
-      <nav aria-label={tr("문서 위치")} className="mt-6 flex flex-wrap items-center gap-1.5">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-10">
+      <nav aria-label={tr("문서 위치")} className="flex flex-wrap items-center gap-1.5 xl:sticky xl:top-20 xl:flex-col xl:items-stretch xl:gap-0.5 xl:self-start">
         {[
           { id: 'all', label: tr("전체 문서"), count: everything.length - trashed.length },
           { id: 'favorite', label: tr("즐겨찾기"), count: everything.filter((item) => item.favorite && !item.trashedAt).length },
@@ -264,7 +264,7 @@ export function DocumentsView() {
             aria-pressed={place === item.id}
             onClick={() => setPlace(item.id)}
             className={cn(
-              'inline-flex h-8 max-w-52 items-center gap-1.5 rounded-[3px] border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+              'inline-flex h-8 max-w-52 items-center gap-1.5 rounded-[4px] border px-3 text-[13px] font-medium transition-colors xl:h-9 xl:max-w-none xl:justify-between xl:border-transparent xl:text-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               place === item.id ? 'border-foreground bg-foreground text-background' : 'border-border hover:bg-muted',
             )}
           >
@@ -273,17 +273,18 @@ export function DocumentsView() {
           </button>
         ))}
         {currentFolder ? (
-          <span className="ml-auto flex gap-1.5">
+          <span className="ml-auto flex gap-1.5 xl:ml-0 xl:mt-3 xl:flex-col">
             <Button type="button" variant="outline" size="sm" onClick={() => setFolderDialog({ folder: currentFolder, name: currentFolder.name })}>{tr("폴더 이름 바꾸기")}</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setFolderDelete(currentFolder)}>{tr("폴더 삭제")}</Button>
           </span>
         ) : null}
         {place === 'trash' && trashed.length > 0 ? (
-          <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setEmptyTrash(true)}>{tr("휴지통 비우기")}</Button>
+          <Button type="button" variant="outline" size="sm" className="ml-auto xl:ml-0 xl:mt-3" onClick={() => setEmptyTrash(true)}>{tr("휴지통 비우기")}</Button>
         ) : null}
       </nav>
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="min-w-0">
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         
         <Segmented<Filter>
           ariaLabel={tr("문서 유형")}
@@ -422,7 +423,7 @@ export function DocumentsView() {
 
                   <span className="hidden md:block">
                     
-                    <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                    <span className="rounded-[2px] border border-border px-1.5 py-0.5 text-[12px] text-muted-foreground">
                       
                       {DOCUMENT_KIND_LABEL[document.kind]}
                     </span>
@@ -476,8 +477,6 @@ export function DocumentsView() {
       <div className="mt-12 grid gap-10 lg:grid-cols-12">
         
         <section aria-label={tr("최근 작업")} className="lg:col-span-8">
-          
-          <p className="eyebrow">Activity</p>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("최근 작업")}</h2>
           {activity.length === 0 ? (
             <p className="mt-4 rounded-[3px] border border-dashed border-border px-3 py-4 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
@@ -488,7 +487,7 @@ export function DocumentsView() {
               {activity.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 border-b border-border py-3">
                   
-                  <span className="mt-0.5 w-[4.5rem] shrink-0 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                  <span className="mt-0.5 w-[4.5rem] shrink-0 text-[12px] text-muted-foreground">
                     
                     {ACTIVITY_LABEL[entry.type]}
                   </span>
@@ -513,8 +512,6 @@ export function DocumentsView() {
         </section>
 
         <aside aria-label={tr("저장 공간")} className="lg:col-span-4">
-          
-          <p className="eyebrow">Storage</p>
           <h2 className="mt-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{tr("저장 공간")}</h2>
           <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">
             
@@ -546,6 +543,9 @@ export function DocumentsView() {
               {tr("설정 및 개인정보")}</Link>
           </div>
         </aside>
+      </div>
+
+      </div>
       </div>
 
       <Modal

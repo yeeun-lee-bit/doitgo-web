@@ -368,7 +368,6 @@ export function SignatureView() {
       <p className="mb-4 rounded-[4px] border border-border bg-muted/40 px-3 py-2 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
         {tr("여기서 만드는 서명은")}{' '}<strong className="text-foreground">{tr("이미지 서명")}</strong>{tr("입니다. 인증서 기반 전자서명이 아니므로 신원 확인이나 위·변조 방지 효력은 없습니다.")}</p>
       <PageHeader
-        eyebrow="Signature"
         title={tr("서명")}
         description={tr("직접 그린 서명이나 서명 이미지를 이 기기에 저장하고, PDF 위 원하는 위치에 배치합니다. 서명은 서버로 전송되지 않습니다.")}
       />

@@ -307,7 +307,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
         </div>
         </>
       ) : (
-        <div className="workbench">
+        <div className="workbench [--above:9.25rem]">
           <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5 lg:hidden">
             <button type="button" aria-label={tr("다른 문서 열기")} onClick={leave} className={bar}><ArrowLeft aria-hidden="true" className="size-5" /></button>
             <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{opened.name}</span><span className="block truncate text-[12px] text-muted-foreground">{busy ?? `${tr("{0}쪽", [opened.pageCount])}${dirty ? ` · ${tr("저장되지 않은 변경")}` : ''}`}</span></span>
@@ -327,8 +327,8 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
             <Button type="button" size="sm" disabled={busy !== null} onClick={() => void save(opened.format)}>
               {busy ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Save aria-hidden="true" className="size-3.5" />}{tr("{0}로 저장", [opened.format.toUpperCase()])}</Button>
           </div>
-          <div className="grid max-lg:min-h-0 max-lg:flex-1 max-lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_17rem]">
-            <div ref={viewRef} tabIndex={0} role="region" aria-label={tr("문서 화면")} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scroll-slim h-[70dvh] overflow-auto overscroll-contain bg-[var(--desk)] p-4 max-lg:h-auto max-lg:min-h-0 max-lg:p-2">
+          <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_17rem]">
+            <div ref={viewRef} tabIndex={0} role="region" aria-label={tr("문서 화면")} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring scroll-slim min-h-0 overflow-auto overscroll-contain bg-[var(--desk)] p-4 max-lg:p-2">
               <div className="mx-auto flex w-max flex-col gap-5">
                 {session ? Array.from({ length: opened.pageCount }, (_, index) => (
                   <div key={index} className="relative">
@@ -388,7 +388,7 @@ export function HwpEditor({ initial }: { initial?: { name: string; bytes: Uint8A
                 )) : null}
               </div>
             </div>
-            <aside aria-label={tr("문서 도구")} className={cn('scroll-slim space-y-6 overflow-y-auto border-t border-border bg-background p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[75dvh] max-lg:overscroll-contain max-lg:border-foreground max-lg:pb-[calc(env(safe-area-inset-bottom)+1rem)] max-lg:shadow-2xl lg:h-[70dvh] lg:border-l lg:border-t-0', !toolsOpen && 'max-lg:hidden')}>
+            <aside aria-label={tr("문서 도구")} className={cn('scroll-slim space-y-6 overflow-y-auto border-t border-border bg-background p-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[75dvh] max-lg:overscroll-contain max-lg:border-foreground max-lg:pb-[calc(env(safe-area-inset-bottom)+1rem)] max-lg:shadow-2xl lg:min-h-0 lg:border-l lg:border-t-0', !toolsOpen && 'max-lg:hidden')}>
               <div className="flex items-center justify-between lg:hidden"><h2 className="text-base font-semibold">{tr("문서 도구")}</h2><button type="button" aria-label={tr("닫기")} onClick={() => setToolsOpen(false)} className={bar}><X aria-hidden="true" className="size-5" /></button></div>
               <StampPanel placing={placing} onPlace={(next) => { setPlacing(next); if (next && !isWide()) setToolsOpen(false) }} />
               <form onSubmit={(event) => { event.preventDefault(); let count = 0; if (query && commit() && act((current) => { count = current.replaceAll(query, replacement) })) toast({ title: tr("{0}곳을 바꿨습니다", [count]), tone: 'success' }) }}>

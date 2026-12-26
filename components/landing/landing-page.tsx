@@ -1,20 +1,22 @@
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, Check, Minus, ShieldCheck } from 'lucide-react'
-import { EditorDetailMock } from '@/components/landing/editor-detail-mock'
-import { EditorPreview } from '@/components/landing/editor-preview'
-import { LandingUpload } from '@/components/landing/landing-upload'
-import { SectionIntro } from '@/components/landing/section-intro'
+import { Check, Minus } from 'lucide-react'
+import { HeroDrop } from '@/components/landing/hero-drop'
+import { ProductTour } from '@/components/landing/product-tour'
+import { ToolFinder } from '@/components/landing/tool-finder'
 import { HomeLocale } from '@/components/marketing/client-locale'
 import { JsonLd } from '@/components/marketing/json-ld'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-chrome'
-import { toolNav } from '@/lib/nav'
+import { Mascot } from '@/components/doitgo/mascot'
+import { toolById } from '@/lib/tools'
 import { tr, type Locale } from '@/lib/i18n'
 import { localized, SITE_URL } from '@/lib/site/config'
 
-const ctaPrimary =
-  'inline-flex h-11 items-center gap-2 rounded-[3px] bg-foreground px-5 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
-const ctaSecondary =
-  'inline-flex h-11 items-center rounded-[3px] border border-foreground bg-background px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+const primary = `inline-flex h-12 items-center justify-center rounded-[4px] bg-foreground px-6 text-[15px] font-semibold text-background transition-opacity hover:opacity-85 ${ring}`
+const secondary = `inline-flex h-12 items-center justify-center rounded-[4px] border border-foreground bg-background px-6 text-[15px] font-semibold transition-colors hover:bg-muted ${ring}`
+const h2 = 'text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.04em] sm:text-[36px] xl:text-[42px]'
+const lead = 'text-pretty text-[16px] leading-[1.7] text-muted-foreground'
+const textLink = `tap rounded-[2px] font-medium underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground ${ring}`
 
 function jsonLd(locale: Locale) {
   const url = SITE_URL + localized('/', locale)
@@ -117,374 +119,119 @@ function ScopeBadge({ status, t }: { status: ScopeStatus; t: (text: string) => s
 
 function Hero({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
-  const facts = [
-    { label: 'Upload', value: t('없음') },
-    { label: 'Processing', value: t('이 기기에서') },
-    { label: 'Price', value: t('무료 · 가입 없음') },
-  ]
+  const quick = [
+    ['edit-pdf', 'PDF 편집'], ['sign', '서명'], ['merge', '병합'], ['split', '분할'],
+    ['office-to-pdf', '변환'], ['compress', '압축'], ['hwp', '한글'], ['sheet', 'Excel'],
+  ] as const
   return (
-    <section aria-labelledby="hero-title" className="border-b border-border">
-      <div className="page-shell pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
-        <div className="flex items-center justify-between gap-4">
-          <p className="eyebrow">DOITGO — PDF &amp; document workspace</p>
-          <p className="hidden font-mono text-[12px] text-muted-foreground md:block">
-            {t('무료 · 회원가입 없음 · 설치 없음')}
-          </p>
-        </div>
-
-        <div className="mt-7 grid gap-8 lg:grid-cols-12 lg:items-end">
-          <h1
-            id="hero-title"
-            className="text-balance font-extrabold leading-[0.86] tracking-[-0.055em] text-[clamp(3rem,9.6vw,8.4rem)] lg:col-span-8"
-          >
-            Do it.
+    <section aria-labelledby="hero-title">
+      <div className="page-shell grid gap-10 pb-10 pt-10 sm:pt-14 lg:grid-cols-12 lg:items-center lg:gap-14 lg:pb-14 lg:pt-14 xl:gap-20">
+        <div className="lg:col-span-6">
+          <h1 id="hero-title" className="text-[clamp(2.375rem,4.9vw,5.25rem)] font-bold leading-[1.1] tracking-[-0.05em]">
+            {t('PDF도 한글 문서도,')}
             <br />
-            On the go.
+            {t('고쳐서 바로')}
+            <br />
+            {t('제출하세요.')}
           </h1>
-          <div className="lg:col-span-4 lg:pb-2">
-            <p className="max-w-[34ch] text-pretty text-[18px] font-medium leading-[1.55] tracking-[-0.02em] sm:text-[21px]">
-              {t('문서 때문에 하루를 쓰지 않도록.')}
-              <br />
-              {t('편집부터 제출까지, 한 곳에서 끝냅니다.')}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href="/app" className={ctaPrimary}>
-                {t('문서 작업 시작')}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <Link href="/editor" className={ctaSecondary}>
-                {t('PDF 편집기 열기')}
-              </Link>
-            </div>
+          <p className="mt-6 max-w-[34rem] text-pretty text-[17px] leading-[1.65] text-muted-foreground xl:text-[19px]">
+            {t('편집, 서명, 변환, 제출 전 점검을 브라우저 안에서 끝냅니다. 가입도 설치도 없고, 파일은 서버로 보내지 않습니다.')}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/app" className={`${primary} max-sm:flex-1`}>{t('작업 공간 열기')}</Link>
+            <a href="#tools" className={`${secondary} max-sm:flex-1`}>{t('기능 찾기')}</a>
           </div>
         </div>
-
-        <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-foreground pt-4 lg:mt-12">
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
-                {fact.label}
-              </dt>
-              <dd className="mt-1.5 text-[14px] font-semibold sm:text-sm">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-10 lg:mt-14">
-          <EditorPreview locale={locale} />
+        <div className="lg:col-span-6">
+          <HeroDrop locale={locale} />
         </div>
       </div>
-    </section>
-  )
-}
 
-function Tools({ locale }: { locale: Locale }) {
-  const t = (text: string) => tr(text, undefined, locale)
-  return (
-    <section id="tools" className="scroll-mt-24">
-      <div className="page-shell py-20 lg:py-24">
-        <SectionIntro
-          index="01"
-          label="Tools"
-          title={
-            <>
-              {t('필요한 문서 도구,')}
-              <br />
-              {t('하나의 작업 공간.')}
-            </>
-          }
-          description={t('도구를 오갈 때마다 파일을 다시 올리지 않습니다. 한 번 연 문서는 다음 작업의 입력이 됩니다.')}
-        />
-
-        <ul className="mt-12 grid border-l border-t border-border sm:grid-cols-2 lg:grid-cols-4">
-          {toolNav.map((tool, index) => {
+      <nav aria-label={t('자주 쓰는 기능')} className="border-y border-border">
+        <ul className="page-shell grid grid-cols-4 max-lg:py-3 lg:grid-cols-8 lg:divide-x lg:divide-border">
+          {quick.map(([id, label]) => {
+            const tool = toolById(id)
             const Icon = tool.icon
+            const href = id === 'office-to-pdf' ? '/app/convert' : tool.href
             return (
-              <li key={tool.href} className="border-b border-r border-border">
-                <Link
-                  href={tool.href}
-                  className="group flex h-full min-h-[188px] flex-col p-5 transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none lg:p-6"
-                >
-                  <span className="flex items-center justify-between">
-                    <span className="font-mono text-[12px] tracking-[0.16em] text-muted-foreground group-hover:text-background/50">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-background/70"
-                    />
-                  </span>
-                  <span className="mt-auto pt-8">
-                    <span className="flex items-center gap-2.5 text-[19px] font-semibold leading-tight tracking-[-0.03em] lg:text-[20px]">
-                      <Icon
-                        aria-hidden="true"
-                        className="size-[18px] shrink-0 text-muted-foreground group-hover:text-background/70"
-                      />
-                      {t(tool.label)}
-                    </span>
-                    <span className="mt-2 block text-pretty text-[14px] leading-relaxed text-muted-foreground group-hover:text-background/65">
-                      {t(tool.description)}
-                    </span>
-                  </span>
+              <li key={id}>
+                <Link href={href} className={`flex h-20 flex-col items-center justify-center gap-2 text-center text-[14px] font-semibold tracking-[-0.02em] transition-colors hover:bg-foreground hover:text-background lg:h-24 lg:text-[15px] ${ring}`}>
+                  <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
+                  {t(label)}
                 </Link>
               </li>
             )
           })}
         </ul>
-
-        <p className="mt-4 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
-          {t('변환할 때마다 무엇이 유지되고 무엇이 달라지는지 먼저 알려 드립니다.')}{' '}
-          <a
-            href="#scope"
-            className="rounded-[2px] text-foreground underline underline-offset-4 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            {t('지원 범위 보기')}
-          </a>
-        </p>
-      </div>
+      </nav>
     </section>
   )
 }
 
-function UploadSection({ locale }: { locale: Locale }) {
+function Purposes({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
-  const points = [
-    t('PDF를 끌어다 놓거나 눌러서 선택하면 편집기가 바로 열립니다.'),
-    t('파일은 서버로 전송되지 않고 이 브라우저 안에서만 처리됩니다.'),
-    t('연 문서는 내 문서에 저장되어 다음 작업에서 이어서 열 수 있습니다.'),
-    t('이미지 → PDF, 병합·분할은 파일 변환과 페이지 정리 도구에서 할 수 있습니다.'),
+  const groups = [
+    { title: t('취업 준비'), text: t('지원서를 쓰고 양식을 채운 뒤, 내기 전에 빠진 곳을 확인합니다.'), links: [
+      { label: t('입사지원서 새로 쓰기'), href: '/app/apply' }, { label: t('한글 지원서 양식 채우기'), href: '/app/hwp' },
+      { label: t('지원서에 서명 넣기'), href: '/app/signature' }, { label: t('내기 전에 점검하기'), href: '/app/validate' } ] },
+    { title: t('공공행정'), text: t('한글 공문서를 고치고, 공개할 문서의 개인정보를 지웁니다.'), links: [
+      { label: t('한글 공문서 고치기'), href: '/app/hwp' }, { label: t('공문서 서식 맞추기'), href: '/app/format' },
+      { label: t('한글 문서를 PDF로'), href: '/app/convert?to=pdf' }, { label: t('개인정보 완전히 지우기'), href: '/editor?tool=redact' } ] },
+    { title: t('업무'), text: t('계약서와 정산표를 오가며 필요한 만큼만 고칩니다.'), links: [
+      { label: t('계약서에 서명하기'), href: '/app/signature' }, { label: t('Excel 정산표 고치기'), href: '/app/sheet' },
+      { label: t('여러 PDF 하나로 합치기'), href: '/app/organize?mode=merge' }, { label: t('쪽 번호와 워터마크 넣기'), href: '/app/batch?job=decor' } ] },
+    { title: t('학업'), text: t('보고서 모양을 맞추고, 스캔한 자료를 찾을 수 있게 만듭니다.'), links: [
+      { label: t('보고서 서식 맞추기'), href: '/app/format' }, { label: t('스캔 자료 글자 인식하기'), href: '/app/batch?job=ocr' },
+      { label: t('필요한 쪽만 뽑기'), href: '/app/organize?mode=extract' }, { label: t('제출 용량에 맞게 줄이기'), href: '/app/batch?job=compress' } ] },
   ]
   return (
-    <section id="upload" className="scroll-mt-24 border-y border-border bg-muted/40">
-      <div className="page-shell py-20 lg:py-24">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-          <div className="lg:col-span-5">
-            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">02 / Start</p>
-            <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.04em] sm:text-[44px]">
-              {t('파일을 놓으면,')}
-              <br />
-              {t('바로 시작됩니다.')}
-            </h2>
-            <p className="mt-5 max-w-md text-pretty text-[15px] leading-relaxed text-muted-foreground">
-              {t('PDF를 이 자리에 끌어다 놓으면 이 브라우저에 저장되고 편집기가 열립니다. 가입도, 설치도, 업로드도 필요 없습니다.')}
-            </p>
-            <ul className="mt-7 border-t border-foreground">
-              {points.map((point) => (
-                <li key={point} className="flex items-start gap-3 border-b border-border py-3.5">
-                  <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-                    <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
-                  </span>
-                  <span className="text-pretty text-[14px] leading-relaxed">{point}</span>
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/app"
-              className="mt-6 inline-flex items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            >
-              {t('작업 공간 둘러보기')}
-              <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div className="border border-foreground bg-background p-3 sm:p-4">
-              <LandingUpload locale={locale} />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function EditorSection({ locale }: { locale: Locale }) {
-  const t = (text: string) => tr(text, undefined, locale)
-  const capabilities = [
-    t('왼쪽 페이지 목록에서 순서를 바꾸고, 회전하거나 삭제합니다.'),
-    t('텍스트와 저장한 서명, 이미지를 문서 위에 직접 배치합니다.'),
-    t('선택한 요소의 내용·크기·색상은 오른쪽 속성 패널에서 조정합니다.'),
-    t('확대·축소와 화면 맞춤, 실행 취소·다시 실행을 지원합니다.'),
-    t('저장한 편집본은 새 문서로 만들어지고 원본은 그대로 유지됩니다.'),
-  ]
-  return (
-    <section id="editor" className="scroll-mt-24 border-y border-border bg-muted/40">
-      <div className="page-shell py-20 lg:py-24">
-        <SectionIntro
-          index="03"
-          label="Editor"
-          title={
-            <>
-              {t('편집은 캔버스 위에서,')}
-              <br />
-              {t('설명 없이 직관적으로.')}
-            </>
-          }
-          description={t('넓은 작업 캔버스를 중심으로 페이지 목록과 속성 패널이 양옆에 놓입니다. 문서가 중심이고, 도구는 필요한 순간에만 나타납니다.')}
-        />
-
-        <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-          <div className="lg:col-span-5">
-            <ul className="border-t border-foreground">
-              {capabilities.map((capability) => (
-                <li key={capability} className="flex items-start gap-3 border-b border-border py-4">
-                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-                    <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
-                  </span>
-                  <span className="text-pretty text-[15px] leading-relaxed">{capability}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 border-l-2 border-foreground pl-4">
-              <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
-                {t('지원하지 않음')}
-              </p>
-              <p className="mt-2 text-pretty text-[14px] leading-relaxed text-muted-foreground">
-                {t('인증서 기반 전자서명, DRM·배포용 문서 열기, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
-              </p>
-            </div>
-          </div>
-          <div className="lg:col-span-7">
-            <EditorDetailMock locale={locale} />
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function How({ locale }: { locale: Locale }) {
-  const t = (text: string, args?: unknown[]) => tr(text, args, locale)
-  const steps = [
-    {
-      index: '01',
-      title: t('파일 열기'),
-      description: t('PDF를 끌어다 놓거나 내 문서에서 고릅니다. 파일은 업로드되지 않고 이 브라우저 안에서 열립니다.'),
-      href: '/editor',
-      linkLabel: t('PDF 편집기'),
-    },
-    {
-      index: '02',
-      title: t('작업하기'),
-      description: t('텍스트·서명 배치, 페이지 정리, 변환, 문서 서식과 지원서 작성을 같은 작업 공간에서 이어서 합니다.'),
-      href: '/app',
-      linkLabel: t('작업 공간'),
-    },
-    {
-      index: '03',
-      title: t('저장하고 내려받기'),
-      description: t('결과물은 내 문서에 저장되고, 자동 다운로드를 켜면 기기로도 바로 내려받습니다. 원본은 그대로 유지됩니다.'),
-      href: '/app/settings',
-      linkLabel: t('저장 설정'),
-    },
-  ]
-  return (
-    <section id="how" className="scroll-mt-24">
-      <div className="page-shell py-20 lg:py-24">
-        <SectionIntro
-          index="04"
-          label="How it works"
-          title={t('세 단계면 충분합니다.')}
-          description={t('복잡한 설치나 회원가입 없이, 문서를 열고 작업한 뒤 저장하면 끝납니다.')}
-        />
-        <ol className="mt-12 grid gap-x-8 gap-y-10 border-t-2 border-foreground pt-2 md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.index} className="flex flex-col pt-6">
-              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">{step.index}</span>
-              <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.03em]">{step.title}</h3>
-              <p className="mt-2.5 flex-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
-                {step.description}
-              </p>
-              <Link
-                href={step.href}
-                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-              >
-                {step.linkLabel}
-                <ArrowRight aria-hidden="true" className="size-3.5" />
-              </Link>
-            </li>
+    <section id="purpose" aria-labelledby="purpose-title" className="scroll-mt-20 border-t border-border bg-muted/60">
+      <div className="page-shell py-16 lg:py-24">
+        <h2 id="purpose-title" className={h2}>{t('하려는 일에서 시작하세요')}</h2>
+        <div className="mt-10 grid gap-x-10 gap-y-12 sm:grid-cols-2 xl:grid-cols-4 xl:gap-x-12">
+          {groups.map((group) => (
+            <section key={group.title} aria-label={group.title} className="border-t-2 border-foreground pt-5">
+              <h3 className="text-[22px] font-bold tracking-[-0.035em]">{group.title}</h3>
+              <p className="mt-2 text-pretty text-[15px] leading-relaxed text-muted-foreground xl:min-h-[4.9em]">{group.text}</p>
+              <ul className="mt-4">
+                {group.links.map((link) => (
+                  <li key={link.label} className="border-t border-foreground/15">
+                    <Link href={link.href} className={`flex min-h-12 items-center text-[16px] font-medium tracking-[-0.015em] underline-offset-4 hover:underline ${ring}`}>{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   )
 }
 
-function Privacy({ locale }: { locale: Locale }) {
+function Promises({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
-  const facts = [
-    { title: t('업로드 없음'), description: t('파일은 네트워크를 떠나지 않습니다. 서버에 저장되는 문서는 없습니다.') },
-    { title: t('기기 저장'), description: t('내 문서와 서명은 이 브라우저의 로컬 저장소(IndexedDB)에만 보관됩니다.') },
-    { title: t('언제든 삭제'), description: t('설정에서 모든 문서와 서명을 한 번에 지울 수 있습니다.') },
-    { title: t('추적 없음'), description: t('파일 내용을 분석하거나 광고·분석 목적으로 활용하지 않습니다.') },
-  ]
-  const principles = [
-    { title: t('가볍게 시작'), description: t('회원가입도, 설치도 없이 열고 바로 작업합니다. 첫 화면이 곧 작업 공간입니다.') },
-    { title: t('기기 안에서'), description: t('파일은 업로드되지 않습니다. 해석·편집·변환·검증이 모두 브라우저에서 실행됩니다.') },
-    { title: t('정직하게'), description: t('지원하지 않는 기능은 지원한다고 말하지 않습니다. 할 수 있는 일만 정확히 합니다.') },
+  const items = [
+    { title: t('파일을 올리지 않습니다'), text: t('열기부터 저장까지 이 기기의 브라우저에서 처리합니다. 문서와 서명은 브라우저 저장소에만 있고, 설정에서 한 번에 지울 수 있습니다.') },
+    { title: t('원본을 덮어쓰지 않습니다'), text: t('편집본은 새 문서로 저장합니다. 다시 저장하면 이전 버전이 남아 되돌릴 수 있습니다.') },
+    { title: t('저장하기 전에 비교합니다'), text: t('PDF를 저장할 때 고치지 않은 부분이 달라졌는지 검사하고, 달라졌으면 먼저 보여 드립니다.') },
+    { title: t('안 되는 것은 안 된다고 씁니다'), text: t('변환할 때 무엇이 유지되고 무엇이 달라지는지 미리 알려 드립니다. 아래 지원 범위가 그 전부입니다.') },
   ]
   return (
-    <section id="privacy" className="scroll-mt-24 bg-foreground text-background">
-      <div className="page-shell py-20 lg:py-24">
-        <SectionIntro
-          index="05"
-          label="Privacy"
-          tone="dark"
-          title={
-            <>
-              {t('당신의 문서는')}
-              <br />
-              {t('당신의 브라우저에만.')}
-            </>
-          }
-          description={t('DOITGO는 파일을 서버로 업로드하지 않습니다. PDF 해석, 편집, 변환, 서명, 검증까지 모든 처리가 이 기기 안에서 실행됩니다.')}
-        />
-
-        <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
-            <dl className="divide-y divide-background/15 border-y border-background/15">
-              {facts.map((fact) => (
-                <div key={fact.title} className="grid gap-1 py-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-6">
-                  <dt className="text-[15px] font-semibold">{fact.title}</dt>
-                  <dd className="text-pretty text-[14px] leading-relaxed text-background/65">{fact.description}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link
-                href="/app/settings"
-                className="inline-flex items-center gap-1.5 rounded-[3px] text-sm font-medium text-background underline decoration-background/40 underline-offset-4 transition-colors hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
-              >
-                {t('개인정보 관리')}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-              <Link
-                href={localized('/privacy', locale)}
-                className="rounded-[3px] text-sm text-background/70 underline decoration-background/25 underline-offset-4 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
-              >
-                {t('개인정보처리방침')}
-              </Link>
+    <section id="privacy" aria-labelledby="privacy-title" className="scroll-mt-20 bg-foreground text-background">
+      <div className="page-shell py-16 lg:py-24">
+        <h2 id="privacy-title" className={h2}>{t('중요한 서류니까 지키는 네 가지')}</h2>
+        <dl className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:mt-14 xl:grid-cols-4 xl:gap-x-12">
+          {items.map((item) => (
+            <div key={item.title} className="border-t border-background/40 pt-5">
+              <dt className="text-[19px] font-semibold tracking-[-0.03em]">{item.title}</dt>
+              <dd className="mt-3 text-pretty text-[15px] leading-[1.7] text-background/70">{item.text}</dd>
             </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/45">
-              {t('DOITGO의 원칙')}
-            </p>
-            <div className="mt-5 grid gap-8 sm:grid-cols-3">
-              {principles.map((principle) => (
-                <div key={principle.title} className="border-t border-background/20 pt-4">
-                  <h3 className="text-[15px] font-semibold">{principle.title}</h3>
-                  <p className="mt-2 text-pretty text-sm leading-relaxed text-background/60">{principle.description}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-10 flex items-center gap-2 text-sm text-background/75">
-              <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-              {t('계정 없음 · 쿠키 없음 · 파일 분석 없음')}
-            </p>
-          </div>
-        </div>
+          ))}
+        </dl>
+        <p className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-[15px] font-medium">
+          <Link href={localized('/privacy', locale)} className="tap underline decoration-background/40 underline-offset-4 hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/60">{t('개인정보처리방침')}</Link>
+          <Link href="/app/settings" className="tap underline decoration-background/40 underline-offset-4 hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/60">{t('저장한 문서 관리하고 지우기')}</Link>
+        </p>
       </div>
     </section>
   )
@@ -492,156 +239,101 @@ function Privacy({ locale }: { locale: Locale }) {
 
 function Scope({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
-  const rows = scopeRows(t)
   return (
-    <section id="scope" className="scroll-mt-24 border-b border-border">
-      <div className="page-shell py-20 lg:py-24">
-        <SectionIntro
-          index="06"
-          label="Scope"
-          title={
-            <>
-              {t('할 수 있는 일과')}
-              <br />
-              {t('없는 일.')}
-            </>
-          }
-          description={t('문서 도구는 무엇을 하지 않는지가 무엇을 하는지만큼 중요합니다. DOITGO의 지원 범위를 그대로 적었습니다.')}
-        />
-
-        <div tabIndex={0} role="region" aria-label={t('지원 범위')} className="mt-12 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
-          <table className="w-full min-w-[640px] border-collapse text-left">
-            <caption className="sr-only">{t('DOITGO 기능별 지원 범위')}</caption>
-            <thead>
-              <tr className="border-y border-foreground">
-                <th scope="col" className="py-3 pr-6 text-xs font-semibold">{t('작업')}</th>
-                <th scope="col" className="py-3 pr-6 text-xs font-semibold">{t('지원 내용')}</th>
-                <th scope="col" className="py-3 text-xs font-semibold">{t('상태')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.task} className="border-b border-border align-top">
-                  <th scope="row" className="py-4 pr-6 text-[14px] font-semibold">{row.task}</th>
-                  <td className="py-4 pr-6 text-pretty text-[14px] leading-relaxed text-muted-foreground">
-                    {row.detail}
-                  </td>
-                  <td className="py-4">
-                    <ScopeBadge status={row.status} t={t} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <section id="scope" aria-labelledby="scope-title" className="scroll-mt-20">
+      <div className="page-shell grid gap-10 py-16 lg:grid-cols-12 lg:gap-14 lg:py-24">
+        <div className="lg:col-span-4">
+          <h2 id="scope-title" className={h2}>{t('할 수 있는 일과 없는 일')}</h2>
+          <p className={`mt-5 max-w-[30rem] ${lead}`}>{t('자동 시험으로 확인한 기능만 ‘지원’으로 적었습니다. 제출 전에는 결과 파일을 한 번 열어 확인해 주세요.')}</p>
         </div>
+        <ul className="border-t border-foreground lg:col-span-8">
+          {scopeRows(t).map((row) => (
+            <li key={row.task} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 border-b border-border py-4 lg:grid-cols-[15rem_minmax(0,1fr)_6rem] lg:items-baseline">
+              <h3 className="text-[16px] font-semibold tracking-[-0.02em]">{row.task}</h3>
+              <p className="text-pretty text-[15px] leading-relaxed text-muted-foreground max-lg:order-3 max-lg:col-span-2">{row.detail}</p>
+              <ScopeBadge status={row.status} t={t} />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
 }
 
 function Faq({ locale }: { locale: Locale }) {
-  const t = (text: string, args?: unknown[]) => tr(text, args, locale)
-  const items = faqs((text) => t(text))
+  const t = (text: string) => tr(text, undefined, locale)
   return (
-    <section id="faq" className="scroll-mt-24">
-      <div className="page-shell grid gap-10 py-20 lg:grid-cols-12 lg:gap-16 lg:py-24">
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 border-t border-border">
+      <div className="page-shell grid gap-8 py-16 lg:grid-cols-12 lg:gap-14 lg:py-24">
         <div className="lg:col-span-4">
-          <p className="eyebrow">07 / FAQ</p>
-          <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.1] tracking-[-0.035em] sm:text-[42px]">
-            {t('자주 묻는 것들.')}
-          </h2>
-          <p className="mt-4 text-pretty text-[15px] leading-relaxed text-muted-foreground">
-            {t('그 밖의 질문은')}{' '}
-            <Link
-              href={localized('/guide', locale)}
-              className="rounded-[2px] text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            >
-              {t('사용 가이드')}
-            </Link>
-            {t('와')}{' '}
-            <Link
-              href={localized('/contact', locale)}
-              className="rounded-[2px] text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            >
-              {t('문의')}
-            </Link>
-            {t('에서 확인할 수 있습니다.')}
+          <h2 id="faq-title" className={h2}>{t('자주 묻는 질문')}</h2>
+          <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
+            <Link href={localized('/guide', locale)} className={textLink}>{t('사용 가이드')}</Link>
+            <Link href={localized('/faq', locale)} className={textLink}>{t('질문 더 보기')}</Link>
+            <Link href={localized('/contact', locale)} className={textLink}>{t('문의')}</Link>
           </p>
         </div>
-        <div className="lg:col-span-8">
-          <div className="border-t border-foreground">
-            {items.map((faq) => (
-              <details key={faq.question} className="group border-b border-border">
-                <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
-                  <span className="text-pretty text-[15.5px] font-semibold leading-snug">{faq.question}</span>
-                  <span aria-hidden="true" className="relative mt-1 flex size-4 shrink-0 items-center justify-center">
-                    <span className="absolute h-[1.5px] w-3.5 bg-foreground" />
-                    <span className="absolute h-3.5 w-[1.5px] bg-foreground transition-transform duration-200 group-open:rotate-90 group-open:opacity-0" />
-                  </span>
-                </summary>
-                <p className="max-w-2xl pb-6 pr-8 text-pretty text-[14px] leading-[1.75] text-muted-foreground">
-                  {faq.answer}
-                </p>
-              </details>
-            ))}
-          </div>
+        <div className="border-t border-foreground lg:col-span-8">
+          {faqs(t).map((faq) => (
+            <details key={faq.question} className="group border-b border-border">
+              <summary className={`flex cursor-pointer list-none items-center justify-between gap-6 py-5 ${ring}`}>
+                <span className="text-pretty text-[17px] font-semibold leading-snug tracking-[-0.02em]">{faq.question}</span>
+                <span aria-hidden="true" className="relative flex size-4 shrink-0 items-center justify-center">
+                  <span className="absolute h-[1.5px] w-3.5 bg-foreground" />
+                  <span className="absolute h-3.5 w-[1.5px] bg-foreground transition-transform duration-200 group-open:rotate-90 group-open:opacity-0" />
+                </span>
+              </summary>
+              <p className="max-w-[44rem] pb-6 pr-8 text-pretty text-[15px] leading-[1.75] text-muted-foreground">{faq.answer}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-function FinalCta({ locale }: { locale: Locale }) {
+function Closing({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   return (
-    <section className="border-t border-border">
-      <div className="page-shell pb-16 pt-20 lg:pb-20 lg:pt-24">
-        <p className="eyebrow">Start now</p>
-        <h2 className="mt-5 max-w-[16ch] text-balance text-[38px] font-extrabold leading-[0.92] tracking-[-0.05em] sm:text-[64px] lg:text-[84px]">
-          {t('문서는 이제,')}
-          <br />
-          {t('브라우저에서 끝냅니다.')}
-        </h2>
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Link href="/app" className={`${ctaPrimary} h-12 justify-center px-6`}>
-            {t('무료로 작업 시작하기')}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-          <Link href="/editor" className={`${ctaSecondary} h-12 justify-center px-6`}>
-            {t('PDF 편집기 열기')}
-          </Link>
+    <section aria-labelledby="closing-title" className="border-t border-border bg-muted/60">
+      <div className="page-shell flex flex-col gap-8 py-14 sm:flex-row sm:items-center lg:py-20">
+        <Mascot className="size-20 lg:size-28" />
+        <h2 id="closing-title" className={`${h2} flex-1`}>{t('오늘 낼 서류가 있나요?')}</h2>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/app" className={`${primary} max-sm:flex-1`}>{t('작업 공간 열기')}</Link>
+          <Link href="/editor" className={`${secondary} max-sm:flex-1`}>{t('PDF 편집하기')}</Link>
         </div>
-        <p className="mt-5 text-xs text-muted-foreground">
-          {t('가입 없음 · 설치 없음 · 파일은 서버로 전송되지 않습니다')}
-        </p>
       </div>
     </section>
   )
 }
 
 export function Landing({ locale }: { locale: Locale }) {
+  const t = (text: string) => tr(text, undefined, locale)
   return (
     <div className="min-h-dvh bg-background">
       <JsonLd data={jsonLd(locale)} />
       {locale === 'ko' ? <HomeLocale /> : null}
-
-      <a
-        href="#hero-title"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-[3px] focus:bg-foreground focus:px-3 focus:py-2 focus:text-sm focus:text-background"
-      >
-        {tr('본문으로 건너뛰기', undefined, locale)}
+      <a href="#hero-title" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-[3px] focus:bg-foreground focus:px-3 focus:py-2 focus:text-sm focus:text-background">
+        {t('본문으로 건너뛰기')}
       </a>
       <SiteHeader locale={locale} path="/" />
       <main>
         <Hero locale={locale} />
-        <Tools locale={locale} />
-        <UploadSection locale={locale} />
-        <EditorSection locale={locale} />
-        <How locale={locale} />
-        <Privacy locale={locale} />
+        <section id="tools" aria-labelledby="tools-title" className="scroll-mt-20">
+          <div className="page-shell py-16 lg:py-24"><ToolFinder locale={locale} /></div>
+        </section>
+        <Purposes locale={locale} />
+        <section id="editor" aria-labelledby="tour-title" className="scroll-mt-20 border-t border-border">
+          <div className="page-shell py-16 lg:py-24">
+            <h2 id="tour-title" className={h2}>{t('이렇게 생긴 화면에서 일합니다')}</h2>
+            <div className="mt-8 lg:mt-12"><ProductTour locale={locale} /></div>
+          </div>
+        </section>
+        <Promises locale={locale} />
         <Scope locale={locale} />
         <Faq locale={locale} />
-        <FinalCta locale={locale} />
+        <Closing locale={locale} />
       </main>
       <SiteFooter locale={locale} />
     </div>

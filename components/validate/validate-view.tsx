@@ -282,7 +282,6 @@ export function ValidateView() {
     <div>
       
       <PageHeader
-        eyebrow="Validation"
         title={tr("제출 전 검증")}
         description={tr("제출하기 전에 문서에서 누락된 항목, 미완성 표시, 개인정보 노출, 서명 여부를 자동으로 점검합니다. 자동 검사가 판단할 수 없는 항목은 직접 확인 목록으로 분리합니다.")}
       />
@@ -302,7 +301,7 @@ export function ValidateView() {
                 
                 <span className="truncate text-[14px] font-medium">{target.name}</span>
                 {target.kind ? (
-                  <span className="rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                  <span className="rounded-[2px] border border-border px-1.5 py-0.5 text-[12px] text-muted-foreground">
                     
                     {DOCUMENT_KIND_LABEL[target.kind]}
                   </span>
@@ -461,8 +460,6 @@ export function ValidateView() {
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
               
               <div className="min-w-0">
-                
-                <p className="eyebrow">Result</p>
                 <h2 className="mt-3 flex items-start gap-2.5 text-balance text-[24px] font-bold leading-tight tracking-[-0.03em] sm:text-[30px]">
                   
                   <StatusMark status={verdictView.status} className="mt-1.5" />
@@ -527,7 +524,7 @@ export function ValidateView() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             
                             <p className="text-[14px] font-semibold">{item.label}</p>
-                            <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                            <span className="text-[12px] text-muted-foreground">
                               
                               {statusLabel(item.status)}
                             </span>
@@ -556,7 +553,7 @@ export function ValidateView() {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         
                         <p className="text-[14px] font-semibold">{item.label}</p>
-                        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                        <span className="text-[12px] text-muted-foreground">
                           
                           {statusLabel(item.status)}
                         </span>

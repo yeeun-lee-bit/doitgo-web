@@ -278,7 +278,7 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
   })()
 
   return (
-    <div onClickCapture={settle} className="workbench lg:mt-4">
+    <div onClickCapture={settle} className="workbench">
       <div className="flex items-center gap-1.5 border-b border-border px-3 py-2 max-lg:px-2 max-lg:py-1.5 lg:flex-wrap">
         <span className="mr-auto min-w-0 truncate text-[14px] font-medium">{opened.name}{dirty ? <span className="ml-2 font-mono text-[12px] text-muted-foreground max-sm:hidden">{tr("저장되지 않은 변경")}</span> : null}</span>
         {busy ? <span role="status" className="text-[12px] text-muted-foreground max-sm:sr-only">{busy}</span> : null}
@@ -323,7 +323,7 @@ export function SheetEditor({ initial }: { initial?: { name: string; bytes: Uint
         <input data-formula aria-label={tr("셀 내용")} value={shown} onChange={(event) => setEditing(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value, 'down') } if (event.key === 'Escape') setEditing(null) }} className="h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-background px-2 text-[14px] outline-none focus:border-foreground" />
         {editing !== null ? <Button type="button" size="sm" onClick={() => commit(editing, null)}>{tr("적용")}</Button> : null}
       </div>
-      <div className="h-[62dvh] min-h-80 max-lg:h-auto max-lg:min-h-0 max-lg:flex-1">
+      <div className="min-h-0 flex-1">
         <SheetGrid session={active} version={version} selection={selection} cursor={cursor} editing={editing} onSelect={select} onEditing={setEditing} onCommit={commit} onKey={onKey} onSave={() => void save('xlsx')} onCopy={copy} onPaste={(text) => { if (text) act((session) => { const range = session.paste(cursor.row, cursor.column, text); setSelection(range) }) }} onWidth={(column, width) => act((session) => session.apply((sheet) => sheet.setColumnWidth(column, width)))} />
       </div>
       <div className="flex items-center gap-1 border-t border-border px-2 py-1.5">

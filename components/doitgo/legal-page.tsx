@@ -29,7 +29,7 @@ export function LegalPage({
   return (
     <MarketingShell locale={current} path={path}>
       <div lang={current}>
-        <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">Legal</p>
+        <p className="text-[12px] text-muted-foreground">Legal</p>
         <h1 className="mt-4 text-balance text-[34px] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-[44px]">
           {t(title)}
         </h1>

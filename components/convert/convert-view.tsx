@@ -83,7 +83,10 @@ export function ConvertView() {
   const { toast } = useToast()
   const { data: doc } = useStoredDocument(docId)
 
-  const [mode, setMode] = useState<ConvertMode>('document')
+  const [mode, setMode] = useState<ConvertMode>(() => {
+    const wanted = searchParams.get('mode')
+    return wanted === 'images-to-pdf' || wanted === 'pdf-to-images' ? wanted : 'document'
+  })
   const [images, setImages] = useState<{ id: string; file: File }[]>([])
   const [pageSize, setPageSize] = useState<'a4' | 'a4-landscape' | 'fit'>('a4')
   const [margin, setMargin] = useState<'none' | 'normal' | 'wide'>('none')
@@ -291,7 +294,6 @@ export function ConvertView() {
     <div>
       
       <PageHeader
-        eyebrow="Convert"
         title={tr("파일 변환")}
         description={tr("PDF, 한글, Word, Excel, PowerPoint, 이미지를 서로 변환합니다. 모든 변환은 브라우저 안에서 실행되며 파일은 업로드되지 않습니다.")}
       />
@@ -316,7 +318,7 @@ export function ConvertView() {
               docId && !initialDoc ? (
                 <div className="flex h-40 items-center justify-center text-xs text-muted-foreground">{tr("문서를 불러오는 중…")}</div>
               ) : (
-                <DocumentConverter key={initialDoc?.name ?? 'new'} initial={initialDoc} />
+                <DocumentConverter key={initialDoc?.name ?? 'new'} initial={initialDoc} prefer={searchParams.get('to')} />
               )
             ) : null}
 
@@ -326,7 +328,7 @@ export function ConvertView() {
                 <div className="flex items-baseline justify-between gap-3">
                   
                   <h2 className="text-[15px] font-semibold">{tr("이미지를 PDF로")}</h2>
-                  <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[12px] text-muted-foreground">
                     
                     PNG · JPG · WEBP
                   </span>
@@ -466,7 +468,7 @@ export function ConvertView() {
                     
                     {tr("PDF를 이미지로")}
                   </h2>
-                  <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[12px] text-muted-foreground">
                     
                     PNG ZIP
                   </span>

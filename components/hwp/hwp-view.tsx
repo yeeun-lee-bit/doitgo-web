@@ -201,7 +201,7 @@ export function HwpInspector() {
               <div className="flex items-center gap-2">
                 
                 <StatusMark status={result.verdict} showLabel />
-                <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-[12px] text-muted-foreground">
                   
                   Compatibility Report
                 </span>
@@ -248,7 +248,7 @@ export function HwpInspector() {
                 
                 {formatBytes(result.size)}
               </span>
-              <span className="ml-auto rounded-[2px] border border-border px-2 py-1 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+              <span className="ml-auto rounded-[2px] border border-border px-2 py-1 text-[12px] text-muted-foreground">
                 
                 {result.detectedLabel}
               </span>
@@ -281,7 +281,7 @@ export function HwpInspector() {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         
                         <p className="text-[14px] font-semibold">{check.label}</p>
-                        <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                        <span className="text-[12px] text-muted-foreground">
                           
                           {check.status === 'pass'
                             ? tr("통과")
@@ -357,12 +357,11 @@ export function HwpView() {
   return (
     <div>
       <PageHeader
-        eyebrow="Hangul documents"
         title={tr("한글 문서")}
         description={tr("HWP·HWPX를 열어 글자와 표 칸을 고치고 다시 저장합니다. 파일은 서버로 전송되지 않습니다.")}
       />
       <Segmented<'edit' | 'inspect'>
-        className="mt-6"
+        className="mt-6 [body:has(.workbench:not([hidden]_*))_&]:mt-0"
         ariaLabel={tr("한글 문서 작업")}
         value={mode}
         onChange={setMode}
