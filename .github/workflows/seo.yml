@@ -52,7 +52,7 @@ jobs:
       - run: |
           node tests/seo.mjs http https://doitgo.pages.dev > log.txt 2>&1 && code=0 || code=1
           cat log.txt
-          echo "::notice title=운영 사이트::$(tail -1 log.txt)"
+          echo "::notice title=운영 사이트::$(tail -1 log.txt) $(grep '^Cloudflare' log.txt)"
           grep -A3 '^실패' log.txt | head -20 | while IFS= read -r l; do echo "::warning title=운영 사이트::${l:0:400}"; done || true
           # 작업 브랜치에서는 아직 운영에 없는 파일(llms.txt 등)이 실패로 나오는 것이 정상이라 결과만 남깁니다.
           [ "$GITHUB_REF" = refs/heads/main ] && exit $code || exit 0

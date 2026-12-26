@@ -85,11 +85,12 @@ jobs:
           [ -n "$url" ] || { echo "::error title=미리보기::주소를 찾지 못함"; exit 1; }
           BASE_URL=$url node tests/ui.mjs > log.txt 2>&1 && code=0 || code=1
           cat log.txt
+          grep '^통과  개인정보' log.txt | while IFS= read -r l; do echo "::notice title=미리보기::${l:0:300}"; done || true
           echo "::notice title=미리보기 $url::$(grep -E '통과$' log.txt | tail -1)"
           grep -A3 '^실패' log.txt | head -16 | while IFS= read -r l; do echo "::error title=미리보기::${l:0:400}"; done || true
           node tests/seo.mjs http "$url" > seo.txt 2>&1 || code=1
           cat seo.txt
-          echo "::notice title=미리보기 SEO::$(grep -E '통과$|^X-Robots' seo.txt | tail -2 | tr '\n' ' ')"
+          echo "::notice title=미리보기 SEO::$(grep -E '통과$|^X-Robots|^Cloudflare' seo.txt | grep -v '^통과' | tail -3 | tr '\n' ' ')"
           grep -A3 '^실패' seo.txt | head -12 | while IFS= read -r l; do echo "::error title=미리보기 SEO::${l:0:400}"; done || true
           exit $code
 

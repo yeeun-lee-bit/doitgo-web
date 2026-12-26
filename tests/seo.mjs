@@ -126,6 +126,9 @@ async function http(base) {
   check('없는 주소는 404', missing.status !== 404 && String(missing.status))
   const slash = await get('/faq')
   check('끝 빗금이 없는 주소는 정식 주소로 이동', !([301, 307, 308].includes(slash.status) && slash.headers.get('location')?.endsWith('/faq/')) && `${slash.status} ${slash.headers.get('location')}`)
+  const injected = []
+  for (const path of ['/', '/editor/', '/app/']) { const r = await get(path, { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36' }); if (r.text.includes('static.cloudflareinsights.com')) injected.push(`${path}${/connect-src[^;]*cloudflareinsights/.test(r.headers.get('content-security-policy') ?? '') ? '' : ' (보안 정책이 막아 집계되지 않음)'}`) }
+  console.log(`Cloudflare 통계 코드: ${injected.length ? injected.join(', ') : '없음'}`)
   const home = await get('/')
   const tag = home.headers.get('x-robots-tag') ?? '없음'
   console.log(`X-Robots-Tag: ${tag}`)

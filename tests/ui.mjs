@@ -13,9 +13,11 @@ const engine = process.env.BROWSER ?? 'chromium'
 const browser = await playwright[engine].launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {})
 const problems = []
 // 결함이 아닌 브라우저 알림: 카카오톡이 없는 PC, 화면을 옮기며 끊긴 요청(Firefox·WebKit), Windows에서 빌드한 결과의 미리 읽기 파일 이름
-const harmless = (text, url) => /invalid password|(Failed|Not allowed) to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (engine === 'webkit' && /due to access control checks/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
+// Cloudflare가 끼워 넣은 통계 코드를 CSP가 막은 알림도 결함이 아닙니다. 끼워 넣는지는 tests/seo.mjs http가 따로 알립니다.
+const harmless = (text, url) => (/static\.cloudflareinsights\.com/.test(text) && /Content.Security.Policy/i.test(text)) || /invalid password|(Failed|Not allowed) to launch '(kakaotalk|intent):'/.test(text) || (engine === 'firefox' && /ServiceWorker intercepted/.test(text)) || (engine === 'webkit' && /due to access control checks/.test(text)) || (process.platform === 'win32' && /\/__next\./.test(url))
 const results = []
 const requests = []
+const seen = new WeakMap()
 // 브라우저가 멈춰도 그때까지의 결과를 남깁니다.
 setTimeout(() => { console.log(`실패  시간 초과\n      ${results.length}번째 뒤에서 멈춤\n${results.filter(Boolean).length}/${results.length} 통과`); process.exit(1) }, 14 * 60_000).unref()
 async function open(options = {}) {
@@ -25,7 +27,9 @@ async function open(options = {}) {
     const put = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = function (value, ...rest) { if (value && Object.values(value).some((item) => item instanceof Blob)) throw new DOMException('Blob', 'DataCloneError'); return put.call(this, value, ...rest) }
   })
-  context.on('request', (request) => requests.push({ method: request.method(), url: request.url(), body: request.postData() }))
+  context.on('request', (request) => { const item = { method: request.method(), url: request.url(), body: request.postData() }; seen.set(request, item); requests.push(item) })
+  // 보안 정책(CSP)이 막아 실제로 나가지 못한 요청을 구분합니다.
+  context.on('requestfailed', (request) => { const item = seen.get(request); if (item) item.blocked = /csp|content.?security/i.test(request.failure()?.errorText ?? '') })
   const page = await context.newPage()
   page.setDefaultTimeout(30_000)
   page.on('pageerror', (error) => !harmless(error.message, '') && problems.push(`${page.url()} ${error.message}`))
@@ -892,10 +896,11 @@ await test('영어 첫 화면: 지원하지 않는 파일을 놓으면 이유를
 // 소개 페이지의 '문서를 서버로 보내지 않습니다' 설명을 앞의 모든 시험(열기·편집·저장·변환)에서 오간 요청으로 확인합니다.
 await test('개인정보: 모든 작업에서 다른 서버로 간 요청과 내용을 담아 보낸 요청이 없음', async () => {
   const network = requests.filter((item) => /^(https?|wss?):/.test(item.url))
-  const bad = network.filter((item) => new URL(item.url).origin !== new URL(base).origin || !['GET', 'HEAD'].includes(item.method) || item.body)
+  const blocked = network.filter((item) => item.blocked)
+  const bad = network.filter((item) => !item.blocked).filter((item) => new URL(item.url).origin !== new URL(base).origin || !['GET', 'HEAD'].includes(item.method) || item.body)
   expect(network.length > 50, `기록된 요청이 ${network.length}건뿐`)
   expect(bad.length === 0, bad.slice(0, 5).map((item) => `${item.method} ${item.url}`).join('\n'))
-  return `${network.length}건 모두 이 사이트의 GET·HEAD`
+  return `${network.length - blocked.length}건 모두 이 사이트의 GET·HEAD${blocked.length ? `, 보안 정책이 막은 외부 요청 ${blocked.length}건(${[...new Set(blocked.map((item) => new URL(item.url).host))].join(', ')})` : ''}`
 })
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} 통과`)
