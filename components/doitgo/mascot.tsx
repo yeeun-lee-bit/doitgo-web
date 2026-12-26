@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** 두잇고의 콧수염 종이 캐릭터. 파비콘(public/icon.svg)과 같은 그림입니다. */
+/** 두잇고의 콧수염 종이 캐릭터. 기존 파비콘을 기반으로 간결하게 표현한 화면용 그림입니다. */
 export function Mascot({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 64 64" className={cn('shrink-0', className)}>
@@ -15,12 +15,12 @@ export function Mascot({ className }: { className?: string }) {
 export function MascotFace({ awake = false }: { awake?: boolean }) {
   return (
     <g fill="#0c0c0c">
-      <circle cx="22" cy="29" r={awake ? 6 : 4.6} className="transition-[r] duration-200" />
-      <circle cx="40" cy="29" r={awake ? 6 : 4.6} className="transition-[r] duration-200" />
+      <circle cx="22" cy="29" r={awake ? 4.5 : 3.6} className="transition-[r] duration-200" />
+      <circle cx="40" cy="29" r={awake ? 4.5 : 3.6} className="transition-[r] duration-200" />
       <path
         className="transition-transform duration-200"
         style={{ transform: awake ? 'translateY(3px)' : undefined }}
-        d="M31 41.5c-2.6-4-8.6-4.4-11.2-.6-1.5 2.2-3.6 2.7-6 1.7 1 5.2 5.4 7.6 9.7 7 3.4-.5 5.9-2.2 7.5-4.6 1.6 2.4 4.1 4.1 7.5 4.6 4.3.6 8.7-1.8 9.7-7-2.4 1-4.5.5-6-1.7-2.6-3.8-8.6-3.4-11.2.6z"
+        d="M31 40c-2.9-3.4-7.1-3.8-10.1-.8-1.6 1.5-3.1 2-5 1.3 2 5.6 8.8 7.5 15.1 2.4 6.3 5.1 13.1 3.2 15.1-2.4-1.9.7-3.4.2-5-1.3-3-3-7.2-2.6-10.1.8z"
       />
     </g>
   )

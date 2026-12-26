@@ -98,6 +98,29 @@ await test('홈: 콧수염 아이콘과 상표 표기', async () => {
   expect(!/PAPERLY/i.test(await page.locator('body').innerText()), 'PAPERLY 문구가 남아 있음')
 })
 
+// 실제 화면에서 캐릭터가 업로드 영역을 압도하지 않고 버튼이 잘리는 일이 없는지 확인합니다.
+await test('홈: 마스코트 비중과 파일 선택 영역 (PC·모바일)', async () => {
+  try {
+    for (const [width, height, name] of [[1440, 900, 'desktop'], [390, 844, 'mobile']]) {
+      await page.setViewportSize({ width, height })
+      await page.goto(base)
+      const panel = page.locator('[data-hero-drop]')
+      await panel.waitFor()
+      const mascot = panel.locator(':scope > svg')
+      const box = await mascot.boundingBox()
+      const upload = await panel.boundingBox()
+      expect(box && box.width >= 50 && box.width <= 65, '마스코트 크기가 작아지지 않음')
+      expect(upload && box.width <= upload.width * 0.25, '마스코트 비중이 큼')
+      expect(await panel.locator('input[type=file]').count() === 1, '파일 선택 기능이 없음')
+      expect(await mascot.locator('path[d^="M31 40c-2.9"]').count() === 1, '간결한 콧수염 미반영')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '가로 화면 넘침')
+      await page.screenshot({ path: `${out}/home-mascot-${name}.png` })
+    }
+  } finally {
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+})
+
 const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
 const textOf = async (bytes) => {
   const doc = await getDocument({ data: new Uint8Array(bytes), verbosity: 0, standardFontDataUrl: 'node_modules/pdfjs-dist/standard_fonts/' }).promise

@@ -34,7 +34,7 @@ export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: stri
     <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="page-shell flex h-16 items-center gap-4 lg:gap-6">
         <span className="flex items-center gap-2">
-          <Mascot className="size-7" />
+          <Mascot className="size-6" />
           <Wordmark className="text-[20px]" href={localized('/', locale)} />
         </span>
 
@@ -107,8 +107,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
       <div className="page-shell pt-14 lg:pt-20">
         <div className="grid gap-12 pb-14 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:gap-20">
           <div>
-            <Mascot className="size-12" />
-            <p className="mt-5 text-[26px] font-bold leading-[1.1] tracking-[-0.05em]">Do it. On the go.</p>
+            <div className="flex items-center gap-3">
+              <Mascot className="size-7" />
+              <p className="text-[24px] font-bold leading-[1.1] tracking-[-0.05em]">Do it. On the go.</p>
+            </div>
             <p className="mt-4 max-w-xs text-pretty text-[14px] leading-relaxed text-background/70">
               {t('PDF 편집, 서명, 변환, 제출 전 검증을 브라우저 안에서 끝내는 문서 작업 도구입니다.')}
             </p>
