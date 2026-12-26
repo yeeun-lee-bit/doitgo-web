@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LoaderCircle } from 'lucide-react'
-import { MascotFace } from '@/components/doitgo/mascot'
+import { Mascot } from '@/components/doitgo/mascot'
 import { OPEN_ACCEPT, useOpenDocument } from '@/components/doitgo/use-open-document'
 import { openTarget } from '@/lib/open'
 import { cn } from '@/lib/utils'
 import { tr, type Locale } from '@/lib/i18n'
 
-/** 첫 화면의 파일 놓는 자리. 캐릭터의 몸이 곧 종이이고, 화면 어디에 놓아도 받습니다. */
+/** 첫 화면의 파일 놓는 자리. 작은 브랜드 캐릭터와 명확한 업로드 영역을 제공합니다. */
 export function HeroDrop({ locale }: { locale: Locale }) {
   const router = useRouter()
   const { element, busy, open } = useOpenDocument(locale)
@@ -62,15 +62,11 @@ export function HeroDrop({ locale }: { locale: Locale }) {
       <label
         data-hero-drop
         className={cn(
-          'group relative flex cursor-pointer flex-col items-center justify-center rounded-[28px] rounded-tr-none border-[3px] border-foreground px-6 pb-8 pt-6 text-center transition-colors focus-within:ring-4 focus-within:ring-ring/25 sm:pb-10 sm:pt-8 lg:min-h-[440px] xl:min-h-[480px]',
-          dragging ? 'bg-muted' : 'bg-background hover:bg-muted/50',
+          'group relative flex cursor-pointer flex-col items-center justify-center min-h-[250px] rounded-xl border border-dashed border-foreground/30 px-6 py-7 text-center transition-colors focus-within:ring-4 focus-within:ring-ring/25 sm:min-h-[280px] sm:px-8 lg:min-h-[320px] xl:min-h-[340px]',
+          dragging ? 'border-foreground bg-muted' : 'bg-muted/35 hover:border-foreground/60 hover:bg-muted/60',
           working && 'pointer-events-none',
         )}
       >
-        {/* 접힌 귀퉁이: 캐릭터의 모자이자 종이의 표시 */}
-        <span aria-hidden="true" className="absolute -right-[3px] -top-[3px] block size-14 bg-background sm:size-20">
-          <svg viewBox="0 0 80 80" className="size-full"><path d="M1.5 1.5v65a12 12 0 0 0 12 12h65z" fill="#0c0c0c" stroke="#0c0c0c" strokeWidth="3" strokeLinejoin="round" /></svg>
-        </span>
         <input
           ref={input}
           type="file"
@@ -82,8 +78,8 @@ export function HeroDrop({ locale }: { locale: Locale }) {
             event.target.value = ''
           }}
         />
-        <svg aria-hidden="true" viewBox="12 20 38 32" className="h-24 w-auto sm:h-32 xl:h-40"><MascotFace awake={dragging || working} /></svg>
-        <span className="mt-5 block text-[19px] font-bold tracking-[-0.03em] sm:text-[22px]">
+        <Mascot className="size-14 sm:size-16" />
+        <span className="mt-4 block text-[19px] font-bold tracking-[-0.03em] sm:text-[22px]">
           {working ? t('문서를 여는 중입니다') : dragging ? t('여기에 놓으세요') : t('문서를 끌어다 놓으세요')}
         </span>
         <span className="mt-1.5 block text-pretty text-[14px] leading-relaxed text-muted-foreground">
