@@ -17,15 +17,19 @@ import { pdfBlobFromBytes, saveOutputDocument } from '@/lib/documents'
 import { formatRelative } from '@/lib/format'
 import { describePdfError } from '@/lib/pdf/pdfjs'
 import { usePdfIntake } from '@/components/pdf/use-pdf-intake'
+import { TOOLS } from '@/lib/tools'
 import { tr } from '@/lib/i18n'
 
-function IntakeScreen() {
+function IntakeScreen({ tool }: { tool: string | null }) {
   const router = useRouter()
   const { toast } = useToast()
   const { data: documents } = useDocuments()
   const [busy, setBusy] = useState(false)
   const { element: passwordPrompt, prepare } = usePdfIntake()
 
+  // 메뉴에서 고른 기능(글자 수정, 가림 등)은 파일을 연 뒤에도 이어집니다.
+  const suffix = tool ? `&tool=${encodeURIComponent(tool)}` : ''
+  const linked = TOOLS.find((item) => item.href === `/editor?tool=${tool}`)
   const recent = (documents ?? [])
     .filter((item) => item.mime === 'application/pdf' || item.name.toLowerCase().endsWith('.pdf'))
     .slice(0, 3)
@@ -59,7 +63,7 @@ function IntakeScreen() {
           detail: tr("PDF {0}페이지", [info.pageCount]),
         },
       })
-      router.replace(`/editor?doc=${saved.id}`)
+      router.replace(`/editor?doc=${saved.id}${suffix}`)
     } catch (error) {
       console.error('[DOITGO] editor open failed', error)
       toast({
@@ -102,12 +106,11 @@ function IntakeScreen() {
 
       <main className="page-shell grid w-full flex-1 items-center gap-12 py-12 lg:grid-cols-12 lg:gap-16 lg:py-16">
         <div className="lg:col-span-6">
-          <p className="eyebrow">PDF Editor</p>
           <h1 className="mt-4 text-balance text-[38px] font-extrabold leading-[1.04] tracking-[-0.045em] sm:text-[52px]">
-            {tr("PDF 편집")}
+            {linked ? tr(linked.label) : tr("PDF 편집")}
           </h1>
           <p className="mt-5 max-w-lg text-pretty text-[15px] leading-relaxed text-muted-foreground">
-            {tr("PDF를 열면 페이지 순서 정리와 텍스트·서명 배치를 바로 시작할 수 있습니다. 파일은 서버로 전송되지 않습니다.")}
+            {linked ? tr("{0}. PDF를 열면 이 도구가 골라진 상태로 시작합니다.", [tr(linked.description)]) : tr("PDF를 열면 페이지 순서 정리와 텍스트·서명 배치를 바로 시작할 수 있습니다. 파일은 서버로 전송되지 않습니다.")}
           </p>
 
           <div className="mt-8 max-w-xl">
@@ -142,7 +145,7 @@ function IntakeScreen() {
                 {recent.map((item) => (
                   <li key={item.id}>
                     <Link
-                      href={`/editor?doc=${item.id}`}
+                      href={`/editor?doc=${item.id}${suffix}`}
                       className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <span className="min-w-0 truncate text-sm font-medium">{item.name}</span>
@@ -209,7 +212,7 @@ export function EditorView() {
     }
   }, [doc])
 
-  if (!docId) return <IntakeScreen />
+  if (!docId) return <IntakeScreen tool={toolParam} />
 
   if (isLoading && !doc) return <LoadingShell message={tr("문서를 불러오는 중")} />
 

@@ -1,14 +1,15 @@
 import Link from 'next/link'
-import { ArrowUpRight, Languages } from 'lucide-react'
+import { Languages } from 'lucide-react'
 import { SiteMenu } from '@/components/marketing/site-menu'
+import { ToolsMenu } from '@/components/marketing/tools-menu'
+import { Mascot } from '@/components/doitgo/mascot'
 import { Wordmark } from '@/components/doitgo/wordmark'
-import { toolNav } from '@/lib/nav'
+import { TOOL_CATEGORIES, TOOLS, type ToolCategory } from '@/lib/tools'
 import { tr, type Locale } from '@/lib/i18n'
 import { localized } from '@/lib/site/config'
 import { UI } from '@/lib/site/content'
 
-const focusRing =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded-[3px]'
+const focusRing = 'rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
 function sectionHref(path: string, locale: Locale, hash: string) {
   return path === '/' ? hash : `${localized('/', locale)}${hash}`
@@ -17,51 +18,62 @@ function sectionHref(path: string, locale: Locale, hash: string) {
 export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: string }) {
   const other: Locale = locale === 'ko' ? 'en' : 'ko'
   const t = (text: string, args?: unknown[]) => tr(text, args, locale)
-  const links = [
-    { href: sectionHref(path, locale, '#tools'), label: t('기능') },
-    { href: sectionHref(path, locale, '#editor'), label: t('편집 화면') },
-    { href: sectionHref(path, locale, '#how'), label: t('이용 방법') },
-    { href: sectionHref(path, locale, '#privacy'), label: t('개인정보') },
-    { href: sectionHref(path, locale, '#faq'), label: 'FAQ' },
-    { href: localized('/guide', locale), label: t('사용 가이드') },
+  const direct = [
+    { href: '/editor', label: t('PDF 편집') },
+    { href: '/app/convert', label: t('변환') },
+    { href: '/app/hwp', label: t('한글 문서') },
+    { href: '/app/sheet', label: 'Excel' },
   ]
+  const more = [
+    { href: localized('/guide', locale), label: t('사용 가이드') },
+    { href: sectionHref(path, locale, '#scope'), label: t('지원 범위') },
+  ]
+  const link = `h-10 items-center whitespace-nowrap px-3 text-[15px] transition-colors hover:bg-muted ${focusRing}`
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur">
-      <div className="page-shell flex h-16 items-center justify-between gap-5">
-        <Wordmark className="text-[19px]" href={localized('/', locale)} />
+    <header className="sticky top-0 z-50 border-b border-border bg-background">
+      <div className="page-shell flex h-16 items-center gap-4 lg:gap-6">
+        <span className="flex items-center gap-2">
+          <Mascot className="size-7" />
+          <Wordmark className="text-[20px]" href={localized('/', locale)} />
+        </span>
 
-        <nav aria-label={t('주요 메뉴')} className="hidden items-center gap-7 lg:flex">
-          {links.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className={`text-[14px] text-muted-foreground transition-colors hover:text-foreground ${focusRing}`}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav aria-label={t('주요 메뉴')} className="hidden flex-1 items-center lg:flex">
+          <ToolsMenu locale={locale} />
+          {direct.map((item) => <Link key={item.href} href={item.href} className={`inline-flex ${link}`}>{item.label}</Link>)}
+          <span aria-hidden="true" className="mx-2 h-4 w-px bg-border" />
+          {more.map((item, index) => <Link key={item.href} href={item.href} className={`${index === 0 ? 'inline-flex' : 'hidden xl:inline-flex'} ${link} text-muted-foreground hover:text-foreground`}>{item.label}</Link>)}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <a
             href={localized(path, other)}
             hrefLang={other}
             lang={other}
             aria-label={other === 'en' ? 'EN — Switch to English' : '한국어 — 한국어로 바꾸기'}
-            className={`inline-flex h-9 items-center gap-1.5 border border-border px-2.5 max-lg:h-11 max-lg:px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground ${focusRing}`}
+            className={`inline-flex h-10 items-center gap-1.5 px-2.5 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-lg:h-11 max-lg:px-3 ${focusRing}`}
           >
-            <Languages aria-hidden="true" className="size-3.5" />
+            <Languages aria-hidden="true" className="size-4" />
             {other === 'en' ? 'EN' : '한국어'}
           </a>
+          <Link href="/app/documents" className={`${link} hidden xl:inline-flex`}>{t('내 문서')}</Link>
           <Link
             href="/app"
-            className={`hidden h-9 items-center gap-1.5 bg-foreground px-3.5 max-lg:h-11 text-[14px] font-semibold text-background transition-opacity hover:opacity-85 sm:inline-flex ${focusRing}`}
+            className={`hidden h-10 items-center bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-85 max-lg:h-11 sm:inline-flex ${focusRing}`}
           >
-            {t('도구 열기')}
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            {t('작업 공간 열기')}
           </Link>
-          <SiteMenu links={[...links, { href: '/app', label: t('도구 열기') }]} label={t('메뉴')} />
+          <SiteMenu
+            label={t('메뉴')}
+            links={[
+              { href: '/app', label: t('작업 공간 열기') },
+              { href: sectionHref(path, locale, '#tools'), label: t('모든 기능') },
+              ...direct,
+              { href: '/app/documents', label: t('내 문서') },
+              ...more,
+              { href: localized('/faq', locale), label: UI.faq[locale] },
+            ]}
+          />
         </div>
       </div>
     </header>
@@ -71,14 +83,11 @@ export function SiteHeader({ locale, path = '/' }: { locale: Locale; path?: stri
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <h2 className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/60">{title}</h2>
-      <ul className="mt-4 grid gap-2.5 max-lg:gap-0">
+      <h2 className="text-[14px] font-semibold">{title}</h2>
+      <ul className="mt-3 grid gap-2 max-lg:gap-0">
         {links.map((link) => (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              className="tap rounded-[2px] text-[14px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
-            >
+          <li key={link.label}>
+            <Link href={link.href} className="tap rounded-[2px] text-[14px] text-background/70 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50">
               {link.label}
             </Link>
           </li>
@@ -90,49 +99,33 @@ function FooterColumn({ title, links }: { title: string; links: { href: string; 
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const t = (text: string, args?: unknown[]) => tr(text, args, locale)
+  const other: Locale = locale === 'ko' ? 'en' : 'ko'
+  const tools = (id: ToolCategory) => TOOLS.filter((tool) => tool.category === id).map((tool) => ({ href: tool.href, label: t(tool.label) }))
+  const title = (id: ToolCategory) => t(TOOL_CATEGORIES.find((group) => group.id === id)!.label)
   return (
     <footer className="bg-foreground text-background">
-      <div className="page-shell pt-16 lg:pt-20">
-        <div className="grid gap-12 pb-14 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-4">
-            <Wordmark className="text-[24px] text-background" href={localized('/', locale)} />
-            <p className="mt-4 font-mono text-[12px] tracking-[0.06em] text-background/60">
-              Do it. On the go.
-            </p>
-            <p className="mt-5 max-w-xs text-pretty text-[14px] leading-relaxed text-background/65">
+      <div className="page-shell pt-14 lg:pt-20">
+        <div className="grid gap-12 pb-14 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:gap-20">
+          <div>
+            <Mascot className="size-12" />
+            <p className="mt-5 text-[26px] font-bold leading-[1.1] tracking-[-0.05em]">Do it. On the go.</p>
+            <p className="mt-4 max-w-xs text-pretty text-[14px] leading-relaxed text-background/70">
               {t('PDF 편집, 서명, 변환, 제출 전 검증을 브라우저 안에서 끝내는 문서 작업 도구입니다.')}
             </p>
-            <Link
-              href="/app"
-              className="mt-7 inline-flex h-11 items-center gap-2 bg-background px-4 text-[14px] font-semibold text-foreground transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
-            >
-              {t('작업 공간 열기')}
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </Link>
           </div>
-
-          <nav aria-label={t('도구')} className="lg:col-span-4">
-            <h2 className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/60">
-              {t('도구')}
-            </h2>
-            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 max-lg:gap-y-0">
-              {toolNav.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="tap rounded-[2px] text-[14px] text-background/65 transition-colors hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50"
-                  >
-                    {t(item.label)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="grid grid-cols-2 gap-8 lg:col-span-4">
+          <nav aria-label={t('사이트 메뉴')} className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+            <FooterColumn title={title('edit')} links={tools('edit')} />
+            <FooterColumn title={title('organize')} links={tools('organize')} />
+            <FooterColumn title={title('convert')} links={tools('convert')} />
+            <div className="grid content-start gap-10">
+              <FooterColumn title={title('office')} links={tools('office')} />
+              <FooterColumn title={title('write')} links={tools('write')} />
+            </div>
             <FooterColumn
-              title={t('안내')}
+              title={t('두잇고')}
               links={[
+                { href: '/app', label: t('작업 공간') },
+                { href: '/app/documents', label: t('내 문서') },
                 { href: localized('/features', locale), label: t('기능별 안내') },
                 { href: localized('/guide', locale), label: UI.guide[locale] },
                 { href: localized('/faq', locale), label: UI.faq[locale] },
@@ -140,24 +133,15 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                 { href: localized('/contact', locale), label: t('문의') },
               ]}
             />
-            <FooterColumn
-              title={t('운영')}
-              links={[
-                { href: localized('/', locale), label: t('홈') },
-                { href: '/app', label: t('작업 공간') },
-                { href: '/app/documents', label: t('내 문서') },
-                { href: '/app/settings', label: t('설정 및 개인정보') },
-                { href: localized('/privacy', locale), label: UI.privacy[locale] },
-                { href: localized('/terms', locale), label: UI.terms[locale] },
-              ]}
-            />
-          </div>
+          </nav>
         </div>
-
-        <div className="flex flex-col gap-3 border-t border-background/15 py-6 text-xs text-background/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>{t('© {0} LY STUDIO · DOITGO. 모든 문서 처리는 이 기기에서 실행됩니다.', [new Date().getFullYear()])}</p>
-          <p className="font-mono text-[12px] tracking-[0.04em]">
-            doitgo.pages.dev
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-background/20 py-6 text-[13px] text-background/65">
+          <p>{t('© {0} LY STUDIO. 문서는 이 기기에서만 처리합니다.', [new Date().getFullYear()])}</p>
+          <p className="flex flex-wrap items-center gap-x-6">
+            {[{ href: localized('/privacy', locale), label: UI.privacy[locale] }, { href: localized('/terms', locale), label: UI.terms[locale] }].map((item) => (
+              <Link key={item.href} href={item.href} className="tap rounded-[2px] hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50">{item.label}</Link>
+            ))}
+            <a href={localized('/', other)} hrefLang={other} lang={other} className="tap rounded-[2px] hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/50">{other === 'en' ? 'English' : '한국어'}</a>
           </p>
         </div>
       </div>

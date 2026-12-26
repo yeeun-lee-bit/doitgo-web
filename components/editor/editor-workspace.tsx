@@ -8,12 +8,13 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
-  FilePenLine,
   Layers,
   LoaderCircle,
   Minus,
   MousePointer2,
   MoveHorizontal,
+  PanelLeft,
+  PanelRight,
   PenLine,
   Plus,
   Redo2,
@@ -30,6 +31,7 @@ import {
 import { EditorCanvas } from '@/components/editor/editor-canvas'
 import { DecorDialog, FindDialog, PreviewDialog } from '@/components/editor/editor-dialogs'
 import { EditorTabs } from '@/components/editor/editor-tabs'
+import { Mascot } from '@/components/doitgo/mascot'
 import { EditorTools } from '@/components/editor/editor-tools'
 import { EditorProperties } from '@/components/editor/editor-properties'
 import { EditorThumbnails } from '@/components/editor/editor-thumbnails'
@@ -40,7 +42,7 @@ import { useSignatures } from '@/lib/data'
 import { downloadBlob, pdfBlobFromBytes, saveOutputDocument, updateOutputDocument } from '@/lib/documents'
 import { exportAndVerify, type EditedOutput } from '@/lib/editor/export'
 import { useEditorStore } from '@/lib/editor/store'
-import type { EditorSnapshot, PageMeta } from '@/lib/editor/types'
+import type { EditorSnapshot, EditorTool, PageMeta } from '@/lib/editor/types'
 import { baseName, formatRelative, uid } from '@/lib/format'
 import { preloadKoreanFonts } from '@/lib/pdf/fonts'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/editor/autosave'
@@ -123,7 +125,7 @@ export function LoadingShell({ message }: { message: string }) {
         >
           
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
-        <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           
           DOITGO Editor
         </span>
@@ -157,7 +159,7 @@ export function ErrorShell({
         >
           
           <ArrowLeft aria-hidden="true" className="size-4" />{tr("내 문서")}</Link>
-        <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           
           DOITGO Editor
         </span>
@@ -199,6 +201,44 @@ const currentState = (): EditorSnapshot => {
 }
 
 const sameState = (a: EditorSnapshot, b: EditorSnapshot) => a.pages === b.pages && a.overlays === b.overlays && a.formValues === b.formValues && a.decor === b.decor
+
+type Panels = { pages: boolean; properties: boolean }
+const PANEL_KEY = 'doitgo.editor.panels'
+
+/** 넓은 화면의 양옆 패널. 접은 상태를 이 브라우저에 기억합니다. */
+function usePanels(): [Panels, (name: keyof Panels) => void] {
+  const [panels, setPanels] = useState<Panels>({ pages: true, properties: true })
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PANEL_KEY) ?? 'null') as Partial<Panels> | null
+      if (saved) setPanels({ pages: saved.pages !== false, properties: saved.properties !== false })
+    } catch {
+      // 기억하지 못해도 편집에는 영향이 없습니다.
+    }
+  }, [])
+  const toggle = (name: keyof Panels) => setPanels((previous) => {
+    const next = { ...previous, [name]: !previous[name] }
+    try {
+      localStorage.setItem(PANEL_KEY, JSON.stringify(next))
+    } catch {
+      // 위와 같습니다.
+    }
+    return next
+  })
+  return [panels, toggle]
+}
+
+function PanelToggle({ side, open, label, onClick }: { side: 'left' | 'right'; open: boolean; label: string; onClick: () => void }) {
+  const Icon = side === 'left' ? PanelLeft : PanelRight
+  return (
+    <button type="button" aria-label={label} title={label} aria-expanded={open} onClick={onClick} className={cn('inline-flex size-7 items-center justify-center rounded-[3px] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40', open ? 'text-foreground' : 'text-muted-foreground')}>
+      <Icon aria-hidden="true" className="size-4" />
+    </button>
+  )
+}
+
+/** 주소의 ?tool= 로 바로 고를 수 있는 도구 */
+const LINKED_TOOLS = ['text', 'edit-text', 'mark', 'redact', 'field-text', 'field-check'] as const
 
 export function EditorWorkspace({
   doc,
@@ -255,6 +295,9 @@ export function EditorWorkspace({
   const setZoom = useEditorStore((state) => state.setZoom)
   const undo = useEditorStore((state) => state.undo)
   const redo = useEditorStore((state) => state.redo)
+
+  const selected = useEditorStore((state) => state.selectedId !== null)
+  const [panels, togglePanel] = usePanels()
 
   const activeIndex = pages.findIndex((page) => page.id === activePageId)
   // 실행 취소로 저장 시점으로 돌아가면 '변경 없음'으로 봅니다.
@@ -418,8 +461,8 @@ export function EditorWorkspace({
 
   useEffect(() => {
     if (!pdfDoc || paramAppliedRef.current || signaturesLoading) return
-    if (toolParam === 'text') {
-      setTool('text')
+    if (toolParam && (LINKED_TOOLS as readonly string[]).includes(toolParam)) {
+      setTool(toolParam as EditorTool)
       paramAppliedRef.current = true
       return
     }
@@ -680,81 +723,27 @@ export function EditorWorkspace({
   const undoDisabled = past.length === 0
   const redoDisabled = future.length === 0
 
-  const toolButtonClass = (active: boolean) =>
-    cn(
-      'inline-flex h-7 items-center gap-1.5 rounded-[2px] px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-40',
-      active ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-    )
-
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-background">
       <h1 className="sr-only">{tr("PDF 편집")} — {doc.name}</h1>
       
-      {/* Desktop top bar */}
-      <header className="hidden h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3.5 lg:flex">
-        
+      {/* 넓은 화면: 문서 이름과 저장 */}
+      <header className="hidden h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-3 lg:flex">
         <Link
           href="/app/documents"
           aria-label={tr("내 문서로 돌아가기")}
           title={tr("내 문서")}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-[3px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
-          
           <ArrowLeft aria-hidden="true" className="size-4" />
         </Link>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-[3px] border border-border bg-background">
-            <FilePenLine aria-hidden="true" className="size-3.5" />
-          </span>
-          <span className="truncate text-[14px] font-medium" title={doc.name}>
-            {doc.name}
-          </span>
-          <span className="hidden shrink-0 rounded-[2px] border border-border px-1.5 py-0.5 font-mono text-[12px] uppercase tracking-[0.1em] text-muted-foreground 2xl:inline">
-            {tr("PDF 편집")}
-          </span>
-        </div>
-        <span aria-hidden="true" className="mx-1 hidden h-5 w-px shrink-0 bg-border xl:block" />
-
-        <div
-          role="group"
-          aria-label={tr("편집 도구")}
-          className="ml-3 flex items-center gap-0.5 rounded-[3px] border border-border p-0.5"
-        >
-          
-          <button
-            type="button"
-            aria-pressed={tool === 'select'}
-            onClick={() => setTool('select')}
-            className={toolButtonClass(tool === 'select')}
-          >
-            
-            <MousePointer2 aria-hidden="true" className="size-3.5" />{tr("선택 도구")}</button>
-          <button
-            type="button"
-            aria-pressed={placingText}
-            onClick={() => setTool(placingText ? 'select' : 'text')}
-            className={toolButtonClass(placingText)}
-          >
-            
-            <Type aria-hidden="true" className="size-3.5" />{tr("텍스트")}</button>
-          <button
-            type="button"
-            aria-pressed={placingSignature}
-            aria-haspopup="dialog"
-            onClick={openSignaturePicker}
-            className={toolButtonClass(placingSignature)}
-          >
-            
-            <PenLine aria-hidden="true" className="size-3.5" />{tr("서명")}</button>
-          <button
-            type="button"
-            onClick={() => imageInputRef.current?.click()}
-            className={toolButtonClass(false)}
-          >
-            
-            <ImagePlus aria-hidden="true" className="size-3.5" />{tr("이미지")}</button>
-        </div>
-
+        <Mascot className="size-6" />
+        <span className="ml-1 min-w-0 truncate text-[15px] font-semibold tracking-[-0.02em]" title={doc.name}>{doc.name}</span>
+        {dirty ? (
+          <span className="ml-2 inline-flex shrink-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />{tr("저장되지 않은 변경")}</span>
+        ) : null}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
         <div className="ml-1 flex items-center gap-0.5">
           
           <button
@@ -780,99 +769,6 @@ export function EditorWorkspace({
             <Redo2 aria-hidden="true" className="size-4" />
           </button>
         </div>
-
-        <div
-          role="group"
-          aria-label={tr("확대 및 축소")}
-          className="ml-1 flex items-center gap-0.5 rounded-[3px] border border-border p-0.5"
-        >
-          
-          <button
-            type="button"
-            aria-label={tr("축소")}
-            onClick={() => setZoom(Math.round((zoom - 0.1) * 10) / 10)}
-            disabled={zoom <= 0.4}
-            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
-          >
-            
-            <Minus aria-hidden="true" className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            title={tr("100%로 맞추기")}
-            aria-label={tr("현재 확대 {0}%, 100%로 맞추기", [zoomPercent])}
-            onClick={() => setZoom(1)}
-            className="min-w-[46px] rounded-[2px] px-1 py-1 font-mono text-[12px] tabular-nums text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            
-            {zoomPercent}%
-          </button>
-          <button
-            type="button"
-            aria-label={tr("확대")}
-            onClick={() => setZoom(Math.round((zoom + 0.1) * 10) / 10)}
-            disabled={zoom >= 2.5}
-            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
-          >
-            
-            <Plus aria-hidden="true" className="size-3.5" />
-          </button>
-          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
-          <button
-            type="button"
-            aria-label={tr("너비에 맞추기")}
-            title={tr("너비에 맞추기")}
-            onClick={() => fitZoom('width')}
-            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <MoveHorizontal aria-hidden="true" className="size-3.5" />
-          </button>
-          <button
-            type="button"
-            aria-label={tr("페이지에 맞추기")}
-            title={tr("페이지에 맞추기")}
-            onClick={() => fitZoom('page')}
-            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <Scan aria-hidden="true" className="size-3.5" />
-          </button>
-        </div>
-
-        <div className="ml-auto flex items-center gap-2">
-          {dirty ? (
-            <span className="hidden items-center gap-1.5 text-[12px] text-muted-foreground sm:inline-flex">
-              
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />{tr("저장되지 않은 변경")}</span>
-          ) : null}
-          <div
-            role="group"
-            aria-label={tr("페이지 이동")}
-            className="hidden items-center gap-0.5 rounded-[3px] border border-border p-0.5 xl:flex"
-          >
-            <button
-              type="button"
-              aria-label={tr("이전 페이지")}
-              title={tr("이전 페이지")}
-              disabled={activeIndex <= 0}
-              onClick={() => goToPage(activeIndex - 1)}
-              className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
-            >
-              <ChevronUp aria-hidden="true" className="size-3.5" />
-            </button>
-            <span className="min-w-[58px] px-1 text-center font-mono text-[12px] tabular-nums text-muted-foreground">
-              {tr("{0} / {1} 페이지", [activeIndex >= 0 ? activeIndex + 1 : 1, pages.length])}
-            </span>
-            <button
-              type="button"
-              aria-label={tr("다음 페이지")}
-              title={tr("다음 페이지")}
-              disabled={activeIndex < 0 || activeIndex >= pages.length - 1}
-              onClick={() => goToPage(activeIndex + 1)}
-              className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
-            >
-              <ChevronDown aria-hidden="true" className="size-3.5" />
-            </button>
-          </div>
           <Button
             type="button"
             variant="outline"
@@ -888,7 +784,7 @@ export function EditorWorkspace({
             ) : (
               <Download aria-hidden="true" className="size-3.5" />
             )}
-            <span className="hidden 2xl:inline">{downloading ? tr("내려받는 중") : tr("내려받기")}</span>
+            <span className="hidden xl:inline">{downloading ? tr("내려받는 중") : tr("내려받기")}</span>
           </Button>
           <Button
             type="button"
@@ -908,7 +804,17 @@ export function EditorWorkspace({
         </div>
       </header>
 
-      <EditorTools variant="bar" docName={doc.name} exportBytes={exportBytes} previewing={previewing} onDecor={() => setDecorOpen(true)} onFind={() => setFindOpen(true)} onPreview={() => void openPreview()} />
+      {/* 넓은 화면: 도구 모음 */}
+      <EditorTools
+        variant="bar"
+        lead={[
+          { label: tr("선택 도구"), icon: MousePointer2, active: tool === 'select', onClick: () => setTool('select'), title: tr("요소를 고르고 옮깁니다") },
+          { label: tr("텍스트"), icon: Type, active: placingText, onClick: () => setTool(placingText ? 'select' : 'text'), title: tr("문서에 새 글자를 놓습니다") },
+          { label: tr("서명"), icon: PenLine, active: placingSignature, onClick: openSignaturePicker, title: tr("저장한 서명을 문서에 놓습니다"), popup: true },
+          { label: tr("이미지"), icon: ImagePlus, onClick: () => imageInputRef.current?.click(), title: tr("사진이나 도장 이미지를 놓습니다") },
+        ]}
+        docName={doc.name} exportBytes={exportBytes} previewing={previewing} onDecor={() => setDecorOpen(true)} onFind={() => setFindOpen(true)} onPreview={() => void openPreview()}
+      />
 
       {/* Mobile top bar */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-2 lg:hidden">
@@ -975,7 +881,7 @@ export function EditorWorkspace({
         
         <aside
           aria-label={tr("페이지 목록")}
-          className="hidden w-[144px] shrink-0 border-r border-border bg-muted/30 lg:block"
+          className={cn('hidden w-[168px] shrink-0 border-r border-border bg-background', panels.pages && 'lg:block')}
         >
           
           <EditorThumbnails
@@ -1014,11 +920,104 @@ export function EditorWorkspace({
 
         <aside
           aria-label={tr("속성")}
-          className="hidden w-[272px] shrink-0 border-l border-border bg-background lg:block"
+          className={cn('hidden w-[288px] shrink-0 border-l border-border bg-background', (panels.properties || selected) && 'lg:block')}
         >
           
           <EditorProperties onOpenSignaturePicker={openSignaturePicker} />
         </aside>
+      </div>
+
+      {/* 넓은 화면: 쪽 이동과 확대 */}
+      <div role="group" aria-label={tr("상태 표시줄")} className="hidden h-10 shrink-0 items-center gap-2 border-t border-border bg-background px-2 lg:flex">
+        <PanelToggle side="left" open={panels.pages} label={panels.pages ? tr("페이지 목록 접기") : tr("페이지 목록 펴기")} onClick={() => togglePanel('pages')} />
+          <div
+            role="group"
+            aria-label={tr("페이지 이동")}
+            className="flex items-center gap-0.5"
+          >
+            <button
+              type="button"
+              aria-label={tr("이전 페이지")}
+              title={tr("이전 페이지")}
+              disabled={activeIndex <= 0}
+              onClick={() => goToPage(activeIndex - 1)}
+              className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
+            >
+              <ChevronUp aria-hidden="true" className="size-3.5" />
+            </button>
+            <span className="min-w-[58px] px-1 text-center font-mono text-[12px] tabular-nums text-muted-foreground">
+              {tr("{0} / {1} 페이지", [activeIndex >= 0 ? activeIndex + 1 : 1, pages.length])}
+            </span>
+            <button
+              type="button"
+              aria-label={tr("다음 페이지")}
+              title={tr("다음 페이지")}
+              disabled={activeIndex < 0 || activeIndex >= pages.length - 1}
+              onClick={() => goToPage(activeIndex + 1)}
+              className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
+            >
+              <ChevronDown aria-hidden="true" className="size-3.5" />
+            </button>
+          </div>
+        <div className="ml-auto flex items-center gap-2">
+        <div
+          role="group"
+          aria-label={tr("확대 및 축소")}
+          className="flex items-center gap-0.5"
+        >
+          
+          <button
+            type="button"
+            aria-label={tr("축소")}
+            onClick={() => setZoom(Math.round((zoom - 0.1) * 10) / 10)}
+            disabled={zoom <= 0.4}
+            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
+          >
+            
+            <Minus aria-hidden="true" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            title={tr("100%로 맞추기")}
+            aria-label={tr("현재 확대 {0}%, 100%로 맞추기", [zoomPercent])}
+            onClick={() => setZoom(1)}
+            className="min-w-[46px] rounded-[2px] px-1 py-1 font-mono text-[12px] tabular-nums text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            
+            {zoomPercent}%
+          </button>
+          <button
+            type="button"
+            aria-label={tr("확대")}
+            onClick={() => setZoom(Math.round((zoom + 0.1) * 10) / 10)}
+            disabled={zoom >= 2.5}
+            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-35"
+          >
+            
+            <Plus aria-hidden="true" className="size-3.5" />
+          </button>
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+          <button
+            type="button"
+            aria-label={tr("너비에 맞추기")}
+            title={tr("너비에 맞추기")}
+            onClick={() => fitZoom('width')}
+            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            <MoveHorizontal aria-hidden="true" className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={tr("페이지에 맞추기")}
+            title={tr("페이지에 맞추기")}
+            onClick={() => fitZoom('page')}
+            className="inline-flex size-7 items-center justify-center rounded-[2px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            <Scan aria-hidden="true" className="size-3.5" />
+          </button>
+        </div>
+          <PanelToggle side="right" open={panels.properties} label={panels.properties ? tr("속성 패널 접기") : tr("속성 패널 펴기")} onClick={() => togglePanel('properties')} />
+        </div>
       </div>
 
       {/* Mobile bottom toolbar */}

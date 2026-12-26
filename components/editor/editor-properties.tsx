@@ -510,7 +510,7 @@ function PropertiesBody({
           
           <p className="text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             {tr("텍스트나 서명 도구를 고른 뒤 문서를 누르면 그 위치에 요소가 배치됩니다. 배치한 요소는 끌어서 옮기고 모서리를 끌어 크기를 바꿉니다.")}</p>
-          <p className="mt-2 font-mono text-[12px] uppercase leading-relaxed tracking-[0.08em] text-muted-foreground">
+          <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
             {tr("Delete 삭제 · Esc 선택 해제 · 방향키 미세 조정")}</p>
         </div>
       </div>
@@ -523,7 +523,7 @@ function PropertiesBody({
       <div className="flex items-center justify-between">
         
         <p className="text-sm font-semibold">{overlay.type === 'text' ? (overlay.replaces ? tr("본문 수정") : tr("텍스트")) : overlay.type === 'signature' ? tr("서명") : overlay.type === 'mark' ? tr("표시") : overlay.type === 'redact' ? tr("개인정보 가림") : tr("입력 칸")}</p>
-        <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           
           {overlay.pageId === activePageId || !activePageId
             ? tr("페이지 {0}", [Math.max(activeIndex, 0) + 1])

@@ -17,7 +17,7 @@ const ctaSecondary =
 const linkClass =
   'rounded-[2px] text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
-const eyebrowClass = 'font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground'
+const eyebrowClass = 'text-[12px] text-muted-foreground'
 
 function Breadcrumb({ locale, path, current }: { locale: Locale; path: string; current: string }) {
   const t = (text: string) => tr(text, undefined, locale)
@@ -94,22 +94,18 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
           })),
         }}
       />
-      <p className={eyebrowClass}>Features</p>
       <h1 className={h1}>{t('기능별 안내')}</h1>
       <p className={lead}>
         {t('DOITGO가 실제로 지원하는 작업과 지원하지 않는 범위를 기능별로 정리했습니다. 각 문서에서 사용 방법과 한계를 확인하세요.')}
       </p>
 
-      <ul className="mt-12 border-t border-foreground">
-        {FEATURES.map((feature, index) => (
+      <ul className="mt-10 grid border-t border-foreground lg:grid-cols-2 lg:gap-x-14">
+        {FEATURES.map((feature) => (
           <li key={feature.slug} className="border-b border-border">
             <Link
               href={localized(`/features/${feature.slug}`, locale)}
-              className="group grid gap-2 py-5 transition-colors sm:grid-cols-[3rem_minmax(0,1fr)_2rem] sm:items-start sm:gap-4"
+              className="group grid h-full gap-2 py-5 transition-colors sm:grid-cols-[minmax(0,1fr)_2rem] sm:items-start sm:gap-4"
             >
-              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <span className="min-w-0">
                 <span className="block text-[20px] font-semibold tracking-[-0.03em] group-hover:underline group-hover:underline-offset-4">
                   {feature.name[locale]}
@@ -247,7 +243,6 @@ export function FaqPage({ locale }: { locale: Locale }) {
           })),
         }}
       />
-      <p className={eyebrowClass}>FAQ</p>
       <h1 className={h1}>{UI.faq[locale]}</h1>
       <p className={lead}>
         {t('DOITGO의 저장 방식, 지원 기능과 한계를 정리했습니다. 더 궁금한 점은 문의에서 알려 주세요.')}
@@ -269,7 +264,6 @@ export function GuidePage({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   return (
     <MarketingShell locale={locale} path="/guide">
-      <p className={eyebrowClass}>Guide</p>
       <h1 className={h1}>{locale === 'ko' ? 'DOITGO 사용 가이드' : 'DOITGO guides'}</h1>
       <p className={lead}>
         {locale === 'ko'
@@ -278,12 +272,9 @@ export function GuidePage({ locale }: { locale: Locale }) {
       </p>
 
       <nav aria-label={t('가이드 목록')} className="mt-10 border-t border-foreground">
-        {FEATURES.map((f, index) => (
+        {FEATURES.map((f) => (
           <section key={f.slug} className="grid gap-4 border-b border-border py-6 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-4">
-              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <h2 id={`guide-${f.slug}`} className="mt-2 text-[19px] font-semibold tracking-[-0.025em]">
                 <Link className={linkClass} href={localized(`/features/${f.slug}`, locale)}>
                   {f.name[locale]}
@@ -318,7 +309,6 @@ export function BetaPage({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   return (
     <MarketingShell locale={locale} path="/beta">
-      <p className={eyebrowClass}>Beta</p>
       <h1 className={h1}>{locale === 'ko' ? 'DOITGO 베타 테스터 모집' : 'Help test DOITGO'}</h1>
       <p className={lead}>
         {locale === 'ko'
@@ -368,7 +358,6 @@ export function ContactPage({ locale }: { locale: Locale }) {
           inLanguage: locale,
         }}
       />
-      <p className={eyebrowClass}>Contact</p>
       <h1 className={h1}>{t('문의')}</h1>
       <p className={lead}>
         {t('DOITGO 사용 중 막힌 점이나 개선 의견을 알려 주세요. 문서 내용은 보내지 마시고, 상황만 간단히 적어 주세요.')}

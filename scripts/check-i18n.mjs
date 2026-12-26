@@ -19,7 +19,7 @@ for (const file of ['app', 'components', 'lib', 'hooks'].flatMap(walk)) {
   ;(function visit(node) {
     let key
     if (ts.isCallExpression(node) && /^(tr|t)$/.test(node.expression.getText()) && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) key = node.arguments[0].text
-    if (file === join('lib', 'nav.ts') && ts.isPropertyAssignment(node) && /^(label|description)$/.test(node.name.getText()) && ts.isStringLiteral(node.initializer)) key = node.initializer.text
+    if ((file === join('lib', 'nav.ts') || file === join('lib', 'tools.ts')) && ts.isPropertyAssignment(node) && /^(label|description)$/.test(node.name.getText()) && ts.isStringLiteral(node.initializer)) key = node.initializer.text
     if (key && /[가-힣]/.test(key) && !known.has(key)) missing.push(`${file}: ${key}`)
     ts.forEachChild(node, visit)
   })(parse(file))

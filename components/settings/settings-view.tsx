@@ -253,7 +253,6 @@ export function SettingsView() {
     <div>
       
       <PageHeader
-        eyebrow="Settings"
         title={tr("설정 및 개인정보")}
         description={tr("저장 공간과 작업 환경, 개인정보 처리 방식을 관리합니다. DOITGO는 파일을 서버로 전송하지 않습니다.")}
       />
@@ -263,8 +262,6 @@ export function SettingsView() {
         <div className="space-y-10 lg:col-span-7">
           
           <section aria-labelledby="settings-privacy">
-            
-            <p className="eyebrow">Privacy</p>
             <h2
               id="settings-privacy"
               className="mt-2 text-[20px] font-bold tracking-[-0.03em]"
@@ -303,8 +300,6 @@ export function SettingsView() {
           </section>
 
           <section aria-labelledby="settings-work">
-            
-            <p className="eyebrow">Preferences</p>
             <h2 id="settings-work" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("작업 환경")}</h2>
               <RegionalSettings />
@@ -326,8 +321,6 @@ export function SettingsView() {
           </section>
 
           <section aria-labelledby="settings-data">
-            
-            <p className="eyebrow">Data</p>
             <h2 id="settings-data" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("데이터 관리")}</h2>
             <div className="mt-4 rounded-[4px] border border-border p-4 sm:p-5">
@@ -405,8 +398,6 @@ export function SettingsView() {
         <aside className="space-y-8 lg:col-span-5">
           
           <section aria-labelledby="settings-storage">
-            
-            <p className="eyebrow">Storage</p>
             <h2 id="settings-storage" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("저장 공간")}</h2>
             <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">
@@ -445,8 +436,6 @@ export function SettingsView() {
           </section>
 
           <section aria-labelledby="settings-about">
-            
-            <p className="eyebrow">About</p>
             <h2 id="settings-about" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("DOITGO 정보")}</h2>
             <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { DecorFields, emptyDecor } from '@/components/editor/editor-dialogs'
 import { FileDrop } from '@/components/doitgo/file-drop'
@@ -27,7 +28,8 @@ type Item = { id: string; file: File; state: 'ready' | 'working' | 'done' | 'err
 export function BatchView() {
   const { toast } = useToast()
   const { element: passwordPrompt, withPassword } = usePasswordPrompt()
-  const [job, setJob] = useState<Job>('compress')
+  const wanted = useSearchParams().get('job')
+  const [job, setJob] = useState<Job>(wanted === 'decor' || wanted === 'ocr' ? wanted : 'compress')
   const [level, setLevel] = useState<CompressLevel>('normal')
   const [decor, setDecor] = useState<PageDecor>(emptyDecor)
   const [items, setItems] = useState<Item[]>([])
@@ -111,7 +113,7 @@ export function BatchView() {
   return (
     <div>
       {passwordPrompt}
-      <PageHeader eyebrow="Batch" title={tr("일괄 처리")} description={tr("여러 PDF에 같은 작업을 한 번에 적용합니다. 원본 파일은 바꾸지 않고 결과만 내 문서에 저장합니다.")} />
+      <PageHeader title={tr("일괄 처리")} description={tr("여러 PDF에 같은 작업을 한 번에 적용합니다. 원본 파일은 바꾸지 않고 결과만 내 문서에 저장합니다.")} />
       <div className="mt-8 max-w-4xl">
         <Segmented<Job>
           ariaLabel={tr("할 작업")}

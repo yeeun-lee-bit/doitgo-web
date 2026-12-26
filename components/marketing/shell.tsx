@@ -13,7 +13,7 @@ export function MarketingShell({
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader locale={locale} path={path} />
-      <main className="mx-auto w-full max-w-[1040px] flex-1 px-5 py-12 sm:px-8 lg:py-16">{children}</main>
+      <main className="page-shell flex-1 py-10 lg:py-16">{children}</main>
       <SiteFooter locale={locale} />
     </div>
   )

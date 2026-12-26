@@ -225,7 +225,11 @@ export function OrganizeView() {
   const { toast } = useToast()
   const { data: storedDoc } = useStoredDocument(docId)
 
-  const [mode, setMode] = useState<OrganizeMode>(docId ? 'extract' : 'merge')
+  const [mode, setMode] = useState<OrganizeMode>(() => {
+    const wanted = searchParams.get('mode')
+    if (wanted === 'merge' || wanted === 'split' || wanted === 'extract' || wanted === 'rotate') return wanted
+    return docId ? 'extract' : 'merge'
+  })
   const [busy, setBusy] = useState(false)
   const { element: passwordPrompt, prepare } = usePdfIntake()
   const [progress, setProgress] = useState<string | null>(null)
@@ -683,7 +687,6 @@ export function OrganizeView() {
       {passwordPrompt}
       
       <PageHeader
-        eyebrow="Organize"
         title={tr("페이지 정리")}
         description={tr("PDF를 병합하거나 나누고, 필요한 페이지만 추출하고, 방향이 잘못된 페이지를 회전합니다. 모든 처리는 브라우저 안에서 실행됩니다.")}
       />
@@ -712,7 +715,7 @@ export function OrganizeView() {
             <div className="flex items-baseline justify-between gap-3">
               
               <h2 className="text-[15px] font-semibold">{tr("PDF 병합")}</h2>
-              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 
                 {mergeFiles.length} files
               </span>
@@ -819,7 +822,7 @@ export function OrganizeView() {
                 
                 {mode === 'split' ? tr("PDF 분할") : mode === 'extract' ? tr("페이지 추출") : tr("페이지 회전")}
               </h2>
-              <span className="font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 
                 {source ? `${source.pageCount} pages` : 'PDF'}
               </span>

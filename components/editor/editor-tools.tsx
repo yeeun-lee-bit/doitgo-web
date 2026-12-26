@@ -20,12 +20,18 @@ import { encryptPdf } from '@/lib/pdf/qpdf'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
+const RIBBON = 'inline-flex h-12 min-w-[46px] shrink-0 xl:min-w-[52px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-[4px] px-1 text-[12px] xl:px-1.5 font-medium leading-none tracking-[-0.02em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+
 type Job = 'ocr' | 'compress' | 'lock'
 
+export type ToolButton = { label: string; icon: typeof Check; onClick: () => void; active?: boolean; title: string; popup?: boolean }
+
 export function EditorTools({
-  variant, docName, exportBytes, onDecor, onFind, onPreview, onDone, previewing,
+  variant, lead = [], docName, exportBytes, onDecor, onFind, onPreview, onDone, previewing,
 }: {
   variant: 'bar' | 'sheet'
+  /** 도구 모음 맨 앞에 둘 기본 도구 */
+  lead?: ToolButton[]
   docName: string
   /** 현재 편집 내용을 반영한 PDF */
   exportBytes: () => Promise<Uint8Array>
@@ -49,7 +55,7 @@ export function EditorTools({
     onDone?.()
     action()
   }
-  const groups: { label: string; icon: typeof Check; onClick: () => void; active?: boolean; title: string }[][] = [
+  const groups: ToolButton[][] = [
     [
       { label: tr("본문 수정"), icon: TextCursorInput, onClick: pick('edit-text'), active: tool === 'edit-text', title: tr("원본에 있던 글자를 눌러 고치거나 지웁니다") },
       { label: tr("찾아 바꾸기"), icon: Replace, onClick: run(onFind), title: tr("원본 본문의 글자를 찾아 한 번에 바꿉니다") },
@@ -71,34 +77,27 @@ export function EditorTools({
   return (
     <>
       {variant === 'bar' ? (
-        <div role="toolbar" aria-label={tr("문서 도구")} className="scroll-slim hidden h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-background px-3.5 lg:flex">
-          {groups.map((group, index) => (
-            <div key={index} className="flex items-center gap-0.5 border-r border-border pr-1">
+        <div role="toolbar" aria-label={tr("문서 도구")} className="scroll-slim hidden h-[60px] shrink-0 items-center overflow-x-auto border-b border-border bg-background px-2 lg:flex">
+          {[lead, ...groups].filter((group) => group.length > 0).map((group, index) => (
+            <div key={index} className="flex items-center border-r border-border px-1 first:pl-0 xl:px-1.5">
               {group.map((item) => (
                 <button
                   key={item.label}
                   type="button"
                   title={item.title}
                   aria-pressed={item.active}
+                  aria-haspopup={item.popup ? 'dialog' : undefined}
                   onClick={item.onClick}
-                  className={cn(
-                    'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[2px] px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
-                    item.active ? 'bg-foreground text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  )}
+                  className={cn(RIBBON, item.active ? 'bg-foreground text-background' : 'text-foreground/80 hover:bg-muted hover:text-foreground')}
                 >
-                  <item.icon aria-hidden="true" className="size-3.5" />
+                  <item.icon aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
                   {item.label}
                 </button>
               ))}
             </div>
           ))}
-          <button
-            type="button"
-            onClick={onPreview}
-            disabled={previewing}
-            className="ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-border px-2 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50"
-          >
-            {previewing ? <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" /> : <Eye aria-hidden="true" className="size-3.5" />}
+          <button type="button" onClick={onPreview} disabled={previewing} title={tr("저장될 모습을 원본과 비교합니다")} className={cn(RIBBON, 'ml-1.5 text-foreground/80 hover:bg-muted hover:text-foreground disabled:opacity-50')}>
+            {previewing ? <LoaderCircle aria-hidden="true" className="size-[18px] animate-spin" /> : <Eye aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />}
             {tr("최종 미리보기")}
           </button>
         </div>

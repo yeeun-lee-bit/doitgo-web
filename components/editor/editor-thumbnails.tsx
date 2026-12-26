@@ -118,7 +118,7 @@ export function EditorThumbnails({
                 <p className="text-sm font-medium">
                   {tr("페이지")}{' '}{index + 1}
                   {activePageId === page.id ? (
-                    <span className="ml-2 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
+                    <span className="ml-2 text-[12px] text-muted-foreground">
                       {tr("현재")}</span>
                   ) : null}
                 </p>
@@ -229,12 +229,12 @@ export function EditorThumbnails({
                 <span className="flex justify-center overflow-hidden">
                   
                   {page.blank ? (
-                    <span className="block h-[136px] w-24 bg-background" />
+                    <span className="block h-[170px] w-[120px] bg-background" />
                   ) : meta ? (
                     <PdfThumbnail
                       document={pdfDoc}
                       pageNumber={page.sourceIndex + 1}
-                      width={96}
+                      width={120}
                       rotation={rotation}
                       className={cn(!active && 'opacity-85')}
                     />
