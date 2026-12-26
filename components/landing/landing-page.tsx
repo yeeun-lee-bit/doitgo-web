@@ -21,7 +21,7 @@ function jsonLd(locale: Locale) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'DOITGO', url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
+      { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'LY STUDIO', brand: { '@type': 'Brand', name: 'DOITGO', slogan: 'Do it. On the go.' }, url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
       { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'DOITGO', url: SITE_URL, inLanguage: ['ko', 'en'], publisher: { '@id': `${SITE_URL}/#org` } },
       {
         '@type': 'SoftwareApplication',
@@ -41,15 +41,16 @@ type ScopeStatus = 'support' | 'partial' | 'unsupported'
 
 function scopeRows(t: (text: string) => string): { task: string; detail: string; status: ScopeStatus }[] {
   return [
-    { task: t('PDF 페이지 편집'), detail: t('순서 변경 · 회전 · 삭제, 텍스트와 서명 오버레이 배치'), status: 'support' },
+    { task: t('PDF 편집'), detail: t('본문 글자 수정, 텍스트 · 이미지 · 서명 추가, 양식 입력, 찾아 바꾸기, 쪽 번호 · 워터마크, 영구 가림'), status: 'support' },
     { task: t('서명'), detail: t('직접 그려 저장하고 PDF 위에 배치'), status: 'support' },
     { task: t('PDF 페이지 정리'), detail: t('병합 · 분할 · 추출 · 회전'), status: 'support' },
-    { task: t('파일 변환'), detail: t('이미지 → PDF, PDF → 이미지(ZIP) · 텍스트(TXT)'), status: 'support' },
+    { task: t('PDF · 이미지 · 텍스트 변환'), detail: t('이미지 ↔ PDF, PDF → 텍스트'), status: 'support' },
     { task: t('문서 서식 · 입사지원서'), detail: t('규칙 기반 서식과 입력 정보로 새 PDF 문서를 만듭니다.'), status: 'support' },
-    { task: t('HWPX 문서'), detail: t('구조 검사와 텍스트 추출. 서식과 레이아웃은 보존하지 않습니다.'), status: 'partial' },
-    { task: t('HWP 5.0 문서'), detail: t('헤더와 스트림 구조 검사까지. 편집과 변환은 지원하지 않습니다.'), status: 'partial' },
-    { task: 'HWP → PDF, Office → PDF', detail: t('DOCX · XLSX · PPTX 변환은 아직 지원하지 않습니다.'), status: 'unsupported' },
-    { task: t('OCR · 원본 텍스트 수정'), detail: t('스캔 문서의 글자 인식과 원본 PDF 텍스트 재작성은 지원하지 않습니다.'), status: 'unsupported' },
+    { task: t('문자 인식(OCR) · 압축 · 비밀번호'), detail: t('한국어 · 영어 스캔 문서를 검색되는 PDF로, 이미지 재압축, 암호 설정과 해제'), status: 'support' },
+    { task: t('한글 문서 (HWP · HWPX)'), detail: t('문단과 표 칸의 글자 수정, 확인란 · 서명 · 도장, HWP · HWPX · PDF로 저장. 글꼴과 표 모양 편집은 없습니다.'), status: 'partial' },
+    { task: t('Excel (XLSX)'), detail: t('원본 서식을 지키는 셀 · 수식 · 시트 편집, 정렬 · 필터 · 자료 합치기. 차트와 피벗은 보존만 됩니다.'), status: 'partial' },
+    { task: t('Word · Excel · PowerPoint 변환'), detail: t('내용과 표 구조를 옮기는 변환. 디자인과 쪽 배치는 달라질 수 있습니다.'), status: 'partial' },
+    { task: t('인증서 전자서명 · DRM 문서'), detail: t('신원을 확인하는 전자서명과 보호된 배포용 문서는 다루지 않습니다.'), status: 'unsupported' },
     { task: t('클라우드 동기화 · 공동 편집'), detail: t('문서는 이 기기에만 저장됩니다. 계정과 동기화 기능은 없습니다.'), status: 'unsupported' },
   ]
 }
@@ -66,11 +67,11 @@ function faqs(t: (text: string) => string) {
     },
     {
       question: t('HWP 파일을 PDF로 변환할 수 있나요?'),
-      answer: t('지원하지 않습니다. HWPX는 구조 검사와 텍스트 추출까지 지원하지만, HWP 5.0 바이너리는 헤더와 스트림 구조 검사만 가능합니다. 변환을 지원하는 것처럼 표시하지 않습니다.'),
+      answer: t('네. HWP와 HWPX를 열어 배치를 유지한 PDF로 바꿉니다. 한컴 글꼴이 없는 기기에서는 비슷한 글꼴로 바뀌므로 제출 전에 확인해 주세요. 배포용·DRM 문서는 열 수 없습니다.'),
     },
     {
       question: t('PDF의 원본 글자를 직접 수정할 수 있나요?'),
-      answer: t('아니요. DOITGO의 PDF 편집은 텍스트·서명 오버레이와 페이지 순서·회전·삭제 방식입니다. 원본 텍스트를 다시 쓰는 편집이나 스캔 문서의 글자 인식(OCR)은 아직 지원하지 않습니다.'),
+      answer: t('네. 줄 단위로 원래 글자를 지우고 새 글자를 넣습니다. 원본과 같은 글꼴이 없으면 비슷한 글꼴로 바뀌고, 문단 전체가 자동으로 다시 흐르지는 않습니다. 스캔 문서는 먼저 문자 인식(OCR)을 실행하세요.'),
     },
     {
       question: t('작업한 파일은 어디에 저장되나요?'),
@@ -126,7 +127,7 @@ function Hero({ locale }: { locale: Locale }) {
       <div className="page-shell pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
         <div className="flex items-center justify-between gap-4">
           <p className="eyebrow">DOITGO — PDF &amp; document workspace</p>
-          <p className="hidden font-mono text-[11px] text-muted-foreground md:block">
+          <p className="hidden font-mono text-[12px] text-muted-foreground md:block">
             {t('무료 · 회원가입 없음 · 설치 없음')}
           </p>
         </div>
@@ -134,11 +135,11 @@ function Hero({ locale }: { locale: Locale }) {
         <div className="mt-7 grid gap-8 lg:grid-cols-12 lg:items-end">
           <h1
             id="hero-title"
-            className="text-balance font-extrabold uppercase leading-[0.86] tracking-[-0.055em] text-[clamp(3rem,9.6vw,8.4rem)] lg:col-span-8"
+            className="text-balance font-extrabold leading-[0.86] tracking-[-0.055em] text-[clamp(3rem,9.6vw,8.4rem)] lg:col-span-8"
           >
-            Less paperwork,
+            Do it.
             <br />
-            more life.
+            On the go.
           </h1>
           <div className="lg:col-span-4 lg:pb-2">
             <p className="max-w-[34ch] text-pretty text-[18px] font-medium leading-[1.55] tracking-[-0.02em] sm:text-[21px]">
@@ -161,10 +162,10 @@ function Hero({ locale }: { locale: Locale }) {
         <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-foreground pt-4 lg:mt-12">
           {facts.map((fact) => (
             <div key={fact.label}>
-              <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <dt className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
                 {fact.label}
               </dt>
-              <dd className="mt-1.5 text-[13px] font-semibold sm:text-sm">{fact.value}</dd>
+              <dd className="mt-1.5 text-[14px] font-semibold sm:text-sm">{fact.value}</dd>
             </div>
           ))}
         </dl>
@@ -187,7 +188,7 @@ function Tools({ locale }: { locale: Locale }) {
           label="Tools"
           title={
             <>
-              {t('여덟 개의 도구,')}
+              {t('필요한 문서 도구,')}
               <br />
               {t('하나의 작업 공간.')}
             </>
@@ -205,7 +206,7 @@ function Tools({ locale }: { locale: Locale }) {
                   className="group flex h-full min-h-[188px] flex-col p-5 transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background focus-visible:outline-none lg:p-6"
                 >
                   <span className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] tracking-[0.16em] text-muted-foreground group-hover:text-background/50">
+                    <span className="font-mono text-[12px] tracking-[0.16em] text-muted-foreground group-hover:text-background/50">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <ArrowUpRight
@@ -221,7 +222,7 @@ function Tools({ locale }: { locale: Locale }) {
                       />
                       {t(tool.label)}
                     </span>
-                    <span className="mt-2 block text-pretty text-[13px] leading-relaxed text-muted-foreground group-hover:text-background/65">
+                    <span className="mt-2 block text-pretty text-[14px] leading-relaxed text-muted-foreground group-hover:text-background/65">
                       {t(tool.description)}
                     </span>
                   </span>
@@ -231,8 +232,8 @@ function Tools({ locale }: { locale: Locale }) {
           })}
         </ul>
 
-        <p className="mt-4 text-pretty text-xs leading-relaxed text-muted-foreground">
-          {t('HWP 바이너리 변환과 DOCX·XLSX·PPTX 변환은 지원하지 않습니다.')}{' '}
+        <p className="mt-4 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
+          {t('변환할 때마다 무엇이 유지되고 무엇이 달라지는지 먼저 알려 드립니다.')}{' '}
           <a
             href="#scope"
             className="rounded-[2px] text-foreground underline underline-offset-4 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
@@ -258,7 +259,7 @@ function UploadSection({ locale }: { locale: Locale }) {
       <div className="page-shell py-20 lg:py-24">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
           <div className="lg:col-span-5">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">02 / Start</p>
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">02 / Start</p>
             <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.08] tracking-[-0.04em] sm:text-[44px]">
               {t('파일을 놓으면,')}
               <br />
@@ -273,13 +274,13 @@ function UploadSection({ locale }: { locale: Locale }) {
                   <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                     <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
                   </span>
-                  <span className="text-pretty text-[13.5px] leading-relaxed">{point}</span>
+                  <span className="text-pretty text-[14px] leading-relaxed">{point}</span>
                 </li>
               ))}
             </ul>
             <Link
               href="/app"
-              className="mt-6 inline-flex items-center gap-1.5 rounded-[3px] text-[13px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="mt-6 inline-flex items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               {t('작업 공간 둘러보기')}
               <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -330,16 +331,16 @@ function EditorSection({ locale }: { locale: Locale }) {
                   <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                     <Check aria-hidden="true" className="size-2.5" strokeWidth={3} />
                   </span>
-                  <span className="text-pretty text-[14.5px] leading-relaxed">{capability}</span>
+                  <span className="text-pretty text-[15px] leading-relaxed">{capability}</span>
                 </li>
               ))}
             </ul>
             <div className="mt-6 border-l-2 border-foreground pl-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
                 {t('지원하지 않음')}
               </p>
-              <p className="mt-2 text-pretty text-[13px] leading-relaxed text-muted-foreground">
-                {t('스캔 문서의 글자 인식(OCR), 원본 PDF 텍스트 자체의 편집, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
+              <p className="mt-2 text-pretty text-[14px] leading-relaxed text-muted-foreground">
+                {t('인증서 기반 전자서명, DRM·배포용 문서 열기, 여러 사람이 동시에 편집하는 공동 작업은 지원하지 않습니다.')}
               </p>
             </div>
           </div>
@@ -389,14 +390,14 @@ function How({ locale }: { locale: Locale }) {
         <ol className="mt-12 grid gap-x-8 gap-y-10 border-t-2 border-foreground pt-2 md:grid-cols-3">
           {steps.map((step) => (
             <li key={step.index} className="flex flex-col pt-6">
-              <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">{step.index}</span>
+              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">{step.index}</span>
               <h3 className="mt-3 text-[22px] font-semibold tracking-[-0.03em]">{step.title}</h3>
               <p className="mt-2.5 flex-1 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 {step.description}
               </p>
               <Link
                 href={step.href}
-                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[3px] text-[13px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-[3px] text-[14px] font-semibold underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 {step.linkLabel}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -467,7 +468,7 @@ function Privacy({ locale }: { locale: Locale }) {
           </div>
 
           <div className="lg:col-span-7">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-background/45">
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-background/45">
               {t('DOITGO의 원칙')}
             </p>
             <div className="mt-5 grid gap-8 sm:grid-cols-3">
@@ -508,7 +509,7 @@ function Scope({ locale }: { locale: Locale }) {
           description={t('문서 도구는 무엇을 하지 않는지가 무엇을 하는지만큼 중요합니다. DOITGO의 지원 범위를 그대로 적었습니다.')}
         />
 
-        <div className="mt-12 overflow-x-auto">
+        <div tabIndex={0} role="region" aria-label={t('지원 범위')} className="mt-12 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
           <table className="w-full min-w-[640px] border-collapse text-left">
             <caption className="sr-only">{t('DOITGO 기능별 지원 범위')}</caption>
             <thead>
@@ -522,7 +523,7 @@ function Scope({ locale }: { locale: Locale }) {
               {rows.map((row) => (
                 <tr key={row.task} className="border-b border-border align-top">
                   <th scope="row" className="py-4 pr-6 text-[14px] font-semibold">{row.task}</th>
-                  <td className="py-4 pr-6 text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
+                  <td className="py-4 pr-6 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                     {row.detail}
                   </td>
                   <td className="py-4">
@@ -549,7 +550,7 @@ function Faq({ locale }: { locale: Locale }) {
           <h2 className="mt-5 text-balance text-[32px] font-bold leading-[1.1] tracking-[-0.035em] sm:text-[42px]">
             {t('자주 묻는 것들.')}
           </h2>
-          <p className="mt-4 text-pretty text-[14.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 text-pretty text-[15px] leading-relaxed text-muted-foreground">
             {t('그 밖의 질문은')}{' '}
             <Link
               href={localized('/guide', locale)}
@@ -596,7 +597,7 @@ function FinalCta({ locale }: { locale: Locale }) {
     <section className="border-t border-border">
       <div className="page-shell pb-16 pt-20 lg:pb-20 lg:pt-24">
         <p className="eyebrow">Start now</p>
-        <h2 className="mt-5 max-w-[16ch] text-balance text-[38px] font-extrabold uppercase leading-[0.92] tracking-[-0.05em] sm:text-[64px] lg:text-[84px]">
+        <h2 className="mt-5 max-w-[16ch] text-balance text-[38px] font-extrabold leading-[0.92] tracking-[-0.05em] sm:text-[64px] lg:text-[84px]">
           {t('문서는 이제,')}
           <br />
           {t('브라우저에서 끝냅니다.')}

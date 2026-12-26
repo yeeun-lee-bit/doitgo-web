@@ -5,12 +5,14 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import {
   ArrowDown,
   ArrowUp,
+  Copy,
+  FilePlus2,
   RotateCw,
   Trash2,
 } from 'lucide-react'
 import { PdfThumbnail } from '@/components/pdf/pdf-thumbnail'
 import { useEditorStore } from '@/lib/editor/store'
-import type { PageMeta } from '@/lib/editor/types'
+import type { EditorPage, PageMeta } from '@/lib/editor/types'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
@@ -36,7 +38,7 @@ function ControlButton({
       disabled={disabled}
       className={cn(
         'inline-flex h-7 items-center justify-center gap-1 whitespace-nowrap rounded-[2px] border border-border bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-35',
-        wide ? 'px-1 text-[10.5px] sm:px-2 sm:text-[11px]' : 'w-full',
+        wide ? 'px-1 text-[12px] sm:px-2 sm:text-[12px]' : 'w-full',
       )}
     >
       
@@ -62,6 +64,16 @@ export function EditorThumbnails({
   const movePage = useEditorStore((state) => state.movePage)
   const rotatePage = useEditorStore((state) => state.rotatePage)
   const deletePage = useEditorStore((state) => state.deletePage)
+  const duplicatePage = useEditorStore((state) => state.duplicatePage)
+  const addBlankPage = useEditorStore((state) => state.addBlankPage)
+  const metaOf = (page: EditorPage): PageMeta | undefined => (page.blank ? { ...page.blank, rotate: 0 } : pageMeta[page.sourceIndex])
+  /** 앞 페이지와 같은 크기의 빈 페이지를 뒤에 넣습니다. */
+  const insertBlank = (page: EditorPage) => {
+    const meta = metaOf(page)
+    if (!meta) return
+    const turned = (meta.rotate + page.rotation) % 180 !== 0
+    addBlankPage(page.id, turned ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height })
+  }
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
 
@@ -75,7 +87,7 @@ export function EditorThumbnails({
       <ol className="divide-y divide-border border-y border-border">
         
         {pages.map((page, index) => {
-          const meta = pageMeta[page.sourceIndex]
+          const meta = metaOf(page)
           const rotation = meta ? (((meta.rotate + page.rotation) % 360) + 360) % 360 : 0
           return (
             <li key={page.id} className="flex items-start gap-3 py-3">
@@ -90,7 +102,9 @@ export function EditorThumbnails({
                 )}
               >
                 
-                {meta ? (
+                {page.blank ? (
+                  <span className="block aspect-[210/297] w-full bg-background" />
+                ) : meta ? (
                   <PdfThumbnail
                     document={pdfDoc}
                     pageNumber={page.sourceIndex + 1}
@@ -104,12 +118,12 @@ export function EditorThumbnails({
                 <p className="text-sm font-medium">
                   {tr("페이지")}{' '}{index + 1}
                   {activePageId === page.id ? (
-                    <span className="ml-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="ml-2 font-mono text-[12px] uppercase tracking-wider text-muted-foreground">
                       {tr("현재")}</span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{tr("원본 {0} · 회전 {1}°", [page.sourceIndex + 1, rotation])}</p>
-                <div className="mt-2 grid grid-cols-4 gap-1.5">
+                <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">{page.blank ? tr("새 빈 페이지") : tr("원본 {0} · 회전 {1}°", [page.sourceIndex + 1, rotation])}</p>
+                <div className="mt-2 grid grid-cols-3 gap-1.5">
                   
                   <ControlButton
                     label={tr("페이지 {0} 위로 이동", [index + 1])}
@@ -142,6 +156,10 @@ export function EditorThumbnails({
                   >
                     
                     <Trash2 aria-hidden="true" className="size-3.5" />{tr("삭제")}</ControlButton>
+                  <ControlButton label={tr("페이지 {0} 복제", [index + 1])} onClick={() => duplicatePage(page.id)} wide>
+                    <Copy aria-hidden="true" className="size-3.5" />{tr("복제")}</ControlButton>
+                  <ControlButton label={tr("페이지 {0} 뒤에 빈 페이지 추가", [index + 1])} onClick={() => insertBlank(page)} wide>
+                    <FilePlus2 aria-hidden="true" className="size-3.5" />{tr("빈 쪽")}</ControlButton>
                 </div>
               </div>
             </li>
@@ -157,12 +175,12 @@ export function EditorThumbnails({
       <div className="flex items-center justify-between px-3 pb-2 pt-3.5">
         
         <p className="eyebrow">{tr("페이지")}</p>
-        <span className="font-mono text-[10px] text-muted-foreground">{pages.length}</span>
+        <span className="font-mono text-[12px] text-muted-foreground">{pages.length}</span>
       </div>
       <ol className="scroll-slim flex-1 space-y-3 overflow-y-auto px-3 pb-5">
         
         {pages.map((page, index) => {
-          const meta = pageMeta[page.sourceIndex]
+          const meta = metaOf(page)
           const active = activePageId === page.id
           const rotation = meta ? (((meta.rotate + page.rotation) % 360) + 360) % 360 : 0
           return (
@@ -199,7 +217,7 @@ export function EditorThumbnails({
                 }}
                 onClick={() => navigate(page.id)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={tr("페이지 {0}로 이동. 위아래로 끌어 순서를 바꿀 수 있습니다.", [index + 1])}
+                aria-label={tr("{0} — 페이지로 이동. 위아래로 끌어 순서를 바꿀 수 있습니다.", [index + 1])}
                 className={cn(
                   'flex w-full cursor-grab flex-col items-center rounded-[2px] border p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:cursor-grabbing',
                   active
@@ -210,7 +228,9 @@ export function EditorThumbnails({
                 
                 <span className="flex justify-center overflow-hidden">
                   
-                  {meta ? (
+                  {page.blank ? (
+                    <span className="block h-[136px] w-24 bg-background" />
+                  ) : meta ? (
                     <PdfThumbnail
                       document={pdfDoc}
                       pageNumber={page.sourceIndex + 1}
@@ -220,7 +240,7 @@ export function EditorThumbnails({
                     />
                   ) : null}
                 </span>
-                <span className="mt-1.5 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                <span className="mt-1.5 flex items-center gap-1 font-mono text-[12px] text-muted-foreground">
                   
                   {index + 1}
                   {rotation !== 0 ? <RotateCw aria-hidden="true" className="size-2.5" /> : null}
@@ -228,7 +248,7 @@ export function EditorThumbnails({
               </button>
 
               {active ? (
-                <div className="mt-1.5 grid grid-cols-4 gap-1">
+                <div className="mt-1.5 grid grid-cols-3 gap-1">
                   
                   <ControlButton
                     label={tr("페이지 {0} 위로 이동", [index + 1])}
@@ -260,6 +280,12 @@ export function EditorThumbnails({
                   >
                     
                     <Trash2 aria-hidden="true" className="size-3.5" />
+                  </ControlButton>
+                  <ControlButton label={tr("페이지 {0} 복제", [index + 1])} onClick={() => duplicatePage(page.id)}>
+                    <Copy aria-hidden="true" className="size-3.5" />
+                  </ControlButton>
+                  <ControlButton label={tr("페이지 {0} 뒤에 빈 페이지 추가", [index + 1])} onClick={() => insertBlank(page)}>
+                    <FilePlus2 aria-hidden="true" className="size-3.5" />
                   </ControlButton>
                 </div>
               ) : null}

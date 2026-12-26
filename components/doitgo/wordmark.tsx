@@ -13,11 +13,11 @@ export function Wordmark({
   const content = (
     <>
       <span className="block text-[1em] font-extrabold leading-none tracking-[-0.05em]">
-        DOITGO
+        doitgo.
       </span>
       {showSlogan ? (
-        <span className="mt-[0.45em] block font-mono text-[0.42em] uppercase tracking-[0.16em] text-muted-foreground">
-          Less paperwork, more life.
+        <span className="mt-[0.45em] block font-mono text-[0.42em] tracking-[0.16em] text-muted-foreground">
+          Do it. On the go.
         </span>
       ) : null}
     </>
@@ -32,7 +32,7 @@ export function Wordmark({
       href={href}
       aria-label="DOITGO"
       className={cn(
-        'inline-block rounded-[3px] select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+        'inline-block rounded-[3px] select-none max-lg:inline-flex max-lg:min-h-11 max-lg:flex-col max-lg:justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
         className,
       )}
     >

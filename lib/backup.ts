@@ -5,10 +5,6 @@ import { tr } from '@/lib/i18n'
 
 const MAX_BACKUP = 200 * 1024 * 1024
 
-// 브랜드명 변경 전(PAPERLY)에 만든 백업도 계속 복원할 수 있도록 새 백업에는 기존 식별자를 기록합니다.
-const BACKUP_APP_ID = 'PAPERLY'
-const ACCEPTED_APP_IDS = ['PAPERLY', 'DOITGO']
-
 export async function createBackup(): Promise<Blob> {
   const dump = await exportAll()
   const files: Zippable = {}
@@ -25,12 +21,14 @@ export async function createBackup(): Promise<Blob> {
     return out
   }
   const manifest = {
-    app: BACKUP_APP_ID,
-    version: 1,
+    app: 'DOITGO',
+    version: 2,
     documents: await pack('documents', dump.documents),
     signatures: await pack('signatures', dump.signatures),
     activity: dump.activity,
     settings: dump.settings,
+    folders: dump.folders,
+    versions: await pack('versions', dump.versions),
   }
   files['manifest.json'] = strToU8(JSON.stringify(manifest))
   return new Blob([zipSync(files).slice().buffer], { type: 'application/zip' })
@@ -50,17 +48,13 @@ export async function restoreBackup(file: File): Promise<{ documents: number; si
     throw invalid
   }
   const lists = ['documents', 'signatures', 'activity', 'settings'] as const
-  if (
-    !ACCEPTED_APP_IDS.includes(manifest?.app) ||
-    manifest.version !== 1 ||
-    !lists.every((k) => Array.isArray(manifest[k]))
-  ) {
+  if (!['DOITGO', 'PAPERLY'].includes(manifest?.app) || ![1, 2].includes(manifest.version) || !lists.every((k) => Array.isArray(manifest[k]))) {
     throw invalid
   }
-  const unpack = (items: Packed[]) =>
+  const unpack = (items: Packed[], needsName = true) =>
     items.map(({ path, type, ...rest }) => {
       const data = entries[path]
-      if (!data || typeof rest.id !== 'string' || typeof rest.name !== 'string') throw invalid
+      if (!data || typeof rest.id !== 'string' || (needsName && typeof rest.name !== 'string')) throw invalid
       return { ...rest, blob: new Blob([data.slice().buffer], { type }) }
     })
   if (!manifest.activity.every((a: { id?: unknown }) => typeof a?.id === 'string')) throw invalid
@@ -70,6 +64,9 @@ export async function restoreBackup(file: File): Promise<{ documents: number; si
     signatures: unpack(manifest.signatures),
     activity: manifest.activity,
     settings: manifest.settings,
+    // 이전 버전(PAPERLY) 백업에는 폴더와 버전 기록이 없습니다.
+    folders: Array.isArray(manifest.folders) ? manifest.folders.filter((f: { id?: unknown; name?: unknown }) => typeof f?.id === 'string' && typeof f?.name === 'string') : [],
+    versions: Array.isArray(manifest.versions) ? unpack(manifest.versions, false) : [],
   } as unknown as DataDump
   await importAll(dump)
   return { documents: dump.documents.length, signatures: dump.signatures.length }

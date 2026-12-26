@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, type PDFPage, type RGB } from 'pdf-lib'
-import { embedKoreanFont, normalizePdfText, type EmbeddedFont } from './fonts'
+import { embedTextFont, findMissingCharacters, missingCharactersError, normalizeText, type TextFont } from './fonts'
 import { savePdf } from './optimize'
 import { wrapText } from './text'
 import { tr } from '@/lib/i18n'
@@ -64,7 +64,7 @@ export type GeneratePdfOptions = {
 /** 블록 안의 모든 문자열을 PDF에 쓸 수 있는 형태로 정리하면서 어떤 글자가 쓰이는지 모읍니다. */
 function normalizeStrings<T>(value: T, collect: (text: string) => void): T {
   if (typeof value === 'string') {
-    const text = normalizePdfText(value)
+    const text = normalizeText(value).replace(/\r\n?/g, '\n').replace(/\t/g, '    ')
     collect(text)
     return text as T
   }
@@ -76,11 +76,11 @@ function normalizeStrings<T>(value: T, collect: (text: string) => void): T {
 }
 
 /** 너비를 넘는 한 줄 문구를 말줄임표로 줄입니다. */
-function fitLine(text: string, maxWidth: number, font: EmbeddedFont, size: number): string {
+function fitLine(text: string, maxWidth: number, font: TextFont, size: number): string {
   const line = text.replace(/\s+/g, ' ')
-  if (font.width(line, size) <= maxWidth) return line
+  if (font.widthOfTextAtSize(line, size) <= maxWidth) return line
   const chars = Array.from(line)
-  while (chars.length > 0 && font.width(`${chars.join('')}…`, size) > maxWidth) chars.pop()
+  while (chars.length > 0 && font.widthOfTextAtSize(`${chars.join('')}…`, size) > maxWidth) chars.pop()
   return `${chars.join('').trimEnd()}…`
 }
 
@@ -101,10 +101,11 @@ export async function generatePdf(
   })
   const doc = await PDFDocument.create()
   const [pageWidth, pageHeight] = options.pageSize ?? [PAPER[getPaper()].width, PAPER[getPaper()].height]
-  const [regular, bold] = await Promise.all([
-    embedKoreanFont(doc, 'regular', [...texts, ...fixed].join('')),
-    embedKoreanFont(doc, 'bold', [...strong, ...fixed].join('')),
-  ])
+  // 그릴 수 없는 글자는 빈칸으로 두지 않고 알립니다.
+  const [regularText, boldText] = [[...texts, ...fixed].join(''), [...strong, ...fixed].join('')]
+  const missing = await findMissingCharacters(regularText)
+  if (missing.length > 0) throw missingCharactersError(missing)
+  const [regular, bold] = await Promise.all([embedTextFont(doc, regularText, 'sans', 'regular'), embedTextFont(doc, boldText, 'sans', 'bold')])
 
   doc.setTitle(options.title ?? tr("DOITGO 문서"))
   doc.setAuthor('DOITGO')
@@ -133,28 +134,28 @@ export async function generatePdf(
     if (y - height < contentBottom) addPage()
   }
 
-  const measure = (font: EmbeddedFont, size: number) => (value: string) => font.width(value, size)
+  const measure = (font: TextFont, size: number) => (value: string) => font.widthOfTextAtSize(value, size)
 
   /** yTop is the top of the line box; baseline is derived from the font size. */
   const drawLine = (
     text: string,
     x: number,
     yTop: number,
-    font: EmbeddedFont,
+    font: TextFont,
     size: number,
     color: RGB = COLORS.body,
   ) => {
-    page.drawText(text, { x, y: yTop - size * 0.9, size, font: font.font, color })
+    font.draw(page, text, { x, y: yTop - size * 0.9, size, color })
   }
 
   const drawCentered = (
     text: string,
     yTop: number,
-    font: EmbeddedFont,
+    font: TextFont,
     size: number,
     color: RGB = COLORS.body,
   ) => {
-    const width = font.width(text, size)
+    const width = font.widthOfTextAtSize(text, size)
     drawLine(text, marginLeft + (contentWidth - width) / 2, yTop, font, size, color)
   }
 
@@ -253,7 +254,7 @@ export async function generatePdf(
           }
           ensure(lh)
           if (block.align === 'center') {
-            const lineWidth = font.width(line, size)
+            const lineWidth = font.widthOfTextAtSize(line, size)
             drawLine(
               line,
               marginLeft + indent + (width - lineWidth) / 2,
@@ -520,12 +521,11 @@ export async function generatePdf(
           })
         } else {
           const hint = tr("서명")
-          const hintWidth = regular.width(hint, 9)
-          page.drawText(hint, {
+          const hintWidth = regular.widthOfTextAtSize(hint, 9)
+          regular.draw(page, hint, {
             x: boxX + (boxWidth - hintWidth) / 2,
             y: y - boxHeight / 2 - 3,
             size: 9,
-            font: regular.font,
             color: COLORS.faint,
           })
         }
@@ -554,23 +554,21 @@ export async function generatePdf(
     })
     const pageText = `${index + 1} / ${pages.length}`
     const pageLabel = options.footerRight ? `  ·  ${pageText}` : pageText
-    const rightRoom = contentWidth * 0.48 - regular.width(pageLabel, 8)
+    const rightRoom = contentWidth * 0.48 - regular.widthOfTextAtSize(pageLabel, 8)
     const rightText = `${options.footerRight ? fitLine(options.footerRight, rightRoom, regular, 8) : ''}${pageLabel}`
     if (options.footerLeft) {
-      currentPage.drawText(fitLine(options.footerLeft, contentWidth * 0.48, regular, 8), {
+      regular.draw(currentPage, fitLine(options.footerLeft, contentWidth * 0.48, regular, 8), {
         x: marginLeft,
         y: 34,
         size: 8,
-        font: regular.font,
         color: COLORS.muted,
       })
     }
-    const rightWidth = regular.width(rightText, 8)
-    currentPage.drawText(rightText, {
+    const rightWidth = regular.widthOfTextAtSize(rightText, 8)
+    regular.draw(currentPage, rightText, {
       x: pageWidth - marginRight - rightWidth,
       y: 34,
       size: 8,
-      font: regular.font,
       color: COLORS.muted,
     })
   })

@@ -1,0 +1,168 @@
+name: browsers
+
+# 실제 브라우저와 기기에서 문서 열기·편집·저장을 확인합니다. 비밀값을 쓰지 않습니다.
+on:
+  push:
+    branches: ['improve/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chrome, os: ubuntu-latest, browser: chromium, channel: chrome }
+          - { name: Firefox, os: ubuntu-latest, browser: firefox, channel: '' }
+          - { name: Edge (Windows), os: windows-latest, browser: chromium, channel: msedge }
+          - { name: WebKit (macOS), os: macos-latest, browser: webkit, channel: '' }
+          - { name: WebKit (Linux), os: ubuntu-latest, browser: webkit, channel: '' }
+    defaults:
+      run:
+        shell: bash
+    env:
+      BROWSER: ${{ matrix.browser }}
+      CHANNEL: ${{ matrix.channel }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npx playwright install --with-deps ${{ matrix.channel || matrix.browser }}
+      # 결과 PDF를 우리 엔진이 아닌 다른 프로그램으로도 검사합니다.
+      - name: 검사 도구
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq qpdf ;;
+            macOS) brew install -q qpdf ;;
+            Windows) choco install -y --no-progress qpdf >/dev/null; echo "C:\\ProgramData\\chocolatey\\bin" >> "$GITHUB_PATH"; ls -d "/c/Program Files/qpdf"*/bin 2>/dev/null | head -1 | xargs -I{} cygpath -w {} >> "$GITHUB_PATH" || true ;;
+          esac
+      - name: 시험
+        run: |
+          fail=0
+          for t in engine sheet ui "forms tests/fixtures" layout; do
+            set -- $t; WIDTHS=390,1280 STRICT=1 node tests/$1.mjs $2 > log.txt 2>&1 || fail=1
+            cat log.txt
+            echo "::notice title=${{ matrix.name }} $1::$(grep -E '통과$|점검' log.txt | tail -1 || true)"
+            { grep -A2 '^실패' log.txt | grep -v '콘솔\|^통과\|^--' | head -5; grep -A3 '콘솔 오류' log.txt; } | while IFS= read -r l; do echo "::error title=${{ matrix.name }} $1::${l:0:400}"; done || true
+          done
+          grep -E 'touch<44' tests/output/layout/*/*.tsv 2>/dev/null | head -8 | while IFS= read -r l; do echo "::warning title=${{ matrix.name }} layout::${l:0:400}"; done || true
+          exit $fail
+
+  preview:
+    name: Cloudflare 미리보기
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, checks: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - name: 이 커밋의 미리보기가 올라올 때까지 기다린 뒤 시험
+        run: |
+          for i in $(seq 60); do
+            url=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -q '.check_runs[]|select(.name=="Cloudflare Pages" and .conclusion=="success")|.output.summary' | grep -oE 'https://[0-9a-f]{8}\.[a-z0-9.-]+\.pages\.dev' | head -1 || true)
+            [ -n "$url" ] && break; sleep 15
+          done
+          [ -n "$url" ] || { echo "::error title=미리보기::주소를 찾지 못함"; exit 1; }
+          BASE_URL=$url node tests/ui.mjs > log.txt 2>&1 && code=0 || code=1
+          cat log.txt
+          echo "::notice title=미리보기 $url::$(grep -E '통과$' log.txt | tail -1)"
+          grep -A3 '^실패' log.txt | head -16 | while IFS= read -r l; do echo "::error title=미리보기::${l:0:400}"; done || true
+          exit $code
+
+  safari:
+    name: Safari · iPhone 시뮬레이터
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: 준비
+        run: |
+          sudo safaridriver --enable
+          udid=$(xcrun simctl list devices available | grep -m1 -E 'iPhone 1[5-9]' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b || true
+          # 처음 여는 데 오래 걸리므로 미리 한 번 띄워 둡니다.
+          xcrun simctl openurl "$udid" https://example.com || true; sleep 45
+      - name: 시험 (Safari)
+        run: bash tests/safari.sh safari
+      - name: 시험 (iPhone 시뮬레이터)
+        if: always()
+        run: bash tests/safari.sh ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: safari, path: tests/output/device, retention-days: 7 }
+
+  android:
+    name: Android Chrome 에뮬레이터
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: 가상화 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: 시험
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash tests/android.sh
+
+  office:
+    name: Microsoft 규격 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm engines
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qpdf
+      - name: 저장한 XLSX·DOCX를 Open XML SDK로 검사
+        run: |
+          for t in sheet engine; do node tests/$t.mjs > log.txt 2>&1 || { tail -5 log.txt | while IFS= read -r l; do echo "::warning title=$t::${l:0:300}"; done; }; done
+          mkdir -p /tmp/check && cd /tmp/check && dotnet new console --force -o . >/dev/null && dotnet add package DocumentFormat.OpenXml --version 3.3.0 >/dev/null
+          cp "$GITHUB_WORKSPACE/tests/openxml.cs" Program.cs
+          dotnet run -- "$GITHUB_WORKSPACE/tests/output" "$GITHUB_WORKSPACE/tests/fixtures" > log.txt 2>&1 || { tail -4 log.txt | while IFS= read -r l; do echo "::error title=Open XML::${l:0:400}"; done; exit 1; }
+          cat log.txt
+          echo "::notice title=Open XML::$(tail -1 log.txt)"
+          grep '^실패' log.txt | head -12 | while IFS= read -r l; do echo "::error title=Open XML::${l:0:400}"; done || true
+          ! grep -q '^실패' log.txt

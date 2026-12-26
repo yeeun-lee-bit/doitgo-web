@@ -11,13 +11,13 @@ const h1 = 'mt-4 text-balance text-[34px] font-extrabold leading-[1.06] tracking
 const h2 = 'text-[19px] font-bold tracking-[-0.02em] sm:text-[22px]'
 const lead = 'mt-5 max-w-2xl text-pretty text-[16px] leading-relaxed text-muted-foreground'
 const ctaPrimary =
-  'inline-flex h-10 items-center gap-2 rounded-[3px] bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+  'inline-flex h-11 items-center gap-2 rounded-[3px] bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 const ctaSecondary =
-  'inline-flex h-10 items-center gap-2 rounded-[3px] border border-foreground bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+  'inline-flex h-11 items-center gap-2 rounded-[3px] border border-foreground bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 const linkClass =
   'rounded-[2px] text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
-const eyebrowClass = 'font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground'
+const eyebrowClass = 'font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground'
 
 function Breadcrumb({ locale, path, current }: { locale: Locale; path: string; current: string }) {
   const t = (text: string) => tr(text, undefined, locale)
@@ -66,7 +66,7 @@ export function FeatureList({ locale, except }: { locale: Locale; except?: strin
                 className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
               />
             </span>
-            <span className="mt-1.5 text-pretty text-[12.5px] leading-relaxed text-muted-foreground">
+            <span className="mt-1.5 text-pretty text-[14px] leading-relaxed text-muted-foreground">
               {f.title[locale]}
             </span>
           </Link>
@@ -107,14 +107,14 @@ export function FeaturesIndexPage({ locale }: { locale: Locale }) {
               href={localized(`/features/${feature.slug}`, locale)}
               className="group grid gap-2 py-5 transition-colors sm:grid-cols-[3rem_minmax(0,1fr)_2rem] sm:items-start sm:gap-4"
             >
-              <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
+              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <span className="min-w-0">
                 <span className="block text-[20px] font-semibold tracking-[-0.03em] group-hover:underline group-hover:underline-offset-4">
                   {feature.name[locale]}
                 </span>
-                <span className="mt-1.5 block text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
+                <span className="mt-1.5 block text-pretty text-[14px] leading-relaxed text-muted-foreground">
                   {feature.description[locale]}
                 </span>
               </span>
@@ -179,7 +179,7 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
           <ol className="mt-4 border-t border-border">
             {feature.steps[locale].map((step, index) => (
               <li key={step} className="flex items-start gap-3 border-b border-border py-3.5">
-                <span className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="mt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className="text-pretty text-[14px] leading-relaxed">{step}</span>
@@ -199,7 +199,7 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
               </li>
             ))}
           </ul>
-          <p className="mt-4 flex items-start gap-2 text-pretty text-[12.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 flex items-start gap-2 text-pretty text-[14px] leading-relaxed text-muted-foreground">
             <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             {t('모든 처리는 이 브라우저 안에서 실행되며 파일은 서버로 전송되지 않습니다.')}
           </p>
@@ -214,14 +214,14 @@ export function FeaturePage({ feature, locale }: { feature: Feature; locale: Loc
       <section aria-labelledby="feature-related" className="mt-14">
         <div className="flex items-end justify-between gap-4">
           <h2 id="feature-related" className={h2}>{UI.related[locale]}</h2>
-          <Link href={localized('/features', locale)} className={`${linkClass} text-[13px] font-medium`}>
+          <Link href={localized('/features', locale)} className={`${linkClass} text-[14px] font-medium`}>
             {t('전체 기능 보기')}
           </Link>
         </div>
         <FeatureList locale={locale} except={feature.slug} />
       </section>
 
-      <p className="mt-12 border-t border-border pt-6 text-[13.5px] text-muted-foreground">
+      <p className="mt-12 border-t border-border pt-6 text-[14px] text-muted-foreground">
         {t('사용 중 막힌 부분이 있나요?')}{' '}
         <Link href={localized('/contact', locale)} className={linkClass}>
           {t('문의하기')}
@@ -281,7 +281,7 @@ export function GuidePage({ locale }: { locale: Locale }) {
         {FEATURES.map((f, index) => (
           <section key={f.slug} className="grid gap-4 border-b border-border py-6 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-4">
-              <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground">
+              <span className="font-mono text-[12px] tracking-[0.14em] text-muted-foreground">
                 {String(index + 1).padStart(2, '0')}
               </span>
               <h2 id={`guide-${f.slug}`} className="mt-2 text-[19px] font-semibold tracking-[-0.025em]">
@@ -291,7 +291,7 @@ export function GuidePage({ locale }: { locale: Locale }) {
               </h2>
               <Link
                 href={f.app}
-                className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
+                className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
               >
                 {t('도구 열기')}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -303,7 +303,7 @@ export function GuidePage({ locale }: { locale: Locale }) {
                   <li key={step}>{step}</li>
                 ))}
               </ol>
-              <p className="mt-3 text-pretty text-[12.5px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 {t('지원하지 않는 것')}: {f.limits[locale].join(' · ')}
               </p>
             </div>
@@ -339,7 +339,7 @@ export function BetaPage({ locale }: { locale: Locale }) {
       <div className="mt-10 border-t border-foreground pt-8">
         <FeedbackForm locale={locale} />
       </div>
-      <p className="mt-8 text-[13px] text-muted-foreground">
+      <p className="mt-8 text-[14px] text-muted-foreground">
         {t('이미 해결 방법이 궁금하다면')}{' '}
         <Link href={localized('/faq', locale)} className={linkClass}>
           {UI.faq[locale]}
@@ -382,7 +382,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
             </h2>
             <ul className="mt-4 border-t border-border">
               {preparing.map((item) => (
-                <li key={item} className="border-b border-border py-3.5 text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
+                <li key={item} className="border-b border-border py-3.5 text-pretty text-[14px] leading-relaxed text-muted-foreground">
                   {item}
                 </li>
               ))}
@@ -392,10 +392,10 @@ export function ContactPage({ locale }: { locale: Locale }) {
             <h2 id="contact-privacy" className={h2}>
               {t('개인정보 안내')}
             </h2>
-            <p className="mt-3 text-pretty text-[13.5px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-pretty text-[14px] leading-relaxed text-muted-foreground">
               {t('문의에 포함한 내용은 답변을 위해서만 확인합니다. 문서 파일은 브라우저 밖으로 나가지 않으며, 문의 양식은 자동으로 전송되지 않습니다.')}
             </p>
-            <p className="mt-3 text-[13.5px]">
+            <p className="mt-3 text-[14px]">
               <Link href={localized('/privacy', locale)} className={linkClass}>
                 {UI.privacy[locale]}
               </Link>{' '}

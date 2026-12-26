@@ -85,12 +85,40 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 
 | 항목 | 상태 |
 |---|---|
-| PDF 텍스트·이미지·서명 배치, 병합·분할·추출·회전·순서 | 지원 |
-| 이미지↔PDF, PDF→텍스트 | 지원 |
-| HWPX | 구조 검사, 텍스트 추출 (서식·표 배치 보존 안 함) |
-| HWP 5.0 | 구조 검사만 |
+| PDF 본문 글자 수정, 텍스트·이미지·서명, 양식, 찾아 바꾸기, 머리말·쪽 번호·워터마크, 영구 가림 | 지원 (문단 자동 재배치 없음) |
+| OCR(한국어·영어), 압축, 비밀번호, 병합·분할·추출·회전·순서, 일괄 처리 | 지원 |
+| HWP·HWPX 열기, 문단·표 칸 글자 수정, 확인란, 서명·도장, 내 글꼴, HWP·HWPX·PDF 저장 | 지원 (글꼴·표 모양 편집 없음) |
+| XLSX 원본 서식 유지 편집, 정렬·필터·중복 제거·자료 합치기, CSV·PDF 내보내기 | 지원 (차트·피벗·조건부 서식은 보존만) |
+| Word·Excel·PowerPoint 변환 | 내용·표 구조 중심. PowerPoint는 글 위주 |
+| 문서함: 폴더, 즐겨찾기, 휴지통, 버전 기록, 미리보기 | 지원 (이 브라우저에만 저장) |
 | 문서 서식, 입사지원서 작성, 제출 전 검증 | 지원 |
-| HWP/HWPX 편집·PDF 변환, OCR, PDF 압축, 마스킹, 원본 글자 수정, 인증 전자서명 | 미지원 |
+| 인증서 전자서명, DRM·배포용 문서, 공동 편집, 클라우드 동기화 | 미지원 |
+
+## 알아둘 제한
+
+- 글꼴 파일은 `scripts/build-fonts.mjs`로 만들며, 자주 쓰는 한글 2,350자(core)만 먼저 받고 부족할 때 전체(full)를 받습니다. 편집기 화면과 PDF의 줄바꿈·위치는 `lib/pdf/text-layout.ts`와 `lib/editor/layout.ts` 하나로 계산합니다. 한쪽만 바꾸지 마세요.
+- 저장할 때 쓴 글자만 골라 글꼴을 넣습니다. 내장 글꼴에 없는 글자가 있으면 저장을 멈추고 어떤 글자인지 알려 줍니다.
+- PDF 본문 수정은 줄 단위입니다. 원본 글꼴에 필요한 글자가 없으면 비슷한 글꼴로 바뀝니다.
+- 형식 변환은 원본과 완전히 같지 않습니다. 유지되는 범위를 변환 전에 표시합니다.
+- 한글 엔진(약 11MB)과 OCR 자료는 해당 기능을 처음 쓸 때만 내려받습니다.
+- 백업은 암호화되지 않으며 최대 200MB입니다.
+- 편집 자동 저장은 원본 문서별 1건입니다. 여러 탭에서 같은 문서를 편집하면 마지막 저장이 남습니다.
+- 데이터는 브라우저(IndexedDB)에만 저장됩니다. 계정·클라우드 동기화는 없습니다.
+
+## 브라우저 저장소 구조
+
+- 문서함은 IndexedDB `paperly`(버전 1)에 그대로 두고, 새 자료(폴더·버전 기록·자동 백업·편집 초안·내 글꼴)는 `doitgo-extra`에 따로 둡니다. 그래서 이전 배포로 롤백해도 문서함이 열립니다.
+- 새 배포를 처음 열 때 문서를 한 벌 복사해 둡니다(`lib/constants.ts`의 `DATA_RELEASE`). 설정에서 업데이트 전으로 되돌릴 수 있습니다. 저장 형식을 바꾸는 배포에서는 이 값을 올리세요.
+
+## 시험
+
+| 명령 | 내용 |
+|---|---|
+| `pnpm test:engine` | 문서 엔진 (PDF·HWP·Office 변환) |
+| `pnpm test:sheet` | Excel 편집 엔진. 이어서 `python3 tests/check_sheets.py`로 openpyxl·LibreOffice 대조 |
+| `pnpm test:forms <폴더>` | 가지고 있는 HWP·HWPX 서식을 실제로 고치고 저장·재열기. 서식은 저장소에 올리지 않습니다 |
+| `pnpm test:ui` | 빌드한 화면 전체 과정. `BROWSER`·`CHANNEL`·`BASE_URL`로 브라우저와 배포 주소 지정 |
+| `pnpm test:migrate <이전 out>` | 이전 배포 → 새 배포 → 롤백 → 새 배포 |
 
 ## 브랜드명 변경 (PAPERLY → DOITGO)
 
@@ -98,16 +126,6 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 - 기존 이용자 데이터를 유지하기 위해 저장소 키는 바꾸지 않았습니다. IndexedDB `paperly`, localStorage `paperly.locale`·`paperly.locale.hint`·`paperly.paper`, 서비스 워커 캐시 `paperly-web-v1`을 그대로 사용합니다.
 - 백업 파일은 새 백업에도 기존 식별자(`PAPERLY`)를 기록하고, 복원할 때 `PAPERLY`와 `DOITGO`를 모두 허용합니다.
 - Cloudflare Pages 프로젝트 이름은 `doitgo`입니다. GitHub 저장소 이름 변경 시 배포 연결을 확인하세요.
-
-## 알아둘 제한
-
-- PDF에는 실제로 쓴 글자만 넣습니다(`lib/pdf/ttf-subset.ts`). 글꼴 파일은 `scripts/build-fonts.mjs`로 만들며, 자주 쓰는 한글 2,350자(core)만 먼저 받고 부족할 때 전체(full)를 받습니다.
-- Pretendard에 없는 글자(이모지, 일부 한자)는 빈칸으로 저장하지 않고 편집기·지원서·서식·리포트 모두에서 안내합니다.
-- 편집기 화면과 PDF의 줄바꿈·위치는 `lib/editor/layout.ts` 하나로 계산합니다. 한쪽만 바꾸지 마세요.
-- 양식(입력 칸)이 있는 PDF를 병합·추출·분할하면 입력값은 보이지만 더 이상 입력할 수는 없습니다.
-- 백업은 암호화되지 않으며 최대 200MB입니다.
-- 편집 자동 저장은 원본 문서별 1건입니다. 여러 탭에서 같은 문서를 편집하면 마지막 저장이 남습니다.
-- 데이터는 브라우저(IndexedDB)에만 저장됩니다. 계정·클라우드 동기화는 없습니다.
 
 ## PWA
 
@@ -117,6 +135,6 @@ cp -r node_modules/pdfjs-dist/standard_fonts/. public/pdfjs/standard_fonts/
 
 - 이전 모바일 앱 패키징(Android/iOS, Capacitor)은 이 웹 저장소에서 제외했습니다. 기존 앱은 `yeeun-lee-bit/applyform-ai`에 있습니다.
 - 이전 정적 사이트 HTML은 `legacy/`에 보관하며 배포되지 않습니다.
-- 로드맵(미구현): HWP/HWPX 호환 변환, DOC/DOCX·XLS/XLSX·PPT/PPTX 변환, OCR, AI 문서 분석.
+- 남은 일은 [기능 현황과 로드맵](./roadmap.md)을 보세요.
 
 [테스트 결과](./TEST_RESULTS.md) · [출시 체크리스트](./RELEASE_CHECKLIST.md) · [Cloudflare 배포](./docs/DEPLOY_CLOUDFLARE.md)

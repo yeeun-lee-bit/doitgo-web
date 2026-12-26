@@ -210,7 +210,7 @@ export function inspectBytes(fileName: string, input: Uint8Array): InspectionRes
         label: tr("지원 범위"),
         status: 'info',
         detail:
-          tr("바이너리 HWP는 구조 검사만 지원합니다. 본문 텍스트 추출, 편집, PDF 변환은 지원하지 않습니다."),
+          tr("이 화면은 HWP의 구조만 검사합니다. 편집과 변환은 ‘열어서 고치기’와 파일 변환에서 할 수 있습니다."),
       })
 
       if (hwp.previewText) {
@@ -359,7 +359,7 @@ export function inspectBytes(fileName: string, input: Uint8Array): InspectionRes
           id: 'scope',
           label: tr("지원 범위"),
           status: 'unsupported',
-          detail: tr("{0} 변환은 아직 지원하지 않습니다. DOITGO는 HWPX 텍스트 추출과 HWP/HWPX 구조 검사만 제공합니다.", [detected.toUpperCase()]),
+          detail: tr("{0} 문서입니다. 파일 변환 화면에서 다른 형식으로 바꿀 수 있습니다.", [detected.toUpperCase()]),
         })
       } else if (entries.length === 0) {
         detected = 'zip'
@@ -396,7 +396,7 @@ export function inspectBytes(fileName: string, input: Uint8Array): InspectionRes
       id: 'scope',
       label: tr("지원 범위"),
       status: 'info',
-      detail: tr("이미지는 형식만 확인합니다. 글자 인식(OCR)은 지원하지 않습니다."),
+      detail: tr("이미지는 형식만 확인합니다. 파일 변환에서 PDF로 만든 뒤 편집기에서 문자 인식(OCR)을 할 수 있습니다."),
     })
   } else {
     detected = 'unknown'

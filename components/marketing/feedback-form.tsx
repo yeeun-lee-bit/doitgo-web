@@ -16,13 +16,13 @@ export function FeedbackForm({ locale }: { locale: Locale }) {
   const [values, setValues] = useState({ device: '', task: '', result: '' })
   const [status, setStatus] = useState('')
   const body = (['device', 'task', 'result'] as const).map((key) => `${t[key]}:\n${values[key]}`).join('\n\n')
-  const button = 'inline-flex h-10 items-center rounded-[3px] border border-foreground px-4 text-[13px] font-semibold'
+  const button = 'inline-flex h-11 items-center rounded-[3px] border border-foreground px-4 text-[14px] font-semibold'
 
   return (
     <form className="mt-8 space-y-4" onSubmit={(e) => e.preventDefault()}>
       <h2 className="text-[18px] font-bold">{t.heading}</h2>
       {(['device', 'task', 'result'] as const).map((key) => (
-        <label key={key} className="block text-[13px] font-semibold">
+        <label key={key} className="block text-[14px] font-semibold">
           {t[key]}
           <textarea
             rows={key === 'result' ? 4 : 2}
@@ -51,8 +51,8 @@ export function FeedbackForm({ locale }: { locale: Locale }) {
         </button>
         {FORM_URL ? <a className={button} href={FORM_URL} rel="noopener noreferrer" target="_blank">{t.form}</a> : null}
       </div>
-      {!EMAIL && !FORM_URL ? <p className="text-[12.5px] text-muted-foreground">{t.pending}</p> : null}
-      <p role="status" className="text-[12.5px]">{status}</p>
+      {!EMAIL && !FORM_URL ? <p className="text-[14px] text-muted-foreground">{t.pending}</p> : null}
+      <p role="status" className="text-[14px]">{status}</p>
     </form>
   )
 }

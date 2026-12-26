@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { en } from './en'
 
 export type Locale = 'ko' | 'en'
+// 저장 키는 기존 이용자의 설정을 유지하기 위해 이전 이름을 그대로 씁니다.
 export const LOCALE_KEY = 'paperly.locale'
 export const HINT_KEY = 'paperly.locale.hint'
 

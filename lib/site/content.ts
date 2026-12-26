@@ -29,21 +29,21 @@ export const FEATURES: Feature[] = [
     slug: 'edit-pdf',
     app: '/editor',
     name: { ko: 'PDF 편집', en: 'Edit PDF' },
-    title: { ko: '브라우저에서 PDF 편집: 텍스트 추가·페이지 순서 변경', en: 'Edit a PDF in your browser: add text and reorder pages' },
+    title: { ko: '브라우저에서 PDF 편집: 본문 수정·서명·양식 입력', en: 'Edit a PDF in your browser: change text, sign and fill forms' },
     description: {
-      ko: 'PDF에 텍스트·이미지·서명을 올리고 페이지 순서를 바꾸거나 회전·삭제합니다. 가입과 설치 없이 브라우저에서 처리합니다.',
-      en: 'Add text, images and signatures to a PDF, then reorder, rotate or delete pages. No sign-up or install.',
+      ko: 'PDF의 원래 글자를 고치고 텍스트·이미지·서명을 넣고 양식을 채웁니다. 페이지 순서 변경, 회전, 삭제도 함께 합니다. 가입과 설치 없이 브라우저에서 처리합니다.',
+      en: 'Change existing text, add text, images and signatures, fill forms, and reorder, rotate or delete pages. No sign-up or install.',
     },
     steps: {
-      ko: ['편집기에서 PDF(50MB 이하)를 엽니다.', '텍스트·이미지·서명 도구를 고르고 문서를 눌러 배치합니다.', '왼쪽(모바일은 페이지 메뉴)에서 순서를 바꾸거나 회전·삭제합니다.', '저장하면 원본은 그대로 두고 편집본이 새 문서로 만들어집니다.'],
-      en: ['Open a PDF (up to 50MB) in the editor.', 'Pick the text, image or signature tool and click the page to place it.', 'Reorder, rotate or delete pages from the page rail (the pages menu on mobile).', 'Save: the original is kept and an edited copy is created.'],
+      ko: ['편집기에서 PDF(50MB 이하)를 엽니다.', '본문 수정 도구로 글자를 누르거나, 텍스트·이미지·서명 도구를 골라 배치합니다.', '왼쪽(모바일은 페이지 메뉴)에서 순서를 바꾸거나 회전·삭제합니다.', '저장하면 원본은 그대로 두고 편집본이 새 문서로 만들어집니다.'],
+      en: ['Open a PDF (up to 50MB) in the editor.', 'Click existing text with the edit tool, or place text, images and signatures.', 'Reorder, rotate or delete pages from the page rail (the pages menu on mobile).', 'Save: the original is kept and an edited copy is created.'],
     },
     limits: {
-      ko: ['PDF에 원래 있는 글자는 수정하지 않습니다.', 'OCR은 지원하지 않습니다.', '비밀번호나 편집 제한이 있는 PDF는 수정할 수 없습니다.'],
-      en: ['Text already in the PDF cannot be rewritten.', 'OCR is not supported.', 'Password-protected or edit-restricted PDFs cannot be modified.'],
+      ko: ['본문 수정은 줄 단위이며 문단 전체가 다시 흐르지는 않습니다.', '원본과 같은 글꼴이 없으면 비슷한 글꼴로 바뀝니다.', '비밀번호가 걸린 PDF는 올바른 비밀번호가 있어야 엽니다.'],
+      en: ['Text is edited line by line; paragraphs do not reflow.', 'If the original font is unavailable, a similar one is used.', 'Protected PDFs open only with the correct password.'],
     },
     faq: [
-      { q: { ko: '원본 PDF의 오타를 고칠 수 있나요?', en: 'Can I fix a typo in the original text?' }, a: { ko: '원본 글자를 다시 쓰는 기능은 없습니다. 위에 새 텍스트를 올리는 방식입니다.', en: 'No. DOITGO places new text on top of the page; it does not rewrite existing text.' } },
+      { q: { ko: '원본 PDF의 오타를 고칠 수 있나요?', en: 'Can I fix a typo in the original text?' }, a: { ko: '네. 고칠 줄을 누르면 원래 글자를 지우고 새 글자를 넣습니다. 스캔 문서는 글자가 이미지이므로 먼저 문자 인식(OCR)을 실행하세요.', en: 'Yes. Click the line and DOITGO removes the original text and writes the new text. Scanned pages are images, so run OCR first.' } },
       local,
     ],
   },
@@ -79,7 +79,7 @@ export const FEATURES: Feature[] = [
       ko: ['페이지 정리에서 병합을 고릅니다.', 'PDF를 두 개 이상 추가합니다(전체 100MB 이하).', '순서를 맞춘 뒤 병합합니다.'],
       en: ['Open Organize pages and choose Merge.', 'Add two or more PDFs (100MB total).', 'Set the order and merge.'],
     },
-    limits: { ko: ['파일당 50MB, 전체 100MB까지입니다.', '보호된 PDF는 합칠 수 없습니다.'], en: ['50MB per file, 100MB total.', 'Protected PDFs cannot be merged.'] },
+    limits: { ko: ['파일당 50MB, 전체 100MB까지입니다.', '비밀번호가 걸린 PDF는 올바른 비밀번호가 필요합니다.'], en: ['50MB per file, 100MB total.', 'Protected PDFs need the correct password.'] },
     faq: [local],
   },
   {
@@ -112,7 +112,7 @@ export const FEATURES: Feature[] = [
     title: { ko: '이미지(JPG·PNG)를 PDF로 변환', en: 'Convert JPG and PNG images to PDF' },
     description: { ko: '여러 이미지를 한 PDF로 만듭니다. A4·US Letter·US Legal 용지와 여백을 고를 수 있습니다.', en: 'Turn images into one PDF with A4, US Letter or US Legal paper and adjustable margins.' },
     steps: { ko: ['파일 변환에서 이미지 → PDF를 고릅니다.', '이미지를 추가하고 순서를 맞춥니다.', '용지 방향과 여백을 정해 PDF를 만듭니다. 용지 종류는 설정에서 바꿉니다.'], en: ['Open Convert and choose Images → PDF.', 'Add images and set the order.', 'Pick orientation and margin, then create. Change paper size in Settings.'] },
-    limits: { ko: ['이미지 한 장은 50MB 이하입니다.', '이미지 속 글자를 인식하지 않습니다.'], en: ['Each image up to 50MB.', 'Text inside images is not recognized.'] },
+    limits: { ko: ['이미지 한 장은 50MB 이하입니다.', '이미지 속 글자는 PDF로 만든 뒤 편집기에서 문자 인식을 실행해야 검색됩니다.'], en: ['Each image up to 50MB.', 'Run OCR in the editor afterwards to make text in images searchable.'] },
     faq: [local],
   },
   {
@@ -130,20 +130,33 @@ export const FEATURES: Feature[] = [
     app: '/app/convert',
     name: { ko: 'PDF → 텍스트', en: 'PDF to text' },
     title: { ko: 'PDF에서 텍스트 추출', en: 'Extract text from a PDF' },
-    description: { ko: 'PDF에 들어 있는 글자를 TXT로 뽑습니다. 스캔 이미지의 글자는 추출하지 않습니다.', en: 'Export the text contained in a PDF as TXT. Text in scanned images is not extracted.' },
-    steps: { ko: ['파일 변환에서 PDF → 텍스트를 고릅니다.', 'PDF를 열고 텍스트 추출을 누릅니다. 문서 전체를 추출합니다.', 'TXT를 내려받습니다.'], en: ['Open Convert and choose PDF → Text.', 'Open a PDF and choose Extract text. The whole document is extracted.', 'Download the TXT file.'] },
-    limits: { ko: ['OCR은 지원하지 않습니다.', '표와 단 배치는 보존되지 않을 수 있습니다.'], en: ['No OCR.', 'Tables and columns may not keep their layout.'] },
+    description: { ko: 'PDF에 들어 있는 글자를 TXT로 뽑습니다. 스캔 문서는 문자 인식을 먼저 실행해야 합니다.', en: 'Export the text contained in a PDF as TXT. Scanned pages need OCR first.' },
+    steps: { ko: ['파일 변환에 PDF를 추가합니다.', '바꿀 형식으로 TXT를 고릅니다.', '변환한 뒤 내려받습니다.'], en: ['Add a PDF in Convert.', 'Choose TXT as the target format.', 'Convert and download.'] },
+    limits: { ko: ['스캔 문서는 편집기에서 문자 인식을 먼저 실행하세요.', '표와 단 배치는 보존되지 않을 수 있습니다.'], en: ['Run OCR in the editor first for scanned pages.', 'Tables and columns may not keep their layout.'] },
     faq: [local],
+  },
+  {
+    slug: 'hwp-to-pdf',
+    app: '/app/convert',
+    name: { ko: 'HWP → PDF', en: 'HWP to PDF' },
+    title: { ko: 'HWP·HWPX를 PDF로 변환', en: 'Convert HWP and HWPX to PDF' },
+    description: { ko: '한글 문서를 설치 없이 열어 쪽 배치와 표를 유지한 PDF로 바꿉니다. HWP와 HWPX 사이의 변환도 됩니다.', en: 'Open Korean HWP/HWPX documents without installing anything and convert them to PDF, keeping page layout and tables. HWP ↔ HWPX also works.' },
+    steps: { ko: ['파일 변환에 HWP나 HWPX를 추가합니다.', 'PDF를 고릅니다.', '변환 결과의 안내를 읽고 내려받아 확인합니다.'], en: ['Add an HWP or HWPX file in Convert.', 'Choose PDF.', 'Read the notes on the result, download it and check it.'] },
+    limits: { ko: ['한컴 글꼴이 없으면 비슷한 글꼴로 바뀝니다.', '배포용·DRM 문서는 열 수 없습니다.', '한컴의 공식 제품이 아닙니다.'], en: ['Hancom fonts are replaced with similar ones when unavailable.', 'Distribution-locked or DRM files cannot be opened.', 'Not an official Hancom product.'] },
+    faq: [
+      { q: { ko: '한글 문서 내용도 고칠 수 있나요?', en: 'Can I edit the document too?' }, a: { ko: '네. 한글 문서 화면에서 문단과 표 칸의 글자를 고칠 수 있습니다. 글꼴이나 표 모양은 바꿀 수 없습니다.', en: 'Yes. The Hangul documents screen edits text in paragraphs and table cells. Fonts and table styling cannot be changed.' } },
+      local,
+    ],
   },
 ]
 
 export const GENERAL_FAQ: { q: Text; a: Text }[] = [
-  { q: { ko: 'DOITGO는 무엇인가요?', en: 'What is DOITGO?' }, a: { ko: 'PDF 편집, 서명 이미지 배치, 병합·분할·회전, 이미지·텍스트 변환을 브라우저 안에서 처리하는 문서 도구입니다.', en: 'A document tool that edits PDFs, places signature images, merges, splits, rotates and converts, all in your browser.' } },
+  { q: { ko: 'DOITGO는 무엇인가요?', en: 'What is DOITGO?' }, a: { ko: 'PDF와 한글 문서 편집, 서명 이미지 배치, 병합·분할·회전, PDF·한글·Office·이미지 변환을 브라우저 안에서 처리하는 문서 도구입니다.', en: 'A document tool that edits PDF and Hangul files, places signature images, merges, splits, rotates, and converts between PDF, Hangul, Office and image formats, all in your browser.' } },
   { q: { ko: '무료인가요? 가입이 필요한가요?', en: 'Is it free? Do I need an account?' }, a: { ko: '현재는 무료이며 계정 없이 사용합니다.', en: 'It is currently free and works without an account.' } },
   local,
   { q: { ko: '작업한 문서는 어디에 저장되나요?', en: 'Where are my documents stored?' }, a: { ko: '사용 중인 브라우저의 로컬 저장소(IndexedDB)에 저장됩니다. 사이트 데이터를 지우면 함께 삭제되므로 필요한 파일은 내려받으세요.', en: "In your browser's local storage (IndexedDB). Clearing site data deletes them, so download what you need." } },
-  { q: { ko: 'PDF 압축이나 OCR을 지원하나요?', en: 'Does it compress PDFs or do OCR?' }, a: { ko: '아니요. 압축, OCR, 원본 글자 수정, 개인정보 자동 마스킹은 아직 지원하지 않습니다.', en: 'No. Compression, OCR, editing original text and automatic redaction are not supported yet.' } },
-  { q: { ko: '어떤 언어를 지원하나요?', en: 'Which languages are supported?' }, a: { ko: '화면은 한국어와 영어를 지원하며 설정에서 바꿀 수 있습니다. PDF에 넣는 글자는 한글과 라틴 문자를 기준으로 확인했습니다.', en: 'The interface is available in Korean and English (change it in Settings). Text added to PDFs has been checked with Hangul and Latin characters.' } },
+  { q: { ko: 'PDF 압축이나 OCR을 지원하나요?', en: 'Does it compress PDFs or do OCR?' }, a: { ko: '네. 압축은 이미지를 다시 저장하는 방식이라 화질이 조금 낮아질 수 있고, OCR은 한국어와 영어를 지원합니다. 인식 결과는 틀릴 수 있으니 확인해 주세요.', en: 'Yes. Compression re-encodes images, so quality can drop slightly. OCR supports Korean and English; results can contain mistakes, so please check them.' } },
+  { q: { ko: '어떤 언어를 지원하나요?', en: 'Which languages are supported?' }, a: { ko: '화면은 한국어와 영어를 지원하며 설정에서 바꿀 수 있습니다. PDF에 넣는 글자는 한글, 라틴 문자, 한자, 일본어를 확인했습니다.', en: 'The interface is available in Korean and English (change it in Settings). Text added to PDFs has been checked with Hangul, Latin, Chinese characters and Japanese.' } },
 ]
 
 export const UI = {

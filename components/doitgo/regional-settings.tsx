@@ -11,7 +11,7 @@ export function RegionalSettings() {
   return (
     <div className="mt-4 space-y-4 rounded-[4px] border border-border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] font-semibold">{tr('언어')} · Language</p>
+        <p className="text-[14px] font-semibold">{tr('언어')} · Language</p>
         <Segmented<Locale>
           ariaLabel="Language"
           size="sm"
@@ -24,7 +24,7 @@ export function RegionalSettings() {
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] font-semibold">{tr('기본 용지')}</p>
+        <p className="text-[14px] font-semibold">{tr('기본 용지')}</p>
         <Segmented<PaperSize>
           ariaLabel={tr('기본 용지')}
           size="sm"

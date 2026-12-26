@@ -24,12 +24,12 @@ export function LegalPage({
   }, [locale])
   const t = (text: string) => tr(text, undefined, current)
   const linkClass =
-    'rounded-[2px] text-sm font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+    'tap rounded-[2px] text-sm font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
   return (
     <MarketingShell locale={current} path={path}>
       <div lang={current}>
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Legal</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">Legal</p>
         <h1 className="mt-4 text-balance text-[34px] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-[44px]">
           {t(title)}
         </h1>

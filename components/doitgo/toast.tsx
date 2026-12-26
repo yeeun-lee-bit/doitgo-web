@@ -74,9 +74,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <span className="mt-0.5">{toneIcon(item.tone ?? 'default')}</span>
             <div className="min-w-0 flex-1">
               
-              <p className="text-[13px] font-medium leading-snug">{item.title}</p>
+              <p className="text-[14px] font-medium leading-snug">{item.title}</p>
               {item.description ? (
-                <p className="mt-0.5 text-xs leading-relaxed text-background/65">{item.description}</p>
+                <p className="mt-0.5 text-[13px] leading-relaxed max-lg:text-[14px] text-background/65">{item.description}</p>
               ) : null}
             </div>
             <button

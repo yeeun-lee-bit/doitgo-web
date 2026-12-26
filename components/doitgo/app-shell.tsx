@@ -37,7 +37,7 @@ function currentSection(pathname: string): { label: string; description: string 
 function SidebarLinks({ pathname }: { pathname: string }) {
   return (
     <>
-      <p className="px-3 pb-2 pt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="px-3 pb-2 pt-2 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
         {tr('작업')}
       </p>
       <ul className="space-y-0.5">
@@ -50,7 +50,7 @@ function SidebarLinks({ pathname }: { pathname: string }) {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                   active
                     ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
                     : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -67,7 +67,7 @@ function SidebarLinks({ pathname }: { pathname: string }) {
         })}
       </ul>
 
-      <p className="px-3 pb-2 pt-6 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="px-3 pb-2 pt-6 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
         {tr('도구')}
       </p>
       <ul className="space-y-0.5">
@@ -81,7 +81,7 @@ function SidebarLinks({ pathname }: { pathname: string }) {
                 aria-current={active ? 'page' : undefined}
                 title={tr(item.description)}
                 className={cn(
-                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  'relative flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                   active
                     ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
                     : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -111,22 +111,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <a
-        href="#doitgo-content"
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-[3px] focus:bg-foreground focus:px-3 focus:py-2 focus:text-sm focus:text-background"
       >
         {tr('본문으로 건너뛰기')}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+      <aside aria-label={tr('작업 공간')} className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="px-6 pb-4 pt-6">
           <Link
             href="/"
             className="inline-flex items-baseline rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             aria-label={tr('DOITGO 홈페이지')}
           >
-            <span className="text-[19px] font-extrabold leading-none tracking-[-0.05em]">DOITGO</span>
+            <span className="text-[19px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
           </Link>
-          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="mt-2 font-mono text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
             {tr('작업 공간')}
           </p>
         </div>
@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href={settingsNav.href}
             aria-current={pathname === settingsNav.href ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+              'flex items-center gap-2.5 rounded-[3px] px-3 py-2 text-[14px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               pathname === settingsNav.href
                 ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground'
                 : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Settings aria-hidden="true" className="size-4 shrink-0" />
             {tr('설정 및 개인정보')}
           </Link>
-          <p className="mt-2 flex items-start gap-2 px-3 pb-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 flex items-start gap-2 px-3 pb-1 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
             <CloudOff aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
             <span>{tr('파일은 서버로 전송되지 않습니다. 모든 작업은 이 브라우저 안에서 실행됩니다.')}</span>
           </p>
@@ -157,16 +157,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header data-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
-              className="inline-flex items-baseline rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+              className="inline-flex min-h-11 items-center rounded-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
               aria-label={tr('DOITGO 홈페이지')}
             >
-              <span className="text-[17px] font-extrabold leading-none tracking-[-0.05em]">DOITGO</span>
+              <span className="text-[17px] font-extrabold leading-none tracking-[-0.05em]">doitgo.</span>
             </Link>
-            <nav aria-label={tr('현재 위치')} className="hidden items-center gap-1.5 text-[13px] lg:flex">
+            <nav aria-label={tr('현재 위치')} className="hidden items-center gap-1.5 text-[14px] lg:flex">
               <span className="text-muted-foreground">{tr('작업 공간')}</span>
               <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
               <span className="font-semibold text-foreground">{tr(section.label)}</span>
@@ -180,15 +180,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setLocale(locale === 'ko' ? 'en' : 'ko')}
-              aria-label={tr('언어를 {0}(으)로 바꾸기', [locale === 'ko' ? 'English' : '한국어'])}
-              className="hidden h-8 items-center gap-1.5 rounded-[3px] border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inline-flex"
+              aria-label={tr('언어: {0}. {1}(으)로 바꾸기', [locale === 'ko' ? '한국어' : 'EN', locale === 'ko' ? 'English' : '한국어'])}
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <Languages aria-hidden="true" className="size-3.5" />
               {locale === 'ko' ? '한국어' : 'EN'}
             </button>
             <Link
               href="/editor"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-foreground px-3 text-xs font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-foreground px-3 max-lg:h-11 text-xs font-semibold text-background transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <FilePenLine aria-hidden="true" className="size-3.5" />
               {tr('PDF 편집')}
@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main
-          id="doitgo-content"
+          id="main-content"
           className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8"
         >
           {children}
@@ -205,6 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav
+        data-chrome
         aria-label={tr('모바일 메뉴')}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
@@ -214,7 +215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/app"
               aria-current={pathname === '/app' ? 'page' : undefined}
               className={cn(
-                'flex h-full flex-col items-center justify-center gap-1 text-[11px]',
+                'flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] max-[359px]:tracking-tight',
                 pathname === '/app' ? 'font-semibold text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -227,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/app/documents"
               aria-current={pathname.startsWith('/app/documents') ? 'page' : undefined}
               className={cn(
-                'flex h-full flex-col items-center justify-center gap-1 text-[11px]',
+                'flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] max-[359px]:tracking-tight',
                 pathname.startsWith('/app/documents') ? 'font-semibold text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -241,7 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setToolsOpen(true)}
               aria-haspopup="dialog"
               className={cn(
-                'flex h-full w-full flex-col items-center justify-center gap-1 text-[11px]',
+                'flex h-full w-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] max-[359px]:tracking-tight',
                 toolsActive ? 'font-semibold text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -254,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href="/app/settings"
               aria-current={pathname === '/app/settings' ? 'page' : undefined}
               className={cn(
-                'flex h-full flex-col items-center justify-center gap-1 text-[11px]',
+                'flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] max-[359px]:tracking-tight',
                 pathname === '/app/settings' ? 'font-semibold text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -288,7 +289,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{tr(item.label)}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                    <span className="mt-0.5 block text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                       {tr(item.description)}
                     </span>
                   </span>

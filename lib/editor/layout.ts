@@ -1,70 +1,36 @@
-import { normalizePdfText, type TextMetrics } from '@/lib/pdf/fonts'
-import { wrapText } from '@/lib/pdf/text'
-import type { SignatureOverlay, TextOverlay } from './types'
+import { normalizeText, type TextMeasurer } from '@/lib/pdf/fonts'
+import { layoutText } from '@/lib/pdf/text-layout'
+import { TEXT_LINE_HEIGHT, type Overlay } from './types'
 
-/** 화면과 PDF가 함께 쓰는 줄 간격입니다. */
-export const TEXT_LINE_HEIGHT = 1.35
+type Size = { width: number; height: number }
 
-export type OverlayBox = { left: number; top: number; width: number; height: number }
-export type TextLayout = OverlayBox & {
-  lines: { text: string; x: number }[]
-  lineHeight: number
-  /** 줄 상자 위쪽에서 글자 기준선까지의 거리 */
-  baseline: number
-}
-
-/** 요소가 페이지 밖으로 나가 잘리지 않도록 시작 위치를 맞춥니다. */
-function keepInside(start: number, inkStart: number, inkSize: number, limit: number): number {
-  let shift = 0
-  if (start + inkStart + inkSize > limit) shift = limit - (start + inkStart + inkSize)
-  if (start + inkStart + shift < 0) shift = -(start + inkStart)
-  return start + shift
+/** 요소가 페이지 밖으로 나가 잘리지 않도록 옮길 거리를 구합니다. 페이지보다 크면 왼쪽 위에 맞춥니다. */
+function shiftInside(start: number, size: number, limit: number): number {
+  if (start < 0) return -start
+  if (start + size <= limit) return 0
+  return Math.max(-start, limit - start - size)
 }
 
 /**
- * 텍스트 요소의 줄바꿈과 위치를 pt 단위로 계산합니다(왼쪽 위 기준).
- * 편집기 화면과 PDF 저장이 같은 결과를 쓰므로 보이는 그대로 저장됩니다.
+ * 편집 요소의 가운데 위치(0~1). 편집 화면과 PDF 저장이 함께 써서 보이는 그대로 저장됩니다.
+ * 원본 글자를 고친 요소와 기울인 요소는 자리를 옮기지 않습니다.
  */
-export function layoutText(
-  overlay: TextOverlay,
-  metrics: TextMetrics,
-  page: { width: number; height: number },
-): TextLayout {
-  const size = overlay.fontSize
-  const lineHeight = size * TEXT_LINE_HEIGHT
-  const width = Math.min(overlay.widthPt, page.width)
-  const measure = (value: string) => metrics.width(value, size)
-  const texts = wrapText(normalizePdfText(overlay.text), width, measure)
-  if (texts.length === 0) texts.push('')
-  const lines = texts.map((text) => {
-    const lineWidth = measure(text)
-    return { text, lineWidth, x: overlay.align === 'center' ? (width - lineWidth) / 2 : 0 }
-  })
-  const height = lines.length * lineHeight
-  const inkStart = Math.min(...lines.map((line) => line.x))
-  const inkEnd = Math.max(...lines.map((line) => line.x + line.lineWidth))
+export function placeInside(overlay: Overlay, page: Size, measurer: TextMeasurer | null): { cx: number; cy: number } {
+  const place = { cx: overlay.cx, cy: overlay.cy }
+  if (overlay.turn || (overlay.type !== 'text' && overlay.type !== 'signature')) return place
+  let [left, width, height] = [overlay.cx * page.width - overlay.widthPt / 2, overlay.widthPt, 0]
+  if (overlay.type === 'text') {
+    if (overlay.replaces || !measurer) return place
+    const size = overlay.fontSize
+    const widths = layoutText(normalizeText(overlay.text), overlay.widthPt, (value) => measurer.widthOfTextAtSize(value, size)).map((line) => measurer.widthOfTextAtSize(line, size))
+    height = widths.length * size * TEXT_LINE_HEIGHT
+    // 상자가 아니라 실제 글자가 있는 부분만 안에 들어오면 됩니다.
+    const longest = Math.max(...widths)
+    left += overlay.align === 'center' ? (width - longest) / 2 : overlay.align === 'right' ? width - longest : 0
+    width = longest
+  } else height = overlay.widthPt / Math.max(overlay.aspect, 0.05)
   return {
-    left: keepInside(overlay.cx * page.width - width / 2, inkStart, inkEnd - inkStart, page.width),
-    top: keepInside(overlay.cy * page.height - height / 2, 0, height, page.height),
-    width,
-    height,
-    lines: lines.map(({ text, x }) => ({ text, x })),
-    lineHeight,
-    baseline: metrics.baseline(size, lineHeight),
-  }
-}
-
-export function layoutImage(
-  overlay: SignatureOverlay,
-  page: { width: number; height: number },
-): OverlayBox {
-  const aspect = Math.max(overlay.aspect, 0.05)
-  const width = Math.min(overlay.widthPt, page.width, page.height * aspect)
-  const height = width / aspect
-  return {
-    left: keepInside(overlay.cx * page.width - width / 2, 0, width, page.width),
-    top: keepInside(overlay.cy * page.height - height / 2, 0, height, page.height),
-    width,
-    height,
+    cx: overlay.cx + shiftInside(left, width, page.width) / page.width,
+    cy: overlay.cy + shiftInside(overlay.cy * page.height - height / 2, height, page.height) / page.height,
   }
 }

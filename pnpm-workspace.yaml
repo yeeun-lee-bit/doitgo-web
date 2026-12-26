@@ -8,3 +8,8 @@ minimumReleaseAgeExclude:
 overrides:
   'semver@>=6.0.0 <6.3.2': 6.3.2
   'semver@>=7.0.0 <7.8.6': 7.8.6
+
+# 두 패키지의 설치 스크립트는 실행하지 않아도 동작합니다.
+allowBuilds:
+  esbuild: false
+  tesseract.js: false

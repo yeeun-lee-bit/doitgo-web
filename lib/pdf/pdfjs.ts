@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy, PDFWorker } from 'pdfjs-dist'
 import { getLocale, tr } from '@/lib/i18n'
+import { MAX_CANVAS_PIXELS, makeCanvas, releaseCanvas } from './render'
 
 type PdfjsModule = typeof import('pdfjs-dist')
 
@@ -30,6 +31,11 @@ let sharedWorker: PDFWorker | null = null
 function getWorker(pdfjs: PdfjsModule): PDFWorker {
   if (!sharedWorker || sharedWorker.destroyed) sharedWorker = pdfjs.PDFWorker.create({})
   return sharedWorker
+}
+
+/** PDF 처리기와 작업자를 미리 준비해 첫 미리보기를 앞당깁니다. */
+export function preloadPdfjs(): void {
+  getPdfjs().then(getWorker).catch(() => {})
 }
 
 const LOAD_OPTIONS = {
@@ -70,6 +76,11 @@ export function restrictedMessage(): string {
   return tr("암호화(편집 제한)된 PDF는 수정할 수 없습니다. 제한을 해제한 파일을 사용해 주세요.")
 }
 
+/** 화면에 보여 주려고 직접 쓴 문구인지 확인합니다. */
+function isOwnMessage(message: string): boolean {
+  return getLocale() === 'ko' ? /[가-힣]/.test(message) : !/^(?:Failed to parse|Expected|Cannot read|Invalid|undefined|No PDF header|The input)/i.test(message)
+}
+
 export function isPasswordError(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -77,11 +88,6 @@ export function isPasswordError(error: unknown): boolean {
     'name' in error &&
     (error as { name?: string }).name === 'PasswordException'
   )
-}
-
-/** 화면에 보여 주려고 직접 쓴 문구인지 확인합니다. */
-function isOwnMessage(message: string): boolean {
-  return getLocale() === 'ko' ? /[가-힣]/.test(message) : !/^(?:Failed to parse|Expected|Cannot read|Invalid|undefined|No PDF header|The input)/i.test(message)
 }
 
 export function describePdfError(error: unknown): string {
@@ -98,12 +104,16 @@ export function describePdfError(error: unknown): string {
   if (name === 'InvalidPDFException') {
     return tr("올바른 PDF 파일이 아니거나 파일이 손상되었습니다.")
   }
-  // 한글로 작성한 안내 문구는 그대로, 라이브러리의 영어 오류는 알기 쉬운 문구로 바꿉니다.
   if (error instanceof Error && error.message && isOwnMessage(error.message)) return error.message
   return tr("PDF를 처리하는 중 문제가 발생했습니다.")
 }
 
-const MAX_CANVAS_PIXELS = 16_000_000
+/** PDF 좌표의 사각형을 화면 좌표 [왼쪽, 위, 오른쪽, 아래]로 바꿉니다. */
+export function toViewRect(viewport: { convertToViewportPoint(x: number, y: number): number[] }, rect: number[]): [number, number, number, number] {
+  const [x0, y0] = viewport.convertToViewportPoint(rect[0], rect[1])
+  const [x1, y1] = viewport.convertToViewportPoint(rect[2], rect[3])
+  return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]
+}
 
 export type PageRenderResult = {
   cssWidth: number
@@ -122,62 +132,45 @@ export function getPageSize(
   return { width: viewport.width, height: viewport.height, rotation: nextRotation }
 }
 
+/**
+ * 다른 캔버스에 먼저 그린 뒤 한 번에 옮깁니다. 확대·축소를 빠르게 반복해도
+ * 이전 그리기와 섞이거나 화면이 비지 않습니다.
+ */
 export async function renderPdfPage(
   page: PDFPageProxy,
   canvas: HTMLCanvasElement,
-  options: {
-    width?: number
-    scale?: number
-    rotation?: number
-    maxPixelRatio?: number
-    signal?: AbortSignal
-  },
+  options: { width?: number; scale?: number; rotation?: number; maxPixelRatio?: number; signal?: AbortSignal },
 ): Promise<PageRenderResult> {
   const rotation = options.rotation ?? page.rotate ?? 0
   const base = page.getViewport({ scale: 1, rotation })
   const scale = options.width ? options.width / base.width : (options.scale ?? 1)
   const cssWidth = base.width * scale
   const cssHeight = base.height * scale
+  // 기기 배율을 곱한 크기가 캔버스 한계를 넘으면 배율을 낮춥니다. 넘으면 iOS에서 빈 화면이 됩니다.
   const ratio = Math.min(
     options.maxPixelRatio ?? 2,
     typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
-    // iPhone Safari는 약 1,600만 화소를 넘는 캔버스를 빈 화면으로 그립니다.
-    Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, cssWidth * cssHeight)),
+    Math.sqrt(MAX_CANVAS_PIXELS / (cssWidth * cssHeight)),
   )
-  const viewport = page.getViewport({ scale: scale * ratio, rotation })
-
-  // 별도 캔버스에 끝까지 그린 뒤 한 번에 옮깁니다. 이전 내용을 그리던 작업이 새 화면에 섞이지 않습니다.
-  const buffer = window.document.createElement('canvas')
-  buffer.width = Math.max(1, Math.round(cssWidth * ratio))
-  buffer.height = Math.max(1, Math.round(cssHeight * ratio))
-  const context = buffer.getContext('2d')
-  if (!context) throw new Error(tr("캔버스를 초기화할 수 없습니다."))
-  context.fillStyle = '#ffffff'
-  context.fillRect(0, 0, buffer.width, buffer.height)
-
-  const task = page.render({ canvas: null, canvasContext: context, viewport })
-  const abort = () => task.cancel()
-  options.signal?.addEventListener('abort', abort, { once: true })
+  const [buffer, context] = makeCanvas(cssWidth * ratio, cssHeight * ratio)
+  const task = page.render({ canvas: null, canvasContext: context, viewport: page.getViewport({ scale: scale * ratio, rotation }) })
+  const cancel = () => task.cancel()
+  options.signal?.addEventListener('abort', cancel)
   try {
     await task.promise
-    if (!options.signal?.aborted) {
-      canvas.width = buffer.width
-      canvas.height = buffer.height
-      canvas.style.width = `${cssWidth}px`
-      canvas.style.height = `${cssHeight}px`
-      canvas.getContext('2d')?.drawImage(buffer, 0, 0)
-    }
+    if (options.signal?.aborted) throw new DOMException('aborted', 'AbortError')
+    canvas.width = buffer.width
+    canvas.height = buffer.height
+    canvas.style.width = `${cssWidth}px`
+    canvas.style.height = `${cssHeight}px`
+    canvas.getContext('2d')?.drawImage(buffer, 0, 0)
   } finally {
-    options.signal?.removeEventListener('abort', abort)
-    // Safari는 크기를 0으로 줄여야 캔버스 메모리를 바로 돌려줍니다.
-    buffer.width = 0
-    buffer.height = 0
+    options.signal?.removeEventListener('abort', cancel)
+    releaseCanvas(buffer)
   }
-
   return { cssWidth, cssHeight, width: base.width, height: base.height, rotation }
 }
 
-/** PDF.js가 단어 사이 공백을 따로 알려 주므로 임의로 공백을 넣지 않습니다(전화번호·이메일이 갈라지지 않게). */
 function joinTextItems(items: { str?: string; hasEOL?: boolean }[]): string {
   let output = ''
   for (const item of items) {
@@ -212,7 +205,6 @@ export async function extractPdfText(data: ArrayBuffer | Uint8Array): Promise<Pd
           : []
       })
       pages.push(joinTextItems(items))
-      page.cleanup()
     }
     return { pageCount: doc.numPages, pages, text: pages.join('\n\n') }
   } finally {
@@ -282,9 +274,6 @@ export async function renderPdfPagesToPng(
           else reject(new Error(tr("이미지를 만들 수 없습니다.")))
         }, 'image/png')
       })
-      canvas.width = 0
-      canvas.height = 0
-      page.cleanup()
       results.push({ pageNumber, blob })
       options.onProgress?.(index + 1, targets.length)
     }
@@ -292,9 +281,4 @@ export async function renderPdfPagesToPng(
   } finally {
     await destroyPdfDocument(doc)
   }
-}
-
-/** PDF 처리기와 작업자를 미리 준비해 첫 미리보기를 앞당깁니다. */
-export function preloadPdfjs(): void {
-  getPdfjs().then(getWorker).catch(() => {})
 }

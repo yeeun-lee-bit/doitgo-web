@@ -95,7 +95,7 @@ Cloudflare 대시보드의 Transform Rules에서 같은 헤더를 중복으로 �
 
 - `/manifest.webmanifest`, `/icons/icon-192.png`, `/icons/icon-512.png`, `/sw.js`가 `public/`에서 그대로 배포됩니다.
 - `sw.js`는 네트워크 우선이며 실패할 때만 캐시를 사용합니다. 문서 데이터는 캐시하지 않습니다.
-- 서비스 워커가 이전 캐시를 물고 있으면 Cloudflare 대시보드 **Caching → Purge Everything** 후 브라우저를 새로고침하세요. 캐시 이름은 `paperly-web-v1`입니다.
+- 서비스 워커가 이전 캐시를 물고 있으면 Cloudflare 대시보드 **Caching → Purge Everything** 후 브라우저를 새로고침하세요. 캐시 이름은 `doitgo-web-v2`입니다.
 
 ## 7. 배포 후 확인 체크리스트
 
@@ -127,6 +127,7 @@ curl -sI https://doitgo.pages.dev/pdf-tools.html | head -1   # 301 → /app/orga
 
 - Cloudflare Pages → **Deployments**에서 이전 성공 배포의 **Rollback**을 선택합니다.
 - 정적 자산은 `/_next/static/*`에 해시 파일명으로 올라가므로 롤백 후에도 캐시 충돌이 없습니다.
+- 롤백해도 이용자 문서함은 열립니다. 폴더·버전 기록은 이전 배포에서 보이지 않다가 다시 새 배포로 바꾸면 나타납니다(`pnpm test:migrate`로 확인).
 - 도메인을 옮기면 `NEXT_PUBLIC_SITE_URL`을 새 주소로 바꾸고 재배포합니다.
 
 ## 10. 문제 해결

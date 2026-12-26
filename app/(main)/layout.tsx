@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { ToastProvider } from '@/components/doitgo/toast'
+import { InAppNotice } from '@/components/doitgo/in-app-notice'
 import { RegisterServiceWorker } from '@/components/doitgo/register-sw'
+import { IN_APP_SCRIPT } from '@/lib/site/in-app'
 import { SITE_URL } from '@/lib/site/config'
 import '../globals.css'
 
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
     apple: { url: '/icons/apple-touch-icon.png', sizes: '180x180' },
   },
   title: {
-    default: 'DOITGO — LESS PAPERWORK, MORE LIFE.',
+    default: 'DOITGO — Do it. On the go.',
     template: '%s · DOITGO',
   },
   description:
@@ -37,18 +39,19 @@ export const metadata: Metadata = {
     'sign PDF',
     'merge PDF',
   ],
-  authors: [{ name: 'DOITGO' }],
+  authors: [{ name: 'LY STUDIO' }],
+  publisher: 'LY STUDIO',
   openGraph: {
     type: 'website',
     locale: 'ko_KR',
     siteName: 'DOITGO',
-    title: 'DOITGO — LESS PAPERWORK, MORE LIFE.',
+    title: 'DOITGO — Do it. On the go.',
     description:
       '편집·서명·변환·검증을 하나의 흐름으로. 파일은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다.',
   },
   twitter: {
     card: 'summary',
-    title: 'DOITGO — LESS PAPERWORK, MORE LIFE.',
+    title: 'DOITGO — Do it. On the go.',
     description: '편집·서명·변환·검증을 하나의 흐름으로. 파일은 브라우저 안에서만 처리됩니다.',
   },
 }
@@ -68,9 +71,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className="bg-background">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
+      </head>
       {/* 보안 헤더는 Cloudflare Pages의 public/_headers에서 보냅니다. */}
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
         <ToastProvider>{children}</ToastProvider>
+        <InAppNotice />
         <RegisterServiceWorker />
       </body>
     </html>

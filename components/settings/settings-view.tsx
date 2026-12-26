@@ -8,7 +8,7 @@ import { Modal } from '@/components/doitgo/modal'
 import { PageHeader } from '@/components/doitgo/page-header'
 import { useToast } from '@/components/doitgo/toast'
 import { Button } from '@/components/ui/button'
-import { APP_VERSION } from '@/lib/constants'
+import { APP_VERSION, DATA_RELEASE } from '@/lib/constants'
 import {
   mutate,
   revalidateDocuments,
@@ -21,9 +21,12 @@ import {
   clearAllLocalData,
   clearDocuments,
   clearSignatures,
+  deleteSnapshot,
+  getSnapshotState,
   getStorageSummary,
+  restoreSnapshot,
 } from '@/lib/db'
-import { formatBytes } from '@/lib/format'
+import { formatBytes, formatDateTime } from '@/lib/format'
 import { createBackup, restoreBackup } from '@/lib/backup'
 import { downloadBlob } from '@/lib/documents'
 import { DEFAULT_SETTINGS } from '@/lib/types'
@@ -52,7 +55,7 @@ function SettingSwitch({
       <div className="min-w-0">
         
         <p className="text-[14px] font-medium">{label}</p>
-        <p className="mt-1 text-pretty text-[12px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
           
           {description}
         </p>
@@ -77,6 +80,42 @@ function SettingSwitch({
           )}
         />
       </button>
+    </div>
+  )
+}
+
+/** 업데이트 직전에 자동으로 만든 복사본 */
+function SnapshotPanel() {
+  const { toast } = useToast()
+  const { data: state } = useSWR('snapshot', () => getSnapshotState(DATA_RELEASE), { revalidateOnFocus: false, shouldRetryOnError: false })
+  const [busy, setBusy] = useState(false)
+  if (!state || state.status === 'none') return null
+  const run = async (action: () => Promise<string>) => {
+    setBusy(true)
+    try {
+      toast({ title: await action(), tone: 'success' })
+      await Promise.all([revalidateDocuments(), revalidateSignatures(), mutate('snapshot')])
+    } catch (error) {
+      toast({ title: tr("작업을 마치지 못했습니다"), description: (error as Error).message, tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-5 border-t border-border pt-4">
+      <p className="text-[14px] font-semibold">{tr("업데이트 전 자동 백업")}</p>
+      {state.snapshot ? (
+        <>
+          <p className="mt-1 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
+            {tr("새 버전을 처음 연 {0}에 문서 {1}개({2})를 복사해 두었습니다. 되돌리면 그 뒤에 바뀐 내용은 버전 기록에 남고 새로 만든 문서는 유지됩니다.", [formatDateTime(state.snapshot.createdAt), state.snapshot.count, formatBytes(state.snapshot.bytes)])}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(tr("업데이트 전 상태로 되돌릴까요?"))) void run(async () => tr("문서 {0}개를 업데이트 전 상태로 되돌렸습니다", [await restoreSnapshot()])) }}>{tr("업데이트 전으로 되돌리기")}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { if (window.confirm(tr("자동 백업을 지울까요? 지금 문서는 그대로 남습니다."))) void run(async () => { await deleteSnapshot(); return tr("자동 백업을 지웠습니다") }) }}>{tr("자동 백업 지우기")}</Button>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">{tr("저장 공간이 부족해 자동 백업을 만들지 못했습니다. 위의 ‘백업 파일 내려받기’로 직접 보관해 주세요.")}</p>
+      )}
     </div>
   )
 }
@@ -238,25 +277,25 @@ export function SettingsView() {
                 <li className="flex items-start gap-3">
                   
                   <CloudOff aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <p className="text-pretty text-[13px] leading-relaxed">
+                  <p className="text-pretty text-[14px] leading-relaxed">
                     {tr("파일은 서버로 전송되지 않습니다. PDF 해석, 편집, 변환, 서명, 검증까지 모든 처리가 이 브라우저 안에서 실행됩니다.")}</p>
                 </li>
                 <li className="flex items-start gap-3">
                   
                   <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <p className="text-pretty text-[13px] leading-relaxed">
+                  <p className="text-pretty text-[14px] leading-relaxed">
                     {tr("계정과 광고용 쿠키·추적 도구가 없습니다. 파일 내용을 분석하거나 광고에 활용하지 않습니다.")}</p>
                 </li>
                 <li className="flex items-start gap-3">
                   
                   <HardDrive aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <p className="text-pretty text-[13px] leading-relaxed">
+                  <p className="text-pretty text-[14px] leading-relaxed">
                     {tr("내 문서, 서명, 작업 기록은 이 브라우저의 로컬 저장소(IndexedDB)에만 보관됩니다. 브라우저의 사이트 데이터를 지우면 함께 삭제되므로, 중요한 파일은 내려받아 보관하세요.")}</p>
                 </li>
                 <li className="flex items-start gap-3">
                   
                   <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <p className="text-pretty text-[13px] leading-relaxed text-muted-foreground">
+                  <p className="text-pretty text-[14px] leading-relaxed text-muted-foreground">
                     {tr("암호가 걸린 문서는 비밀번호를 우회하지 않으며, 보호가 설정된 문서는 검사와 변환이 제한됩니다.")}</p>
                 </li>
               </ul>
@@ -293,7 +332,7 @@ export function SettingsView() {
               {tr("데이터 관리")}</h2>
             <div className="mt-4 rounded-[4px] border border-border p-4 sm:p-5">
               
-              <p className="text-pretty text-[13px] leading-relaxed text-muted-foreground">
+              <p className="text-pretty text-[14px] leading-relaxed text-muted-foreground">
                 {tr("저장된 데이터를 종류별로 삭제할 수 있습니다. 삭제한 데이터는 되돌릴 수 없습니다.")}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 
@@ -331,8 +370,8 @@ export function SettingsView() {
 
               <div className="mt-5 border-t border-border pt-4">
                 
-                <p className="text-[13px] font-semibold">{tr("백업과 복원")}</p>
-                <p className="mt-1 text-pretty text-[12px] leading-relaxed text-muted-foreground">
+                <p className="text-[14px] font-semibold">{tr("백업과 복원")}</p>
+                <p className="mt-1 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                   {tr("문서·서명·작업 기록·설정을 파일 하나로 내려받습니다(최대 200MB, 암호화되지 않음). 복원하면 같은 항목은 백업 내용으로 덮어쓰고 나머지는 유지합니다.")}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   
@@ -344,10 +383,12 @@ export function SettingsView() {
                 </div>
               </div>
 
+              <SnapshotPanel />
+
               <div className="mt-5 border-t border-border pt-4">
                 
-                <p className="text-[13px] font-semibold">{tr("모든 로컬 데이터 삭제")}</p>
-                <p className="mt-1 text-pretty text-[12px] leading-relaxed text-muted-foreground">
+                <p className="text-[14px] font-semibold">{tr("모든 로컬 데이터 삭제")}</p>
+                <p className="mt-1 text-pretty text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
                   {tr("문서, 서명, 작업 기록, 설정을 한 번에 삭제하고 초기 상태로 되돌립니다.")}</p>
                 <button
                   type="button"
@@ -368,7 +409,7 @@ export function SettingsView() {
             <p className="eyebrow">Storage</p>
             <h2 id="settings-storage" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("저장 공간")}</h2>
-            <dl className="mt-4 divide-y divide-border border-y border-border text-[13px]">
+            <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">
               
               <div className="flex items-center justify-between py-2.5">
                 
@@ -399,7 +440,7 @@ export function SettingsView() {
                 </dd>
               </div>
             </dl>
-            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-[13px] leading-relaxed max-lg:text-[14px] text-muted-foreground">
               {tr("브라우저가 허용한 저장 공간 안에서 보관됩니다. 공간이 부족하면 브라우저가 오래된 데이터를 정리할 수 있으니, 중요한 문서는 내려받아 보관하세요.")}</p>
           </section>
 
@@ -408,7 +449,7 @@ export function SettingsView() {
             <p className="eyebrow">About</p>
             <h2 id="settings-about" className="mt-2 text-[20px] font-bold tracking-[-0.03em]">
               {tr("DOITGO 정보")}</h2>
-            <dl className="mt-4 divide-y divide-border border-y border-border text-[13px]">
+            <dl className="mt-4 divide-y divide-border border-y border-border text-[14px]">
               
               <div className="flex items-center justify-between py-2.5">
                 
@@ -418,13 +459,13 @@ export function SettingsView() {
               <div className="flex items-center justify-between py-2.5">
                 
                 <dt className="text-muted-foreground">{tr("슬로건")}</dt>
-                <dd className="font-mono text-[11px] uppercase tracking-wider">
+                <dd className="font-mono text-[12px] tracking-wide">
                   
-                  Less paperwork, more life.
+                  Do it. On the go.
                 </dd>
               </div>
             </dl>
-            <ul className="mt-4 space-y-2 text-[13px]">
+            <ul className="mt-4 space-y-2 text-[14px]">
               
               <li>
                 
@@ -490,7 +531,7 @@ export function SettingsView() {
         }
       >
         
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
+        <p className="text-[14px] leading-relaxed text-muted-foreground">
           {tr("작업을 실행하면 이 브라우저에서 즉시 삭제되며 되돌릴 수 없습니다.")}</p>
       </Modal>
     </div>

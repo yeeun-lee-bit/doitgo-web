@@ -31,9 +31,11 @@ DOITGO는 일상적인 문서 작업을 하나의 브라우저 기반 워크스�
 
 | Workspace | Capabilities |
 | :--- | :--- |
-| PDF Editor | 텍스트, 이미지, 서명 배치 |
+| PDF Editor | 본문 글자 수정, 텍스트, 이미지, 서명, 양식, 영구 가림 |
 | PDF Organizer | 병합, 분할, 추출, 회전, 페이지 순서 변경 |
-| File Converter | 이미지 ↔ PDF, PDF 텍스트 추출 |
+| Hangul Editor | HWP·HWPX 문단·표 칸 수정, 체크 표시, 서명·도장 |
+| Sheet Editor | XLSX 원본 서식을 유지하는 셀·수식·시트 편집 |
+| File Converter | PDF · HWP · HWPX · Word · Excel · 이미지 변환 |
 | Document Builder | 문서 서식 및 입사지원서 작성 |
 | Document Validator | 제출 전 검증, HWP/HWPX 구조 검사 |
 | Local Workspace | 브라우저 저장, 한국어·영어 지원 |
@@ -59,7 +61,7 @@ flowchart LR
 | :--- | :--- |
 | Application | Next.js 16 · React 19 · TypeScript |
 | Interface | Tailwind CSS 4 |
-| Document engine | PDF.js · pdf-lib · Fontkit |
+| Document engine | PDF.js · pdf-lib · Fontkit · qpdf · rhwp · Tesseract |
 | State & persistence | Zustand · SWR · IndexedDB |
 | Infrastructure | Cloudflare Pages · Node.js 22 · pnpm |
 
