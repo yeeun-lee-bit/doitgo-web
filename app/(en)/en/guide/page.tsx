@@ -1,8 +1,8 @@
-import { GuidePage } from '@/components/marketing/pages'
+import { GuideIndexPage } from '@/components/marketing/guide-pages'
 import { pageMetadata } from '@/lib/site/config'
 
-export const metadata = pageMetadata('/guide', 'en', 'DOITGO PDF guides', 'How to edit, sign, merge, split and convert PDFs.')
+export const metadata = pageMetadata('/guide', 'en', 'DOITGO guides: HWP forms, PDF size limits, redaction and more', 'Step-by-step guides for common paperwork: open and fill in HWP files, get a PDF under a size limit, hide ID numbers, combine certificates and sign contracts.')
 
 export default function Page() {
-  return <GuidePage locale="en" />
+  return <GuideIndexPage locale="en" />
 }

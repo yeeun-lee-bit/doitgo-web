@@ -4,8 +4,8 @@ import { pageMetadata } from '@/lib/site/config'
 export const metadata = pageMetadata(
   '/',
   'en',
-  'DOITGO — Edit, sign, merge and convert PDFs in your browser',
-  'Add text and signature images to PDFs, then merge, split, rotate and convert. No account; files are processed in your browser.',
+  'DOITGO — Free PDF, HWP and Excel editor in your browser',
+  'Edit PDF, Korean HWP and Excel files for free, with no install or account. Sign, merge, compress, OCR and convert in your browser; files are not sent to a server.',
 )
 
 export default function Page() {

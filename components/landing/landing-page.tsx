@@ -8,7 +8,9 @@ import { JsonLd } from '@/components/marketing/json-ld'
 import { SiteFooter, SiteHeader } from '@/components/marketing/site-chrome'
 import { toolById } from '@/lib/tools'
 import { tr, type Locale } from '@/lib/i18n'
-import { localized, SITE_URL } from '@/lib/site/config'
+import { localized } from '@/lib/site/config'
+import { homeSchema } from '@/lib/site/schema'
+import { Analytics } from '@/components/marketing/analytics'
 
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 const primary = `inline-flex h-12 items-center justify-center rounded-[4px] bg-foreground px-6 text-[15px] font-semibold text-background transition-opacity hover:opacity-85 ${ring}`
@@ -16,27 +18,6 @@ const secondary = `inline-flex h-12 items-center justify-center rounded-[4px] bo
 const h2 = 'text-balance text-[28px] font-bold leading-[1.15] tracking-[-0.04em] sm:text-[36px] xl:text-[42px]'
 const lead = 'text-pretty text-[16px] leading-[1.7] text-muted-foreground'
 const textLink = `tap rounded-[2px] font-medium underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground ${ring}`
-
-function jsonLd(locale: Locale) {
-  const url = SITE_URL + localized('/', locale)
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: 'LY STUDIO', brand: { '@type': 'Brand', name: 'DOITGO', slogan: 'Do it. On the go.' }, url: SITE_URL, logo: `${SITE_URL}/icons/icon-512.png` },
-      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'DOITGO', url: SITE_URL, inLanguage: ['ko', 'en'], publisher: { '@id': `${SITE_URL}/#org` } },
-      {
-        '@type': 'SoftwareApplication',
-        name: 'DOITGO',
-        url,
-        inLanguage: locale,
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web browser',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        publisher: { '@id': `${SITE_URL}/#org` },
-      },
-    ],
-  }
-}
 
 type ScopeStatus = 'support' | 'partial' | 'unsupported'
 
@@ -170,16 +151,16 @@ function Hero({ locale }: { locale: Locale }) {
 function Purposes({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   const groups = [
-    { title: t('취업 준비'), text: t('지원서를 쓰고 양식을 채운 뒤, 내기 전에 빠진 곳을 확인합니다.'), links: [
+    { title: t('취업 준비'), guide: '/for/job-seekers', text: t('지원서를 쓰고 양식을 채운 뒤, 내기 전에 빠진 곳을 확인합니다.'), links: [
       { label: t('입사지원서 새로 쓰기'), href: '/app/apply' }, { label: t('한글 지원서 양식 채우기'), href: '/app/hwp' },
       { label: t('지원서에 서명 넣기'), href: '/app/signature' }, { label: t('내기 전에 점검하기'), href: '/app/validate' } ] },
-    { title: t('공공행정'), text: t('한글 공문서를 고치고, 공개할 문서의 개인정보를 지웁니다.'), links: [
+    { title: t('공공행정'), guide: '/for/public-sector-applicants', text: t('한글 공문서를 고치고, 공개할 문서의 개인정보를 지웁니다.'), links: [
       { label: t('한글 공문서 고치기'), href: '/app/hwp' }, { label: t('공문서 서식 맞추기'), href: '/app/format' },
       { label: t('한글 문서를 PDF로'), href: '/app/convert?to=pdf' }, { label: t('개인정보 완전히 지우기'), href: '/editor?tool=redact' } ] },
-    { title: t('업무'), text: t('계약서와 정산표를 오가며 필요한 만큼만 고칩니다.'), links: [
+    { title: t('업무'), guide: '/for/office-admin', text: t('계약서와 정산표를 오가며 필요한 만큼만 고칩니다.'), links: [
       { label: t('계약서에 서명하기'), href: '/app/signature' }, { label: t('Excel 정산표 고치기'), href: '/app/sheet' },
       { label: t('여러 PDF 하나로 합치기'), href: '/app/organize?mode=merge' }, { label: t('쪽 번호와 워터마크 넣기'), href: '/app/batch?job=decor' } ] },
-    { title: t('학업'), text: t('보고서 모양을 맞추고, 스캔한 자료를 찾을 수 있게 만듭니다.'), links: [
+    { title: t('학업'), guide: '/for/students', text: t('보고서 모양을 맞추고, 스캔한 자료를 찾을 수 있게 만듭니다.'), links: [
       { label: t('보고서 서식 맞추기'), href: '/app/format' }, { label: t('스캔 자료 글자 인식하기'), href: '/app/batch?job=ocr' },
       { label: t('필요한 쪽만 뽑기'), href: '/app/organize?mode=extract' }, { label: t('제출 용량에 맞게 줄이기'), href: '/app/batch?job=compress' } ] },
   ]
@@ -199,6 +180,7 @@ function Purposes({ locale }: { locale: Locale }) {
                   </li>
                 ))}
               </ul>
+              <p className="border-t border-foreground/15 pt-3 text-[15px]"><Link href={localized(group.guide, locale)} className={textLink}>{t('순서대로 안내받기')}<span className="sr-only">: {group.title}</span></Link></p>
             </section>
           ))}
         </div>
@@ -228,6 +210,7 @@ function Promises({ locale }: { locale: Locale }) {
           ))}
         </dl>
         <p className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-[15px] font-medium">
+          <Link href={localized('/how-it-works', locale)} className="tap underline decoration-background/40 underline-offset-4 hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/60">{t('파일 처리 방식')}</Link>
           <Link href={localized('/privacy', locale)} className="tap underline decoration-background/40 underline-offset-4 hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/60">{t('개인정보처리방침')}</Link>
           <Link href="/app/settings" className="tap underline decoration-background/40 underline-offset-4 hover:decoration-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background/60">{t('저장한 문서 관리하고 지우기')}</Link>
         </p>
@@ -310,7 +293,7 @@ export function Landing({ locale }: { locale: Locale }) {
   const t = (text: string) => tr(text, undefined, locale)
   return (
     <div className="min-h-dvh bg-background">
-      <JsonLd data={jsonLd(locale)} />
+      <JsonLd data={homeSchema(locale)} />
       {locale === 'ko' ? <HomeLocale /> : null}
       <a href="#hero-title" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-[3px] focus:bg-foreground focus:px-3 focus:py-2 focus:text-sm focus:text-background">
         {t('본문으로 건너뛰기')}
@@ -334,6 +317,7 @@ export function Landing({ locale }: { locale: Locale }) {
         <Closing locale={locale} />
       </main>
       <SiteFooter locale={locale} />
+      <Analytics />
     </div>
   )
 }
